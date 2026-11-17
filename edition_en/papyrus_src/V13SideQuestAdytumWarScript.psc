@@ -22,6 +22,17 @@ Function ForceQuestAlias(int aiAliasID, int aiFormID)
     endif
 EndFunction
 
+bool Function IsAnyAdytumWarScenePlaying()
+    Scene zScn = Game.GetFormFromFile(0x000D2100, "Vault13Chronicles.esp") as Scene
+    Scene rScn = Game.GetFormFromFile(0x000D2101, "Vault13Chronicles.esp") as Scene
+    Scene cScn = Game.GetFormFromFile(0x000D7500, "Vault13Chronicles.esp") as Scene
+    Scene gScn = Game.GetFormFromFile(0x000D7700, "Vault13Chronicles.esp") as Scene
+    if (zScn != None && zScn.IsPlaying()) || (rScn != None && rScn.IsPlaying()) || (cScn != None && cScn.IsPlaying()) || (gScn != None && gScn.IsPlaying())
+        return True
+    endif
+    return False
+EndFunction
+
 Function ClearQuestAlias(int aiAliasID)
     ReferenceAlias al = Self.GetAlias(aiAliasID) as ReferenceAlias
     if al != None && al.GetReference() != None
@@ -32,11 +43,15 @@ EndFunction
 Function ForceAllAdytumWarAliases()
     int stg = Self.GetStage()
     if Self.IsCompleted() || stg >= 40 || Self.IsStageDone(40) || bRewardGranted
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
-        ClearQuestAlias(10)
-        ClearQuestAlias(11)
+        if !IsAnyAdytumWarScenePlaying()
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+            ClearQuestAlias(10)
+            ClearQuestAlias(11)
+        else
+            StartTimer(1.2, 97)
+        endif
         return
     endif
     ForceQuestAlias(0, 0x00003621)
@@ -597,10 +612,65 @@ Event OnTimer(int aiTimerID)
         endif
     elseif aiTimerID == 94
         Scene calebStopT = Game.GetFormFromFile(0x000D7500, "Vault13Chronicles.esp") as Scene
+        Actor calebAct94 = Game.GetFormFromFile(0x00003622, "Vault13Chronicles.esp") as Actor
         if calebStopT != None && calebStopT.IsPlaying()
+            if calebAct94 != None && calebAct94.IsTalking() && sceneWaitTicks < 4
+                sceneWaitTicks += 1
+                StartTimer(0.5, 94)
+                return
+            endif
             calebStopT.Stop()
         endif
         TurnRegulatorsHostile()
+    elseif aiTimerID == 97
+        Scene calebScn97 = Game.GetFormFromFile(0x000D7500, "Vault13Chronicles.esp") as Scene
+        Scene gabrielScn97 = Game.GetFormFromFile(0x000D7700, "Vault13Chronicles.esp") as Scene
+        Actor calebAct97 = Game.GetFormFromFile(0x00003622, "Vault13Chronicles.esp") as Actor
+        Actor gabrielAct97 = Game.GetFormFromFile(0x000035D4, "Vault13Chronicles.esp") as Actor
+        bool busy97 = False
+        if calebScn97 != None && calebScn97.IsPlaying()
+            if calebAct97 != None && (calebAct97.IsTalking() || calebAct97.IsInDialogueWithPlayer())
+                busy97 = True
+            elseif bRegulatorsPeacefulSurrender || Self.GetStage() >= 35
+                calebScn97.Stop()
+            endif
+        endif
+        if gabrielScn97 != None && gabrielScn97.IsPlaying()
+            if gabrielAct97 != None && (gabrielAct97.IsTalking() || gabrielAct97.IsInDialogueWithPlayer())
+                busy97 = True
+            elseif bBladesArmed || Self.GetStage() >= 35
+                gabrielScn97.Stop()
+            endif
+        endif
+        if busy97 && sceneWaitTicks < 5
+            sceneWaitTicks += 1
+            StartTimer(0.8, 97)
+            return
+        endif
+        if bRegulatorsPeacefulSurrender || Self.GetStage() >= 35
+            if calebScn97 == None || !calebScn97.IsPlaying()
+                ClearQuestAlias(10)
+            endif
+        endif
+        if bBladesArmed
+            if gabrielScn97 == None || !gabrielScn97.IsPlaying()
+                ClearQuestAlias(11)
+            endif
+        endif
+        if Self.GetStage() >= 40 || Self.IsStageDone(40) || bRewardGranted
+            if !IsAnyAdytumWarScenePlaying()
+                ClearQuestAlias(0)
+                ClearQuestAlias(1)
+                ClearQuestAlias(9)
+                ClearQuestAlias(10)
+                ClearQuestAlias(11)
+                if !Self.IsCompleted()
+                    Self.CompleteQuest()
+                endif
+            else
+                StartTimer(1.2, 97)
+            endif
+        endif
     elseif aiTimerID == 98
         RefreshAdytumWarLayout()
     endif
@@ -645,6 +715,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
             endif
             GrantBladesWeapons()
         endif
+        sceneWaitTicks = 0
+        StartTimer(1.2, 97)
     elseif auiStageID == 26 || auiStageID == 27
         if !bRegulatorsPeacefulSurrender && !bRegulatorsTurnedHostile
             bRegulatorsPeacefulSurrender = True
@@ -653,6 +725,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
                 player.RemoveItem(holoRem, 1, True)
             endif
             Self.SetStage(35)
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
             if auiStageID == 26
                 Debug.Notification("[Speech] Exposed before all of Adytum, Caleb lays down his weapon and the Regulators surrender without bloodshed.")
             else
@@ -661,7 +735,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
         endif
     elseif auiStageID == 28
         if !bRegulatorsTurnedHostile
-            StartTimer(0.25, 94)
+            sceneWaitTicks = 0
+            StartTimer(0.35, 94)
         endif
     elseif auiStageID == 20
         if IsObjectiveDisplayed(11)
@@ -737,11 +812,13 @@ Event OnStageSet(int auiStageID, int auiItemID)
         SetObjectiveCompleted(30, True)
         SetObjectiveCompleted(35, True)
         Self.CompleteAllObjectives()
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
-        ClearQuestAlias(10)
-        ClearQuestAlias(11)
+        if !IsAnyAdytumWarScenePlaying()
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+            ClearQuestAlias(10)
+            ClearQuestAlias(11)
+        endif
         if !bRewardGranted
             bRewardGranted = True
             Form caps = Game.GetFormFromFile(0x0000000F, "Fallout4.esm")
@@ -757,6 +834,11 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Game.RewardPlayerXP(500)
             Debug.Notification("Quest Completed: The Adytum Civil War! Adytum and the Blades have united in peace (+750 Caps and +500 XP).")
         endif
-        Self.CompleteQuest()
+        if !IsAnyAdytumWarScenePlaying() && !Self.IsCompleted()
+            Self.CompleteQuest()
+        elseif !Self.IsCompleted()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
+        endif
     endif
 EndEvent

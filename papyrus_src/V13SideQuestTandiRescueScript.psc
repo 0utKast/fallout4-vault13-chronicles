@@ -94,11 +94,30 @@ Function SetupTandiRescueListeners()
         RegisterForRemoteEvent(guard2Act, "OnCombatStateChanged")
         RegisterForHitEvent(guard2Act)
     EndIf
-    If !Self.IsCompleted() && !Self.IsStageDone(40) && !bStg40Done && GetStage() < 15
-        Quest shadyQ = Game.GetFormFromFile(0x00009500, "Vault13Chronicles.esp") as Quest
+    Quest shadyQ = Game.GetFormFromFile(0x00009500, "Vault13Chronicles.esp") as Quest
+    bool shadyReady = (shadyQ != None && (shadyQ.IsCompleted() || shadyQ.GetStage() >= 40 || shadyQ.IsStageDone(40)))
+    If !shadyReady
+        If GetStage() < 30
+            SetupCampActors(False)
+            ReturnTandiToShadySands()
+            If GetStage() >= 15
+                CancelTimer(91)
+                CancelTimer(92)
+                CancelTimer(94)
+                CancelTimer(101)
+                SetObjectiveDisplayed(15, False, False)
+                SetObjectiveDisplayed(20, False, False)
+                bStg15Done = False
+                bStg20Done = False
+                Self.Reset()
+                Self.Start()
+                Self.SetStage(10)
+            EndIf
+        EndIf
+    ElseIf !Self.IsCompleted() && !Self.IsStageDone(40) && !bStg40Done && GetStage() < 15
         Actor aradeshCheck = aradeshRef as Actor
         Actor tandiCheck = tandiRef as Actor
-        if shadyQ != None && (shadyQ.IsCompleted() || shadyQ.GetStage() >= 40 || shadyQ.IsStageDone(40)) && player != None && (aradeshCheck == None || !aradeshCheck.IsTalking())
+        if player != None && (aradeshCheck == None || !aradeshCheck.IsTalking())
             if player.IsInInterior() || ((aradeshCheck == None || player.GetDistance(aradeshCheck) >= 3200.0) && (tandiCheck == None || player.GetDistance(tandiCheck) >= 2800.0))
                 SetStage(15)
             endif
@@ -195,6 +214,11 @@ Function MoveTandiToCamp()
 EndFunction
 
 Function ReturnTandiToShadySands()
+    Scene petroxSceneRT = Game.GetFormFromFile(0x00018101, "Vault13Chronicles.esp") as Scene
+    If petroxSceneRT != None && petroxSceneRT.IsPlaying()
+        StartTimer(1.2, 97)
+        Return
+    EndIf
     Actor tandiAct = Game.GetFormFromFile(0x000035A1, "Vault13Chronicles.esp") as Actor
     If tandiAct != None
         tandiAct.EnableNoWait()
@@ -409,6 +433,41 @@ Event OnTimer(int aiTimerID)
         If GetStage() == 15
             SetStage(20)
         EndIf
+    ElseIf aiTimerID == 97
+        Scene petroxScene97 = Game.GetFormFromFile(0x00018101, "Vault13Chronicles.esp") as Scene
+        Actor petroxAct97 = Game.GetFormFromFile(0x000035D8, "Vault13Chronicles.esp") as Actor
+        If petroxScene97 != None && petroxScene97.IsPlaying()
+            If petroxAct97 != None && (petroxAct97.IsTalking() || petroxAct97.IsInDialogueWithPlayer()) && sceneWaitTicks < 6
+                sceneWaitTicks += 1
+                StartTimer(0.8, 97)
+                Return
+            EndIf
+            petroxScene97.Stop()
+        EndIf
+        If GetStage() >= 30
+            ObjectReference lockRef97 = Game.GetFormFromFile(0x000035DB, "Vault13Chronicles.esp") as ObjectReference
+            If lockRef97 != None
+                lockRef97.DisableNoWait()
+            EndIf
+            Actor player97 = Game.GetPlayer()
+            Actor tandi97 = Game.GetFormFromFile(0x000035A1, "Vault13Chronicles.esp") as Actor
+            Actor aradesh97 = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
+            If tandi97 != None && (player97 == None || player97.GetDistance(tandi97) > 1800.0 || (aradesh97 != None && player97.GetDistance(aradesh97) < 2400.0))
+                ReturnTandiToShadySands()
+            EndIf
+        EndIf
+    ElseIf aiTimerID == 98
+        Scene petroxScene98 = Game.GetFormFromFile(0x00018101, "Vault13Chronicles.esp") as Scene
+        Actor petroxAct98 = Game.GetFormFromFile(0x000035D8, "Vault13Chronicles.esp") as Actor
+        If petroxScene98 != None && petroxScene98.IsPlaying()
+            If petroxAct98 != None && petroxAct98.IsTalking() && sceneWaitTicks < 4
+                sceneWaitTicks += 1
+                StartTimer(0.5, 98)
+                Return
+            EndIf
+            petroxScene98.Stop()
+        EndIf
+        TriggerHostileKhanCamp()
     ElseIf aiTimerID == 101
         int st = GetStage()
         If st < 15 || st >= 40
@@ -453,6 +512,25 @@ Event OnTimer(int aiTimerID)
 EndEvent
 
 Event OnStageSet(int auiStageID, int auiItemID)
+    If auiStageID == 15 || auiStageID == 20
+        Quest shadyQStage = Game.GetFormFromFile(0x00009500, "Vault13Chronicles.esp") as Quest
+        If shadyQStage == None || (!shadyQStage.IsCompleted() && shadyQStage.GetStage() < 40 && !shadyQStage.IsStageDone(40))
+            CancelTimer(91)
+            CancelTimer(92)
+            CancelTimer(94)
+            CancelTimer(101)
+            SetupCampActors(False)
+            ReturnTandiToShadySands()
+            SetObjectiveDisplayed(15, False, False)
+            SetObjectiveDisplayed(20, False, False)
+            bStg15Done = False
+            bStg20Done = False
+            Self.Reset()
+            Self.Start()
+            Self.SetStage(10)
+            Return
+        EndIf
+    EndIf
     If auiStageID == 15
         If bStg15Done
             Return
@@ -555,6 +633,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Debug.Notification("[Persuasion / Intimidacion Éxito] Convences a Petrox de que retener a Tandi destruira a su banda. Tandi queda libre.")
         EndIf
         Game.RewardPlayerXP(150)
+        sceneWaitTicks = 0
+        StartTimer(1.2, 97)
         SetStage(30)
 
     ElseIf auiStageID == 27
@@ -579,10 +659,13 @@ Event OnStageSet(int auiStageID, int auiItemID)
             player.AddItem(keyForm2, 1, True)
         EndIf
         Game.RewardPlayerXP(125)
+        sceneWaitTicks = 0
+        StartTimer(1.2, 97)
         SetStage(30)
 
     ElseIf auiStageID == 28
-        TriggerHostileKhanCamp()
+        sceneWaitTicks = 0
+        StartTimer(0.35, 98)
         Debug.Notification("¡Combate en el Cañon de los Khans! Abate a Petrox o abre el cerrojo de retencion para liberar a Tandi.")
         StartTimer(2.0, 101)
 
@@ -596,20 +679,26 @@ Event OnStageSet(int auiStageID, int auiItemID)
         If !Self.IsObjectiveDisplayed(30)
             Self.SetObjectiveDisplayed(30, True, False)
         EndIf
-        ObjectReference lockRef30 = Game.GetFormFromFile(0x000035DB, "Vault13Chronicles.esp") as ObjectReference
-        If lockRef30 != None
-            lockRef30.DisableNoWait()
-        EndIf
-        Actor tandiStage30 = Game.GetFormFromFile(0x000035A1, "Vault13Chronicles.esp") as Actor
-        Actor aradeshStage30 = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
-        If tandiStage30 != None
-            tandiStage30.StopCombat()
-            Topic helloTop30 = Game.GetFormFromFile(0x00018001, "Vault13Chronicles.esp") as Topic
-            If player != None && player.GetDistance(tandiStage30) < 1800.0 && helloTop30 != None && !tandiStage30.IsTalking()
-                tandiStage30.Say(helloTop30, None, False, None)
+        Scene petroxScene30 = Game.GetFormFromFile(0x00018101, "Vault13Chronicles.esp") as Scene
+        If petroxScene30 != None && petroxScene30.IsPlaying()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
+        Else
+            ObjectReference lockRef30 = Game.GetFormFromFile(0x000035DB, "Vault13Chronicles.esp") as ObjectReference
+            If lockRef30 != None
+                lockRef30.DisableNoWait()
             EndIf
-            If player == None || player.GetDistance(tandiStage30) > 1800.0 || (aradeshStage30 != None && player.GetDistance(aradeshStage30) < 2400.0)
-                ReturnTandiToShadySands()
+            Actor tandiStage30 = Game.GetFormFromFile(0x000035A1, "Vault13Chronicles.esp") as Actor
+            Actor aradeshStage30 = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
+            If tandiStage30 != None
+                tandiStage30.StopCombat()
+                Topic helloTop30 = Game.GetFormFromFile(0x00018001, "Vault13Chronicles.esp") as Topic
+                If player != None && player.GetDistance(tandiStage30) < 1800.0 && helloTop30 != None && !tandiStage30.IsTalking()
+                    tandiStage30.Say(helloTop30, None, False, None)
+                EndIf
+                If player == None || player.GetDistance(tandiStage30) > 1800.0 || (aradeshStage30 != None && player.GetDistance(aradeshStage30) < 2400.0)
+                    ReturnTandiToShadySands()
+                EndIf
             EndIf
         EndIf
         Debug.Notification("¡Tandi esta a salvo y regresara a Arenas Sombrías! Habla con Aradesh para recibir tu recompensa.")

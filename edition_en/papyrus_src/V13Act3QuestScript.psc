@@ -106,6 +106,18 @@ Function RegisterPlayerEvents()
     if liftTo3Ref != None
         RegisterForRemoteEvent(liftTo3Ref, "OnActivate")
     endif
+    ObjectReference jacorenRef = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference
+    if jacorenRef != None
+        RegisterForRemoteEvent(jacorenRef, "OnActivate")
+    endif
+    Scene introScReg = Game.GetFormFromFile(0x00006100, "Vault13Chronicles.esp") as Scene
+    if introScReg != None
+        RegisterForRemoteEvent(introScReg, "OnEnd")
+    endif
+    Scene retScReg = Game.GetFormFromFile(0x00006101, "Vault13Chronicles.esp") as Scene
+    if retScReg != None
+        RegisterForRemoteEvent(retScReg, "OnEnd")
+    endif
 EndFunction
 
 Function SetLostHillsState(bool abEnabled)
@@ -625,13 +637,9 @@ Function ApplyV13Act3Stage(int auiStage)
             Self.SetActive(true)
         endif
     elseif auiStage >= 40
-        if inDial && auiStage < 45
-            bApplyingAct3Stage = false
-            StartTimer(0.2, 1)
-            return
-        endif
         if !bStage40Rewarded
             bStage40Rewarded = true
+            rewardsGiven = true
             GiveAct3CompletionRewards()
         endif
         if !Self.IsObjectiveCompleted(15)
@@ -707,15 +715,20 @@ Function BeginAct3FromJacoren(bool abAutoOpenScene = true)
     if !Self.IsRunning() && !Self.IsCompleted()
         Self.Start()
     endif
+    V13Act1QuestScript act1CleanB3 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+    if act1CleanB3 != None
+        act1CleanB3.UnstickOrphanedJacorenScenes()
+    endif
     ForceAllAct3Aliases()
     if Self.GetStage() < 15
         Self.SetStage(15)
     endif
     ApplyV13Act3Stage(Self.GetStage())
-    if abAutoOpenScene && Self.GetStage() == 15 && !bAct3BriefingAutoQueued
-        bAct3BriefingAutoQueued = true
-        jacorenAct3WaitTicks = 0
-        StartTimer(0.5, 95)
+    Actor playerB3 = Game.GetPlayer()
+    Cell v13CellB3 = Game.GetFormFromFile(0x00002100, "Vault13Chronicles.esp") as Cell
+    Actor jacB3 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
+    if playerB3 != None && v13CellB3 != None && playerB3.GetParentCell() == v13CellB3 && jacB3 != None && !jacB3.IsDead()
+        jacB3.SetLookAt(playerB3, false)
     endif
     if Self.IsRunning()
         StartTimer(2.5, 1)
@@ -726,6 +739,10 @@ Function CheckProgressionAndLevelGate()
     if IsLegacyAct3Stub()
         ForwardLegacyStubIfNeeded()
         return
+    endif
+    V13Act1QuestScript act1CleanChk = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+    if act1CleanChk != None
+        act1CleanChk.UnstickOrphanedJacorenScenes()
     endif
     Actor player = Game.GetPlayer()
     if player == None
@@ -851,6 +868,27 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         StartTimer(1.2, 92)
     elseif akSender == liftTo4Ref || akSender == liftTo3Ref
         StartTimer(0.6, 97)
+    elseif akSender == (Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference)
+        V13Act1QuestScript act1Act3 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+        if act1Act3 != None
+            act1Act3.UnstickOrphanedJacorenScenes()
+        endif
+        Quest act2Q3 = Game.GetFormFromFile(0x00005000, "Vault13Chronicles.esp") as Quest
+        bool act2Ready3 = (act2Q3 != None && (act2Q3.IsCompleted() || act2Q3.GetStage() >= 40))
+        if act2Ready3 && !Self.IsCompleted()
+            if !Self.IsRunning()
+                Self.Start()
+            endif
+            if Self.GetStage() < 15
+                Self.SetStage(15)
+            endif
+            ApplyV13Act3Stage(Self.GetStage())
+            ForceAllAct3Aliases()
+            int stgAct3Now = Self.GetStage()
+            if stgAct3Now == 15 || (stgAct3Now >= 30 && stgAct3Now < 40)
+                StartTimer(2.2, 98)
+            endif
+        endif
     endif
 EndEvent
 
@@ -877,8 +915,23 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
         ForwardLegacyStubIfNeeded()
         return
     endif
+    V13Act1QuestScript act1Load3 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+    if act1Load3 != None
+        act1Load3.UnstickOrphanedJacorenScenes()
+    endif
     RegisterPlayerEvents()
     StartTimer(2.5, 1)
+EndEvent
+
+Event Scene.OnEnd(Scene akSender)
+    if IsLegacyAct3Stub() || Self.IsCompleted()
+        return
+    endif
+    Scene introScEnd = Game.GetFormFromFile(0x00006100, "Vault13Chronicles.esp") as Scene
+    Scene retScEnd = Game.GetFormFromFile(0x00006101, "Vault13Chronicles.esp") as Scene
+    if (introScEnd != None && akSender == introScEnd && Self.GetStage() < 20) || (retScEnd != None && akSender == retScEnd && Self.GetStage() >= 30 && Self.GetStage() < 40)
+        StartTimer(0.4, 98)
+    endif
 EndEvent
 
 Event Actor.OnItemEquipped(Actor akSender, Form akBaseObject, ObjectReference akReference)
@@ -971,59 +1024,33 @@ Event OnTimer(int aiTimerID)
         endif
     elseif aiTimerID == 97
         ForceAllAct3Aliases()
-    elseif aiTimerID == 95
-        if Self.GetStage() != 15
-            return
-        endif
-        Actor player95 = Game.GetPlayer()
-        Cell v13Cell95 = Game.GetFormFromFile(0x00002100, "Vault13Chronicles.esp") as Cell
-        Actor jac95 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
-        Scene introSc95 = Game.GetFormFromFile(0x00006100, "Vault13Chronicles.esp") as Scene
-        if player95 == None || v13Cell95 == None || player95.GetParentCell() != v13Cell95 || jac95 == None || jac95.IsDead()
-            return
-        endif
-        if jac95.GetDistance(player95) > 900.0
-            return
-        endif
-        if (introSc95 != None && introSc95.IsPlaying()) || jac95.IsInDialogueWithPlayer()
-            return
-        endif
-        if Utility.IsInMenuMode() || jac95.IsTalking()
-            if jacorenAct3WaitTicks < 12
-                jacorenAct3WaitTicks += 1
-                StartTimer(0.4, 95)
-            endif
-            return
-        endif
-        Topic act3GreetTopic = Game.GetFormFromFile(0x00006001, "Vault13Chronicles.esp") as Topic
-        if act3GreetTopic != None
-            jac95.Say(act3GreetTopic, player95, false)
-        endif
-        jacorenAct3WaitTicks = 0
-        StartTimer(0.6, 96)
-    elseif aiTimerID == 96
-        if Self.GetStage() != 15
-            return
-        endif
-        Actor player96 = Game.GetPlayer()
-        Cell v13Cell96 = Game.GetFormFromFile(0x00002100, "Vault13Chronicles.esp") as Cell
-        Actor jac96 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
-        Scene introSc96 = Game.GetFormFromFile(0x00006100, "Vault13Chronicles.esp") as Scene
-        if player96 == None || v13Cell96 == None || player96.GetParentCell() != v13Cell96 || jac96 == None || jac96.IsDead() || introSc96 == None
-            return
-        endif
-        if introSc96.IsPlaying() || jac96.IsInDialogueWithPlayer()
-            return
-        endif
-        if Utility.IsInMenuMode() || jac96.IsTalking()
-            if jacorenAct3WaitTicks < 40
-                jacorenAct3WaitTicks += 1
-                StartTimer(0.4, 96)
-            endif
-            return
+    elseif aiTimerID == 95 || aiTimerID == 96
+        V13Act1QuestScript act1T95 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+        if act1T95 != None
+            act1T95.UnstickOrphanedJacorenScenes()
         endif
         ForceAllAct3Aliases()
-        introSc96.Start()
+    elseif aiTimerID == 98
+        if IsLegacyAct3Stub() || !Self.IsRunning() || Self.IsCompleted()
+            return
+        endif
+        Actor jac98 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
+        if Utility.IsInMenuMode() || (jac98 != None && (jac98.IsInDialogueWithPlayer() || jac98.IsTalking()))
+            StartTimer(0.8, 98)
+            return
+        endif
+        V13Act1QuestScript act1T98 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+        if act1T98 != None
+            act1T98.UnstickOrphanedJacorenScenes()
+        endif
+        int stg98 = Self.GetStage()
+        if stg98 == 15
+            Self.SetStage(20)
+            ApplyV13Act3Stage(20)
+        elseif stg98 >= 30 && stg98 < 40
+            Self.SetStage(40)
+            ApplyV13Act3Stage(40)
+        endif
     endif
 EndEvent
 

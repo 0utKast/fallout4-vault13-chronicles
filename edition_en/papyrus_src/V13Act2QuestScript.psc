@@ -72,6 +72,7 @@ bool bShowingPart1End = false
 bool bPumpPromptQueued = false
 bool bPumpMissingPartsHold = false
 bool bWaterPlantPromptBusy = false
+bool bStoppingOrphanedRetScene = false
 int lastV13DoorSyncStage = -1
 
 Function SanitizeLegacyQuestStage(int aiTargetStage)
@@ -1092,6 +1093,11 @@ Function UpdateWaterPlantSequence()
             StartWaterPlantWalkSequence()
         endif
     elseif curStage == 38 || (waterChipInstalledInPlant && (!part1EndShown || !part1EndCardShownV2))
+        if !Self.IsCompleted() && !Self.IsStageDone(40) && Self.GetStage() < 38
+            Self.SetStage(38)
+            ForceAllAct2Aliases()
+            RefreshDisplayedAct2Objective()
+        endif
         if jacoren != None && (jacoren.GetPositionZ() > -400.0 || (wpConsole != None && jacoren.GetDistance(wpConsole) > 350.0))
             jacoren.SetPosition(-1685.0, -4645.0, -528.0)
             jacoren.SetAngle(0.0, 0.0, 140.0)
@@ -1333,7 +1339,7 @@ Function InstallWaterChipInMainframe()
         calvin.EvaluatePackage()
     endif
 
-    if GetEffectiveAct2Stage() < 38
+    if Self.GetStage() < 38
         Self.SetStage(38)
         ApplyV13Act2Stage(38)
     else
@@ -3129,6 +3135,9 @@ Function ForceAllAct2Aliases()
     endif
     ForceQuestAlias(5, 0x00002142)
     ForceQuestAlias(6, 0x00003501)
+    ForceQuestAlias(18, 0x00002E12)
+    ForceQuestAlias(19, 0x00002F18)
+    ForceQuestAlias(20, 0x00002A11)
     if ForceQuestAlias(9, 0x00002138)
         markerChanged = true
     endif
@@ -3496,18 +3505,15 @@ Function ApplyV13Act2Stage(int auiStage)
         chipExtractedNotified = true
         waterChipInstalledInPlant = true
         SanitizeLegacyQuestStage(38)
+        if Self.GetStage() < 38
+            Self.SetStage(38)
+        endif
         SetWaterPlantState(true)
         CompleteNecropolisSubObjectives()
         EnsureSingleActiveObjective(38)
         ForceAllAct2Aliases()
         RefreshDisplayedAct2Objective()
     elseif auiStage == 40 || auiStage == 45
-        if inDial && auiStage < 45
-            bApplyingAct2Stage = false
-            StartTimer(0.5, 9)
-            StartTimer(0.5, 1)
-            return
-        endif
         waterChipInstalledInPlant = true
         SetWaterPlantState(true)
         GiveAct2CompletionRewards()
@@ -3549,7 +3555,7 @@ Function ApplyV13Act2Stage(int auiStage)
         if act3Q != None
             V13Act3QuestScript act3S = act3Q as V13Act3QuestScript
             if act3S != None
-                act3S.BeginAct3FromJacoren(jacorenFinaleTriggered)
+                act3S.BeginAct3FromJacoren(false)
             else
                 if !act3Q.IsRunning()
                     act3Q.Start()
@@ -3616,8 +3622,9 @@ Function CheckProgressionAndLevelGate()
     if curStage < 15
         Quest act1Quest = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as Quest
         if act1Quest != None && (act1Quest.IsCompleted() || act1Quest.GetStage() >= 40 || act1Quest.IsStageDone(40))
+            Actor jacChk2 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
             Scene act1RetScene = Game.GetFormFromFile(0x00004101, "Vault13Chronicles.esp") as Scene
-            if act1RetScene != None && act1RetScene.IsPlaying()
+            if act1RetScene != None && act1RetScene.IsPlaying() && !Utility.IsInMenuMode() && (jacChk2 == None || (!jacChk2.IsTalking() && !jacChk2.IsInDialogueWithPlayer()))
                 act1RetScene.Stop()
             endif
             if !Self.IsRunning()
@@ -3813,6 +3820,27 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
     harryPatrolRefreshedV4 = false
     harrySceneStarted = false
     harryDialogueMenuOpen = false
+    Scene retSceneLoad = Game.GetFormFromFile(0x00005101, "Vault13Chronicles.esp") as Scene
+    if retSceneLoad != None && retSceneLoad.IsPlaying()
+        Actor jacLoad = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
+        if !Utility.IsInMenuMode() && (jacLoad == None || (!jacLoad.IsInDialogueWithPlayer() && !jacLoad.IsTalking()))
+            bStoppingOrphanedRetScene = true
+            UnregisterForRemoteEvent(retSceneLoad, "OnEnd")
+            retSceneLoad.Stop()
+            Utility.Wait(0.1)
+            bStoppingOrphanedRetScene = false
+            if !rewardsGiven && !Self.IsCompleted()
+                jacorenFinaleTriggered = false
+            endif
+        endif
+    endif
+    V13Act1QuestScript act1LoadS = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+    if act1LoadS != None
+        act1LoadS.UnstickOrphanedJacorenScenes()
+    endif
+    if waterChipInstalledInPlant && !Self.IsCompleted() && !Self.IsStageDone(40) && Self.GetStage() < 38
+        Self.SetStage(38)
+    endif
     RegisterPlayerEvents()
     int effLoadStg = GetEffectiveAct2Stage()
     if effLoadStg >= 15 && effLoadStg < 40
@@ -3943,22 +3971,26 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             OnPumpPartsRecovered()
         endif
     elseif jacorenObj != None && akSender == jacorenObj
+        V13Act1QuestScript act1Act2 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+        if act1Act2 != None
+            act1Act2.UnstickOrphanedJacorenScenes()
+        endif
         if (stgNow == 30 || waterChipExtracted) && !waterPlantWalkActive && !waterChipInstalledInPlant
             StartTimer(0.25, 9)
-        elseif (stgNow >= 38 || waterChipInstalledInPlant) && (!rewardsGiven || !part1EndShown || !part1EndCardShownV2)
+        elseif (stgNow >= 38 || waterChipInstalledInPlant) && (!rewardsGiven || !part1EndShown || !part1EndCardShownV2 || !Self.IsCompleted())
+            CancelTimer(13)
             celebrationStep = 4
-            if !jacorenFinaleTriggered
-                jacorenFinaleTriggered = true
-                Scene retSceneAct = Game.GetFormFromFile(0x00005101, "Vault13Chronicles.esp") as Scene
-                if retSceneAct != None && !retSceneAct.IsPlaying()
-                    retSceneAct.Start()
-                endif
+            jacorenFinaleTriggered = true
+            if Self.GetStage() < 38
+                Self.SetStage(38)
             endif
-            StartTimer(1.0, 9)
+            StartTimer(2.2, 9)
         endif
     elseif ezequielObj != None && akSender == ezequielObj
+        ForceQuestAlias(19, 0x00002F18)
         NotifySewerForemanTerminalRead()
     elseif garretObj != None && akSender == garretObj
+        ForceQuestAlias(18, 0x00002E12)
         if !garretIntroDone && (stgNow == 21 || stgNow == 22)
             garretIntroSceneStarted = true
             garretIntroDone = true
@@ -3996,6 +4028,7 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         StartTimer(0.2, 1)
     elseif harryObj != None && akSender == harryObj
         ForceQuestAlias(10, 0x00002A11)
+        ForceQuestAlias(20, 0x00002A11)
         if IsHarryInActiveSceneOrDialogue() || harryCombatPending || harryCombatStarted
             return
         endif
@@ -4052,7 +4085,7 @@ Event Scene.OnPhaseBegin(Scene akSender, int auiPhaseIndex)
             harrySceneOutcome = 1
             harryEvacPending = true
             harryCombatWaitTicks = 0
-            if GetEffectiveAct2Stage() < 27
+            if Self.GetStage() < 27
                 Self.SetStage(27)
             endif
             StartTimer(0.2, 7)
@@ -4060,7 +4093,7 @@ Event Scene.OnPhaseBegin(Scene akSender, int auiPhaseIndex)
             harrySceneOutcome = 2
             harryCombatPending = true
             harryCombatWaitTicks = 0
-            if GetEffectiveAct2Stage() < 28
+            if Self.GetStage() < 28
                 Self.SetStage(28)
             endif
             StartTimer(0.2, 7)
@@ -4099,12 +4132,13 @@ Event Scene.OnEnd(Scene akSender)
             RefreshDisplayedAct2Objective()
         endif
     elseif act2RetScene != None && akSender == act2RetScene
-        if waterChipInstalledInPlant
+        if waterChipInstalledInPlant && !bStoppingOrphanedRetScene
             jacorenFinaleTriggered = true
             if Self.GetStage() < 40
                 Self.SetStage(40)
             endif
             StartTimer(0.35, 9)
+            StartTimer(0.35, 19)
         endif
     endif
 EndEvent
@@ -4226,10 +4260,17 @@ Event OnTimer(int aiTimerID)
             SanitizeLegacyQuestStage(35)
             Self.SetStage(35)
             ApplyV13Act2Stage(35)
-        elseif waterChipInstalledInPlant && (!rewardsGiven || !part1EndShown || !part1EndCardShownV2)
-            if (retScene9 != None && retScene9.IsPlaying()) || (jac9 != None && (jac9.IsTalking() || jac9.IsInDialogueWithPlayer())) || Utility.IsInMenuMode()
+        elseif waterChipInstalledInPlant && (!rewardsGiven || !part1EndShown || !part1EndCardShownV2 || !Self.IsCompleted())
+            if Utility.IsInMenuMode() || (jac9 != None && (jac9.IsTalking() || jac9.IsInDialogueWithPlayer()))
                 StartTimer(0.8, 9)
             else
+                if retScene9 != None && retScene9.IsPlaying()
+                    bStoppingOrphanedRetScene = true
+                    UnregisterForRemoteEvent(retScene9, "OnEnd")
+                    retScene9.Stop()
+                    Utility.Wait(0.1)
+                    bStoppingOrphanedRetScene = false
+                endif
                 if Self.GetStage() < 40
                     Self.SetStage(40)
                 endif
@@ -4238,7 +4279,7 @@ Event OnTimer(int aiTimerID)
                 if act3Fin != None
                     V13Act3QuestScript act3FinS = act3Fin as V13Act3QuestScript
                     if act3FinS != None
-                        act3FinS.BeginAct3FromJacoren(true)
+                        act3FinS.BeginAct3FromJacoren(false)
                     endif
                 endif
             endif
@@ -4404,6 +4445,32 @@ Event OnTimer(int aiTimerID)
             endif
         endif
         RefreshDisplayedAct2Objective()
+    elseif aiTimerID == 19
+        Actor jac19 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
+        Actor p19 = Game.GetPlayer()
+        if Utility.IsInMenuMode() || (jac19 != None && (jac19.IsTalking() || jac19.IsInDialogueWithPlayer()))
+            StartTimer(0.5, 19)
+            return
+        endif
+        Quest act3Q19 = Game.GetFormFromFile(0x00006002, "Vault13Chronicles.esp") as Quest
+        if act3Q19 != None && !act3Q19.IsCompleted() && act3Q19.GetStage() < 20
+            if !act3Q19.IsRunning()
+                act3Q19.Start()
+            endif
+            if act3Q19.GetStage() < 15
+                act3Q19.SetStage(15)
+            endif
+            Scene act3Intro19 = Game.GetFormFromFile(0x00006100, "Vault13Chronicles.esp") as Scene
+            V13Act3QuestScript act3S19 = act3Q19 as V13Act3QuestScript
+            if act3S19 != None
+                act3S19.ForceAllAct3Aliases()
+            endif
+            if p19 != None && jac19 != None && jac19.GetDistance(p19) <= 340.0 && act3Intro19 != None && !act3Intro19.IsPlaying()
+                act3Intro19.Start()
+            else
+                act3Q19.SetStage(20)
+            endif
+        endif
     endif
 EndEvent
 

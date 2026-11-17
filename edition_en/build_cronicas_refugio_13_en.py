@@ -52,6 +52,7 @@ TRANSLATABLE_SUBS = {
     (b"ENCH", b"FULL"),
     (b"INFO", b"NAM1"),
     (b"INFO", b"RNAM"),
+    (b"KEYM", b"FULL"),
     (b"LCTN", b"FULL"),
     (b"MESG", b"FULL"),
     (b"MESG", b"DESC"),

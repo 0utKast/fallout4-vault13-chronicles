@@ -359,6 +359,8 @@ Function SanitizeOldTownCampPeace()
     if bOldTownCampHostile
         return
     endif
+    Scene confSceneSan = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
+    bool sceneActiveSan = (confSceneSan != None && confSceneSan.IsPlaying())
     Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     Actor captor1 = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
@@ -374,7 +376,9 @@ Function SanitizeOldTownCampPeace()
         if !captor1.IsInCombat() || captor1.GetCombatTarget() != player
             captor1.StopCombat()
         endif
-        captor1.EvaluatePackage()
+        if !sceneActiveSan
+            captor1.EvaluatePackage()
+        endif
     endif
     if captor2 != None && !captor2.IsDead()
         if raiderFact != None && captor2.IsInFaction(raiderFact)
@@ -386,7 +390,9 @@ Function SanitizeOldTownCampPeace()
         if !captor2.IsInCombat() || captor2.GetCombatTarget() != player
             captor2.StopCombat()
         endif
-        captor2.EvaluatePackage()
+        if !sceneActiveSan
+            captor2.EvaluatePackage()
+        endif
     endif
 EndFunction
 
@@ -506,29 +512,35 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             if curStage < 20
                 Self.SetStage(20)
             endif
-            if !bOldTownCampHostile
+            if !bOldTownCampHostile && !Self.IsStageDone(16) && !Self.IsStageDone(17) && !Self.IsStageDone(18) && !Self.IsStageDone(21)
                 Debug.Notification("Old Town Mercenary: 'Hands off that lock while we're on watch! Talk to us or get ready to fight.'")
-                ForceQuestAlias(13, 0x00003611)
-                if c1Door != None && !c1Door.IsDead()
-                    c1Door.AllowPCDialogue(True)
+                Scene doorSceneLH = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
+                if doorSceneLH == None || !doorSceneLH.IsPlaying()
+                    ForceQuestAlias(13, 0x00003611)
+                    if c1Door != None && !c1Door.IsDead()
+                        c1Door.AllowPCDialogue(True)
+                    endif
+                    StartTimer(0.5, 92)
                 endif
-                StartTimer(0.5, 92)
             endif
             return
         endif
     endif
 
-    if (captor1Obj != None && akSender == captor1Obj) || (captor2Obj != None && akSender == captor2Obj)
+    if captor2Obj != None && akSender == captor2Obj
+        return
+    endif
+
+    if captor1Obj != None && akSender == captor1Obj
         Actor captorAct = akSender as Actor
+        Scene c1SceneLH = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
         if captorAct != None && !captorAct.IsDead() && !captorAct.IsInCombat() && !bOldTownCampHostile
-            if curStage < 20
-                Self.SetStage(20)
-                curStage = 20
-            endif
-            if curStage < 30 && !bOldTownCampTruce && !bLorenzoRescued && !bOldTownCampHostile
-                ForceQuestAlias(13, 0x00003611)
-                captorAct.AllowPCDialogue(True)
-                StartTimer(0.5, 92)
+            if curStage >= 20 && curStage < 25 && !bOldTownCampTruce && !bLorenzoRescued && !Self.IsStageDone(16) && !Self.IsStageDone(17) && !Self.IsStageDone(18) && !Self.IsStageDone(21)
+                if c1SceneLH == None || !c1SceneLH.IsPlaying()
+                    ForceQuestAlias(13, 0x00003611)
+                    captorAct.AllowPCDialogue(True)
+                    StartTimer(0.5, 92)
+                endif
             endif
         endif
         return
@@ -625,13 +637,25 @@ Event OnTimer(int aiTimerID)
     elseif aiTimerID == 92
         Scene confSceneLH = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
         Actor captorAct = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
-        if Self.IsRunning() && confSceneLH != None && Self.GetStage() < 30 && !bOldTownCampTruce && !bLorenzoRescued && !bOldTownCampHostile
+        if Self.IsRunning() && confSceneLH != None && Self.GetStage() >= 20 && Self.GetStage() < 25 && !bOldTownCampTruce && !bLorenzoRescued && !bOldTownCampHostile && !Self.IsStageDone(16) && !Self.IsStageDone(17) && !Self.IsStageDone(18) && !Self.IsStageDone(21)
             if !confSceneLH.IsPlaying() && !Utility.IsInMenuMode() && captorAct != None && !captorAct.IsDead() && !captorAct.IsInCombat() && !captorAct.IsInDialogueWithPlayer() && !captorAct.IsTalking()
                 ForceQuestAlias(13, 0x00003611)
                 captorAct.AllowPCDialogue(True)
                 confSceneLH.Start()
             endif
         endif
+    elseif aiTimerID == 97
+        Scene confScene97 = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
+        Actor captor1_97 = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
+        if confScene97 != None && confScene97.IsPlaying()
+            if captor1_97 != None && (captor1_97.IsTalking() || captor1_97.IsInDialogueWithPlayer()) && sceneWaitTicks < 5
+                sceneWaitTicks += 1
+                StartTimer(0.8, 97)
+                return
+            endif
+            confScene97.Stop()
+        endif
+        SanitizeOldTownCampPeace()
     elseif aiTimerID == 94
         Scene introScene94 = Game.GetFormFromFile(0x000D1100, "Vault13Chronicles.esp") as Scene
         Actor kyleAct94 = Game.GetFormFromFile(0x00002B33, "Vault13Chronicles.esp") as Actor
@@ -706,6 +730,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
                 shackDoorLH.SetOpen(True)
             endif
             SanitizeOldTownCampPeace()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
             RefreshLorenzoShackDoorGuard()
             if !IsObjectiveDisplayed(21) && !bLorenzoRescued
                 SetObjectiveDisplayed(21, True, False)

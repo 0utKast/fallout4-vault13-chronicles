@@ -21,7 +21,16 @@ THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
+from v13_biomes_and_horizon import DERAILED_TRAIN_CENTER, RAILWAY_POLYLINE
+from v13_civil_engineering import (
+    AQUEDUCT_1_LINE,
+    AQUEDUCT_2_LINE,
+    CANAL_B_LINE,
+    _local_to_world_xy,
+    generate_phase2_civil_engineering,
+)
 from v13_world_layout import (
+    ARROYO_WASH_SEGMENTS,
     LOCATION_PLATEAUS,
     MAP_MAX,
     MAP_MIN,
@@ -81,15 +90,15 @@ def build_worldmap() -> None:
                 if abs(wx - shore_x) < 1600.0 and (gy % 3 == 0):
                     val += 5
             else:
-                # Landmass elevation + NW hillshade
-                elev_norm = max(0.0, min(1.0, (z + 20.0) / 1450.0))
-                shade = (-dz_dx * 0.72 + dz_dy * 0.68)
-                val_f = 44.0 + elev_norm * 46.0 + shade * 14.0
-                # Topographical contour lines every 160 Z units
-                z_mod = abs((z + 800.0) % 160.0)
-                if z > 90.0 and (z_mod < 11.0 or z_mod > 149.0):
-                    val_f -= 12.0
-                val = max(28, min(102, int(val_f)))
+                # Landmass elevation + NW hillshade recalibrated for high Sierra/Mojave peaks
+                elev_norm = max(0.0, min(1.0, (z + 20.0) / 2600.0))
+                shade = max(-1.2, min(1.2, -dz_dx * 0.65 + dz_dy * 0.62))
+                val_f = 40.0 + elev_norm * 48.0 + shade * 15.0
+                # Topographical contour lines every 240 Z units
+                z_mod = abs((z + 960.0) % 240.0)
+                if z > 90.0 and (z_mod < 13.0 or z_mod > 227.0):
+                    val_f -= 11.0
+                val = max(26, min(104, int(val_f)))
 
             lo_pixels[base_idx + gx] = val
 
@@ -106,6 +115,17 @@ def build_worldmap() -> None:
         coast_pts.append(world_to_px(wx, wy, S))
     draw.line(coast_pts, fill=10, width=6)
     draw.line(coast_pts, fill=88, width=2)
+
+    # 1b. Meandering California Dry Riverbeds / Arroyos (etched beneath pre-war highways)
+    for ax0, ay0, ax1, ay1 in ARROYO_WASH_SEGMENTS:
+        arr_pts = []
+        for s_i in range(25):
+            t_s = s_i / 24.0
+            bx = ax0 + (ax1 - ax0) * t_s
+            by = ay0 + (ay1 - ay0) * t_s
+            wig = 380.0 * math.sin(bx * 0.00041 + by * 0.00047) + 180.0 * math.cos(bx * 0.00083 - by * 0.00079)
+            arr_pts.append(world_to_px(bx - wig, by + wig * 0.75, S))
+        draw.line(arr_pts, fill=34, width=2)
 
     # 2. Pre-War Highways & Caravan Trails of Southern California (2161, 20x20 Scale)
     roads = [
@@ -146,6 +166,46 @@ def build_worldmap() -> None:
         r_px = [world_to_px(x, y, S) for x, y in r]
         draw.line(r_px, fill=28, width=7)
         draw.line(r_px, fill=98, width=3)
+
+    # 2b. Municipal Aqueducts, Flood-Control Canals & Bridge Parapet Ticks [=]
+    for cx0, cy0, cx1, cy1 in (CANAL_B_LINE, AQUEDUCT_1_LINE, AQUEDUCT_2_LINE):
+        n_seg = 12
+        for seg_i in range(0, n_seg, 2):
+            t0 = seg_i / float(n_seg)
+            t1 = min(1.0, (seg_i + 1) / float(n_seg))
+            p0 = world_to_px(cx0 + (cx1 - cx0) * t0, cy0 + (cy1 - cy0) * t0, S)
+            p1 = world_to_px(cx0 + (cx1 - cx0) * t1, cy0 + (cy1 - cy0) * t1, S)
+            draw.line([p0, p1], fill=78, width=2)
+
+    _, _map_bridge_specs, _, _ = generate_phase2_civil_engineering()
+    for bs in _map_bridge_specs:
+        for ly_b in (-420.0, 420.0):
+            bx0, by0 = _local_to_world_xy(bs.cx, bs.cy, bs.rz, -bs.half_len, ly_b)
+            bx1, by1 = _local_to_world_xy(bs.cx, bs.cy, bs.rz, bs.half_len, ly_b)
+            draw.line([world_to_px(bx0, by0, S), world_to_px(bx1, by1, S)], fill=118, width=2)
+
+    # 2c. Southern Pacific Railway corridor + crossties + derailed train marker
+    rail_pts = [world_to_px(rx, ry, S) for rx, ry in RAILWAY_POLYLINE]
+    draw.line(rail_pts, fill=72, width=2)
+    for idx_rp in range(len(rail_pts) - 1):
+        px0, py0 = rail_pts[idx_rp]
+        px1, py1 = rail_pts[idx_rp + 1]
+        dpx = px1 - px0
+        dpy = py1 - py0
+        seg_px = (dpx * dpx + dpy * dpy) ** 0.5
+        if seg_px < 1.0:
+            continue
+        nx = -dpy / seg_px
+        ny = dpx / seg_px
+        n_ties = max(1, int(seg_px // 22.0))
+        for ti in range(1, n_ties + 1):
+            frac = ti / (n_ties + 1)
+            tx = px0 + dpx * frac
+            ty = py0 + dpy * frac
+            draw.line([(tx - nx * 4.0, ty - ny * 4.0), (tx + nx * 4.0, ty + ny * 4.0)], fill=92, width=1)
+    dt_px, dt_py = world_to_px(DERAILED_TRAIN_CENTER[0], DERAILED_TRAIN_CENTER[1], S)
+    draw.ellipse([dt_px - 5, dt_py - 5, dt_px + 5, dt_py + 5], outline=72, fill=92, width=1)
+    draw.line([(dt_px - 7, dt_py - 4), (dt_px + 7, dt_py + 4)], fill=72, width=2)
 
     # 3. Bakersfield / Necropolis Ruined Urban Street Grid + The Glow Crater Rings on the map
     for ux in range(24000, 35500, 1800):

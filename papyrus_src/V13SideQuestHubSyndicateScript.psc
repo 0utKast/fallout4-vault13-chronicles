@@ -64,6 +64,30 @@ Function SyncHubSyndicateProgressFlags()
     endif
 EndFunction
 
+bool Function IsAnyHubSyndicateScenePlaying()
+    Scene mScn = Game.GetFormFromFile(0x0001A101, "Vault13Chronicles.esp") as Scene
+    Scene sScn = Game.GetFormFromFile(0x0001A102, "Vault13Chronicles.esp") as Scene
+    Scene dScn = Game.GetFormFromFile(0x0001A103, "Vault13Chronicles.esp") as Scene
+    if (mScn != None && mScn.IsPlaying()) || (sScn != None && sScn.IsPlaying()) || (dScn != None && dScn.IsPlaying())
+        return True
+    endif
+    return False
+EndFunction
+
+Function DisableHubSyndicateAntagonistsSafely()
+    if !bItemsDeliveredToSheriff || IsAnyHubSyndicateScenePlaying()
+        return
+    endif
+    Actor deckerAct = Game.GetFormFromFile(0x00002710, "Vault13Chronicles.esp") as Actor
+    if deckerAct != None && !deckerAct.IsDead()
+        deckerAct.DisableNoWait()
+    endif
+    Actor kaneAct = Game.GetFormFromFile(0x00002711, "Vault13Chronicles.esp") as Actor
+    if kaneAct != None && !kaneAct.IsDead()
+        kaneAct.DisableNoWait()
+    endif
+EndFunction
+
 Function FinalizeHubSyndicateQuestCleanly()
     SetObjectiveCompleted(15, True)
     SetObjectiveCompleted(20, True)
@@ -72,6 +96,11 @@ Function FinalizeHubSyndicateQuestCleanly()
         SetObjectiveCompleted(30, True)
     endif
     Self.CompleteAllObjectives()
+    if IsAnyHubSyndicateScenePlaying()
+        StartTimer(1.2, 811)
+        return
+    endif
+    DisableHubSyndicateAntagonistsSafely()
     ClearQuestAlias(0)
     ClearQuestAlias(1)
     ClearQuestAlias(9)
@@ -175,6 +204,83 @@ Function EquipHubSyndicateActorGear(Actor akAct, int aiOutfitID, int aiBodyArmor
     endif
 EndFunction
 
+Function CalmAndDisarmTug()
+    Actor mutantAct = Game.GetFormFromFile(0x000035EB, "Vault13Chronicles.esp") as Actor
+    Faction tugFact = Game.GetFormFromFile(0x00001C5B, "Vault13Chronicles.esp") as Faction
+    Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction compFact = Game.GetFormFromFile(0x00023C01, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
+    Faction dclawFact = Game.GetFormFromFile(0x0001E722, "Fallout4.esm") as Faction
+    Faction smFact = Game.GetFormFromFile(0x00058305, "Fallout4.esm") as Faction
+    if tugFact != None
+        if playerFact != None
+            tugFact.SetAlly(playerFact, true, true)
+        endif
+        if compFact != None
+            tugFact.SetAlly(compFact, true, true)
+        endif
+        if raiderFact != None
+            tugFact.SetAlly(raiderFact, true, true)
+        endif
+        if dclawFact != None
+            tugFact.SetAlly(dclawFact, true, true)
+        endif
+        if smFact != None
+            tugFact.SetAlly(smFact, true, true)
+        endif
+    endif
+    if mutantAct == None
+        return
+    endif
+    int[] stripIds = new int[6]
+    stripIds[0] = 0x0000463F
+    stripIds[1] = 0x0001F278
+    stripIds[2] = 0x0001F669
+    stripIds[3] = 0x0003F6F8
+    stripIds[4] = 0x000FF964
+    stripIds[5] = 0x0005DF2E
+    int si = 0
+    while si < 6
+        Form fItem = Game.GetFormFromFile(stripIds[si], "Fallout4.esm")
+        if fItem != None && mutantAct.GetItemCount(fItem) > 0
+            mutantAct.RemoveItem(fItem, mutantAct.GetItemCount(fItem), True)
+        endif
+        si += 1
+    endwhile
+    if mutantAct.IsDead()
+        return
+    endif
+    if tugFact != None && !mutantAct.IsInFaction(tugFact)
+        mutantAct.AddToFaction(tugFact)
+    endif
+    ActorValue aggAV = Game.GetFormFromFile(0x000002BC, "Fallout4.esm") as ActorValue
+    ActorValue confAV = Game.GetFormFromFile(0x000002BD, "Fallout4.esm") as ActorValue
+    ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
+    if aggAV != None
+        mutantAct.SetValue(aggAV, 0.0)
+    endif
+    if confAV != None
+        mutantAct.SetValue(confAV, 0.0)
+    endif
+    if asstAV != None
+        mutantAct.SetValue(asstAV, 0.0)
+    endif
+    mutantAct.AllowPCDialogue(True)
+    mutantAct.BlockActivation(False, False)
+    Actor player = Game.GetPlayer()
+    if mutantAct.IsInCombat() || (player != None && mutantAct.IsHostileToActor(player))
+        mutantAct.StopCombat()
+        mutantAct.StopCombatAlarm()
+        mutantAct.EvaluatePackage()
+        Actor dclawAct = Game.GetFormFromFile(0x000035EA, "Vault13Chronicles.esp") as Actor
+        if dclawAct != None && !dclawAct.IsDead() && dclawAct.GetCombatTarget() == mutantAct
+            dclawAct.StopCombat()
+        elseif player != None && (dclawAct == None || dclawAct.IsDead() || !dclawAct.IsInCombat())
+            player.StopCombatAlarm()
+        endif
+    endif
+EndFunction
+
 Function RefreshHubSyndicateLayout()
     Actor player = Game.GetPlayer()
     WorldSpace caliSyn = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
@@ -259,7 +365,7 @@ Function RefreshHubSyndicateLayout()
             ActorValue aggAV = Game.GetFormFromFile(0x000002BC, "Fallout4.esm") as ActorValue
             ActorValue confAV = Game.GetFormFromFile(0x000002BD, "Fallout4.esm") as ActorValue
             if aggAV != None
-                dclawAct.SetValue(aggAV, 2.0)
+                dclawAct.SetValue(aggAV, 1.0)
             endif
             if confAV != None
                 dclawAct.SetValue(confAV, 4.0)
@@ -274,6 +380,7 @@ Function RefreshHubSyndicateLayout()
         endif
     endif
 
+    CalmAndDisarmTug()
     Actor mutantAct = Game.GetFormFromFile(0x000035EB, "Vault13Chronicles.esp") as Actor
     Form holoBase = Game.GetFormFromFile(0x0000145E, "Vault13Chronicles.esp")
     Form docBase = Game.GetFormFromFile(0x00001C86, "Vault13Chronicles.esp")
@@ -281,7 +388,7 @@ Function RefreshHubSyndicateLayout()
         if mutantAct.IsDisabled() && Self.GetStage() < 40
             mutantAct.EnableNoWait()
         endif
-        if !mutantAct.IsDead() && mutantAct.Is3DLoaded() && !mutantAct.IsInCombat()
+        if !mutantAct.IsDead() && mutantAct.Is3DLoaded()
             mutantAct.AllowPCDialogue(True)
             mutantAct.BlockActivation(False, False)
             if Math.Abs(mutantAct.GetPositionX() + 15450.0) > 450.0 || Math.Abs(mutantAct.GetPositionY() + 18850.0) > 450.0
@@ -367,6 +474,9 @@ Function BindHubSyndicateListeners(bool abRefreshLayout = True)
             RegisterForRemoteEvent(mutantAct as ObjectReference, "OnItemRemoved")
         endif
         RegisterForRemoteEvent(mutantAct, "OnDeath")
+        if !mutantAct.IsDead()
+            RegisterForHitEvent(mutantAct)
+        endif
     endif
 EndFunction
 
@@ -543,13 +653,11 @@ Function DeliverEvidenceToSheriffGreene()
             player.RemoveItem(ledgerBase, player.GetItemCount(ledgerBase), True, None)
         endif
     endif
-    Actor deckerAct = Game.GetFormFromFile(0x00002710, "Vault13Chronicles.esp") as Actor
-    if deckerAct != None && !deckerAct.IsDead()
-        deckerAct.DisableNoWait()
-    endif
-    Actor kaneAct = Game.GetFormFromFile(0x00002711, "Vault13Chronicles.esp") as Actor
-    if kaneAct != None && !kaneAct.IsDead()
-        kaneAct.DisableNoWait()
+    if IsAnyHubSyndicateScenePlaying()
+        sceneWaitTicks = 0
+        StartTimer(1.2, 811)
+    else
+        DisableHubSyndicateAntagonistsSafely()
     endif
 EndFunction
 
@@ -622,6 +730,11 @@ EndEvent
 Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked, string asMaterialName)
     if akTarget != None
         RegisterForHitEvent(akTarget)
+    endif
+    ObjectReference tugChk = Game.GetFormFromFile(0x000035EB, "Vault13Chronicles.esp") as ObjectReference
+    if tugChk != None && (akTarget == tugChk || akAggressor == tugChk)
+        CalmAndDisarmTug()
+        return
     endif
     if akTarget == None || akAggressor == None
         return
@@ -706,6 +819,7 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     Topic hubSynGreeting = Game.GetFormFromFile(0x0001A001, "Vault13Chronicles.esp") as Topic
 
     if mutantRef != None && akSender == mutantRef
+        CalmAndDisarmTug()
         if Self.GetStage() < 20
             Self.SetStage(20)
         endif
@@ -876,6 +990,73 @@ Event OnTimer(int aiTimerID)
         if Self.GetStage() < 40
             Self.SetStage(40)
         endif
+    elseif aiTimerID == 811
+        Scene mScn811 = Game.GetFormFromFile(0x0001A101, "Vault13Chronicles.esp") as Scene
+        Scene dScn811 = Game.GetFormFromFile(0x0001A103, "Vault13Chronicles.esp") as Scene
+        Actor mAct811 = Game.GetFormFromFile(0x000035EB, "Vault13Chronicles.esp") as Actor
+        Actor dAct811 = Game.GetFormFromFile(0x00002710, "Vault13Chronicles.esp") as Actor
+        bool busy811 = False
+        if mScn811 != None && mScn811.IsPlaying()
+            if mAct811 != None && (mAct811.IsTalking() || mAct811.IsInDialogueWithPlayer())
+                busy811 = True
+            elseif bMutantHoloRecovered
+                mScn811.Stop()
+            endif
+        endif
+        if dScn811 != None && dScn811.IsPlaying()
+            if dAct811 != None && (dAct811.IsTalking() || dAct811.IsInDialogueWithPlayer())
+                busy811 = True
+            elseif bDeckerResolved
+                dScn811.Stop()
+            endif
+        endif
+        if busy811 && sceneWaitTicks < 5
+            sceneWaitTicks += 1
+            StartTimer(0.8, 811)
+            return
+        endif
+        if bMutantHoloRecovered && (mScn811 == None || !mScn811.IsPlaying())
+            ClearQuestAlias(1)
+        endif
+        if bDeckerResolved && (dScn811 == None || !dScn811.IsPlaying())
+            ClearQuestAlias(10)
+        endif
+        if bItemsDeliveredToSheriff || Self.GetStage() >= 40 || Self.IsCompleted()
+            FinalizeHubSyndicateQuestCleanly()
+        endif
+    elseif aiTimerID == 812
+        Scene deckerScn812 = Game.GetFormFromFile(0x0001A103, "Vault13Chronicles.esp") as Scene
+        Actor deckerAct812 = Game.GetFormFromFile(0x00002710, "Vault13Chronicles.esp") as Actor
+        Actor kaneAct812 = Game.GetFormFromFile(0x00002711, "Vault13Chronicles.esp") as Actor
+        Actor pl812 = Game.GetPlayer()
+        if deckerScn812 != None && deckerScn812.IsPlaying()
+            if deckerAct812 != None && deckerAct812.IsTalking() && sceneWaitTicks < 4
+                sceneWaitTicks += 1
+                StartTimer(0.5, 812)
+                return
+            endif
+            deckerScn812.Stop()
+        endif
+        Faction raiderFact812 = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
+        if deckerAct812 != None && !deckerAct812.IsDead()
+            if raiderFact812 != None
+                deckerAct812.AddToFaction(raiderFact812)
+            endif
+            deckerAct812.SetValue(Game.GetAggressionAV(), 2.0)
+            if pl812 != None && !pl812.IsDead()
+                deckerAct812.StartCombat(pl812)
+            endif
+        endif
+        if kaneAct812 != None && !kaneAct812.IsDead()
+            if raiderFact812 != None
+                kaneAct812.AddToFaction(raiderFact812)
+            endif
+            kaneAct812.SetValue(Game.GetAggressionAV(), 2.0)
+            if pl812 != None && !pl812.IsDead()
+                kaneAct812.StartCombat(pl812)
+            endif
+        endif
+        Debug.Notification("¡Decker y Kane han abierto fuego en El Halcón Maltés! Abátelos y recupera el Libro Mayor del Submundo.")
     endif
 EndEvent
 
@@ -944,48 +1125,40 @@ Event OnStageSet(int auiStageID, int auiItemID)
     elseif auiStageID == 22
         HireWaterCaravanToVault13(2000)
     elseif auiStageID == 25
+        sceneWaitTicks = 0
+        StartTimer(1.2, 811)
         NotifyMutantHolodiskRecovered()
     elseif auiStageID == 26
         Form caps = Game.GetFormFromFile(0x0000000F, "Fallout4.esm")
         if player != None && caps != None
             player.AddItem(caps, 300, False)
         endif
+        sceneWaitTicks = 0
+        StartTimer(1.2, 811)
         NotifyDeckerLedgerRecovered()
     elseif auiStageID == 27
+        sceneWaitTicks = 0
+        StartTimer(1.2, 811)
         NotifyDeckerLedgerRecovered()
     elseif auiStageID == 28
-        Scene deckerScn = Game.GetFormFromFile(0x0001A103, "Vault13Chronicles.esp") as Scene
-        if deckerScn != None && deckerScn.IsPlaying()
-            deckerScn.Stop()
-        endif
-        Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
-        Actor deckerAct = Game.GetFormFromFile(0x00002710, "Vault13Chronicles.esp") as Actor
-        Actor kaneAct = Game.GetFormFromFile(0x00002711, "Vault13Chronicles.esp") as Actor
-        if deckerAct != None && !deckerAct.IsDead()
-            if raiderFact != None
-                deckerAct.AddToFaction(raiderFact)
-            endif
-            deckerAct.SetValue(Game.GetAggressionAV(), 2.0)
-            if player != None && !player.IsDead()
-                deckerAct.StartCombat(player)
-            endif
-        endif
-        if kaneAct != None && !kaneAct.IsDead()
-            if raiderFact != None
-                kaneAct.AddToFaction(raiderFact)
-            endif
-            kaneAct.SetValue(Game.GetAggressionAV(), 2.0)
-            if player != None && !player.IsDead()
-                kaneAct.StartCombat(player)
-            endif
-        endif
-        Debug.Notification("¡Decker y Kane han abierto fuego en El Halcón Maltés! Abátelos y recupera el Libro Mayor del Submundo.")
+        sceneWaitTicks = 0
+        StartTimer(0.35, 812)
     elseif auiStageID == 30
         SetObjectiveCompleted(15, True)
         SetObjectiveCompleted(20, True)
         SetObjectiveCompleted(21, True)
-        ClearQuestAlias(1)
-        ClearQuestAlias(10)
+        Scene mScn30 = Game.GetFormFromFile(0x0001A101, "Vault13Chronicles.esp") as Scene
+        Scene dScn30 = Game.GetFormFromFile(0x0001A103, "Vault13Chronicles.esp") as Scene
+        if mScn30 == None || !mScn30.IsPlaying()
+            ClearQuestAlias(1)
+        else
+            StartTimer(1.2, 811)
+        endif
+        if dScn30 == None || !dScn30.IsPlaying()
+            ClearQuestAlias(10)
+        else
+            StartTimer(1.2, 811)
+        endif
         ForceQuestAlias(0, 0x000035E7)
         if !Self.IsObjectiveDisplayed(30)
             Self.SetObjectiveDisplayed(30, True, False)

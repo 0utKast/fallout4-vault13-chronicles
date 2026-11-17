@@ -2,35 +2,35 @@
   "mod_id": 111327,
   "mod_uid": "4943507469023",
   "game_domain": "fallout4",
-  "version": "1.0.0",
-  "summary": "Standalone Fallout 1 (1997) recreation in Fallout 4! Full 5-Act campaign (Acts I-V + Exile), 400-cell 2161 California worldspace, 4 companions (Ian, Tycho, Katja, Dogmeat), Hub Radio 84.5 (41 songs/110 news) & 1,544+ voices (EN/ES).",
+  "version": "1.0.6",
+  "summary": "Standalone Fallout 1 (1997) recreation in Fallout 4! Full 5-Act campaign (Open Beta: Acts I-V + Exile), 400-cell 2161 California map, 4 companions, Hub Radio 84.5 & 1,544+ voices (EN/ES).",
   "description_file": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\NEXUS_DESCRIPTION_BBCODE.txt",
   "announcement_post_file": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\NEXUS_ANNOUNCEMENT_POST_BBCODE.txt",
-  "archive_existing_file": false,
+  "archive_existing_file": true,
   "en_file": {
     "file_id": "8367501",
-    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\Vault13Chronicles_EN_v1.0.0.zip",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\Vault13Chronicles_EN_v1.0.6.zip",
     "name": "Vault 13 Chronicles - English Edition",
-    "description": "Standalone English v1.0.0 Complete Edition (Acts I-V & May 10, 2162 Exile, 400-cell 2161 Southern California worldspace, 4 simultaneous companions w/ Katja & Survival overhaul, 41 songs/110 reactive DJ broadcasts, 1,544+ lip-synced voices). Native 1.10.163 + Next-Gen/AE, 0 CC, 0 DLC, 0 F4SE. Requires a save without v0.9.x (NOT compatible with v0.9.x saves; v0.9.3 kept in Old Files).",
+    "description": "Standalone English v1.0.6 (Open Beta). Audit Hotfix: dedicated Act II Necropolis scene-speaker aliases 18-20 (Garret/Ezequiel/Harry) preventing camera/HUD freezes, Patrick the Celt ballad end-trigger fix, Gabriel greeting loop fix unlocking Hub Deathclaw turn-in, and OR-logic on 13 Strength/Science/Charisma wheel checks. Includes all v1.0.1-v1.0.5 fixes (Tandi gate, captor camera locks, Neal's Urn, West Tek ZAX 1.2, Cabbot/Talus, pacifist Tug, ZAX-WT01, Jacoren, Ed). Preserves v1.0.4 worldspace cleanly. Save-compatible with v1.0.0-v1.0.5; NOT v0.9.x. Native 1.10.163 + Next-Gen/AE, 0 CC, 0 DLC, 0 F4SE.",
     "primary": true
   },
   "es_file": {
     "file_id": "8367504",
-    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\CronicasDelRefugio13_ES_v1.0.0.zip",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\CronicasDelRefugio13_ES_v1.0.6.zip",
     "name": "Cronicas del Refugio 13 - Spanish Edition",
-    "description": "Edicion Completa en Espanol v1.0.0 autonoma (Actos I-V y Epilogo del Exilio, mundo de 400 celdas en California 2161, 4 companeros con Katja y mejora de Supervivencia, 41 canciones/110 boletines reactivos, 1.544+ voces dobladas). Nativa 1.10.163 + Next-Gen/AE, 0 CC, 0 DLC, 0 F4SE. Requiere partida sin v0.9.x previa (NO compatible con guardados v0.9.x; v0.9.3 se conserva en Old Files).",
+    "description": "Edicion Completa en Espanol v1.0.6 (Fase Beta). Actualizacion de auditoria: alias hablantes exclusivos 18-20 en el Acto II de Necropolis (Garret/Ezequiel/Harry) evitando bloqueos de camara/HUD, cierre tras balada de Patrick el Celta, desbloqueo del saludo de Gabriel para entregar la mision de El Eje y logica OR en 13 chequeos de Fuerza/Ciencia/Carisma. Incluye arreglos v1.0.1-v1.0.5 (compuerta Tandi, captores, Urna de Neal, West Tek ZAX 1.2, Cabbot/Talus, Tug pacifico, ZAX-WT01, Jacoren y Ed). Mantiene intacto el mundo v1.0.4. Compatible con v1.0.0-v1.0.5; NO v0.9.x. Nativa 1.10.163 + Next-Gen/AE.",
     "primary": false
   },
   "changelog_lines": [
-    "v1.0.0 Complete Edition - Full 5-Act Fallout 1 (1997) Campaign (EN + ES Standalone; v0.9.3 Beta kept downloadable in Old Files):",
-    "- [EN] Complete Chapter 2 Unlocked (Acts III, IV & V): Multi-level Lost Hills Brotherhood Bunker (John Maxson, Rhombus, Head Scribe Vree's Autopsy Holodisk, Mathia, Honor of Steel T-51b quest) and The Glow West Tek Interior with interactive ZAX 1.2 dialogue & chess.",
-    "- [EN] 4th Simultaneous Companion - Katja: Recruitable at L.A. Boneyard Library alongside Nicole & Talius (Followers' Spy), joining Ian, Ranger Tycho & Dogmeat (2161) in a full 4-companion party with Survival scaling & instant field revival.",
-    "- [EN] Adytum Civil War & Forge + Mariposa Military Base: Resolve Regulators vs. Razor's Blades & Gun Runners; craft Turbo Plasma Rifle & Hardened T-51b; infiltrate Mariposa (purple robe stealth, forcefields, Nightkin, The Lieutenant, 180s FEV self-destruct explosion).",
-    "- [EN] The Cathedral, The Master & Arroyo Exile Epilogue: Sister Laura, Father Lasher, Morpheus & Gideon's Psychic Nullifier; defeat The Master (Tri-Voice synthesis) via Vree's Autopsy Proof, Military Combat, or 240s Nuclear Sabotage with Temple destruction effects, unified Cathedral acolyte/mutant AI, solid Vault 13 exit bunker geometry, Jacoren debrief, and playable Arroyo Pioneers Exile epilogue & Dynamic Final Chronicle.",
-    "- [EN] 6.25x Worldspace, Audio Expansion & Save Compatibility Notice: Expanded from 64 to 400 exterior LAND cells (32 fast-travel pins), 40 custom 3D .nif meshes, 28 quests, 59 scripts, 78 dialogue wheels, 1,544+ .fuz clips, plus The Hub Radio (84.5 kHz: 41 songs, 18 jingles, 8 dramas & 110 reactive DJ news) and Dynamic 1997 Mutant Invasion Calendar. Requires a save without v0.9.x (NOT compatible with v0.9.x saves; v0.9.3 kept in Old Files).",
-    "- [ES] Capitulo 2 Completo (Actos III, IV y V): Bunker multinivel de Lost Hills (Maxson, Rhombus, Vree y Holocinta de Autopsia, Mathia, Honor de Acero) e interior de El Resplandor con ZAX 1.2.",
-    "- [ES] Cuarta Companera Clasica (Katja) en El Boneyard para completar el cuarteto simultaneo (Ian, Tycho, Katja y Albondiga), Guerra Civil y Forja de Adytum (Rifle de Plasma Turbo y T-51b Endurecida) e infiltracion multi-via en la Base Militar Mariposa ante El Teniente con autodestruccion VEF de 180 s.",
-    "- [ES] La Catedral, El Maestro (Voz Triple) por las 3 vias canonicas, calendario de Invasiones Mutantes (1997) y Epilogo del Exilio rumbo a Arroyo (Theresa, Lyle y Cronica Final Dinamica), IA unificada en el Templo y salida solida del Refugio 13.",
-    "- [ES] Mundo exterior ampliado 6,25x (64 -> 400 celdas, 32 marcadores), 40 mallas 3D .nif, 28 misiones, 59 scripts, 1.544+ clips de voz .fuz con Lip-Sync y Radio El Eje (84.5 kHz) ampliada a 41 canciones, 18 cunas, 8 radionovelas y 110 boletines reactivos. Requiere partida sin v0.9.x previa (NO compatible con guardados v0.9.x; v0.9.3 se conserva en Old Files)."
+    "v1.0.6 Deep Audit Hotfix (Open Beta) - Act II Necropolis Camera/Alias Safety, Patrick Song Timing, Gabriel Greeting Loop & 13 OR Skill Checks (EN + ES; replaces v1.0.5, v0.9.3 kept in Old Files):",
+    "- [FIX / EN] Act II Necropolis Scene-Speaker Aliases (Garret, Ezequiel & Harry): Added dedicated aliases 18, 19, and 20 in V13Act2Quest and rebound SCEN 0x01005105..0x0100510A plus V13Act2QuestScript (including retroactive save updates) so Garret's dialogue wheel no longer swaps Alias 12 to an exit door at Stage 24 and Harry/Ezequiel scenes cannot hit cleared aliases.",
+    "- [FIX / EN] Patrick the Celt Premature Completion: Moved TIQS Stage 30 trigger from Patrick's player prompt (INFO 0x0101D300) to the end of Patrick's ballad response (INFO 0x0101D304, 0xFFFF -> 30) so CompleteQuest() never cuts off the song.",
+    "- [FIX / EN] Gabriel (Gun Runners) Greeting Loop & Deathclaw Quest Lockout: Added GetStageDone(16/17) == 0 and Boneyard Stage != 30 conditions on INFO 0x010D7711 so Gabriel no longer loops the weapon-supply wheel after persuasion/payment or blocks Boneyard Deathclaw quest turn-in.",
+    "- [FIX / EN] 13 Dual-Check Persuasion/Intimidation/Science OR Logic: Set the CTDA OR flag (bit 0x01) on the first condition of all 13 dual-gate wheel responses (including Kenji, Krag, Tolan, Old Town Captors, Caleb, Heather, Garl, Harry, and The Cathedral) so Strength 7+ / Science checks succeed directly without wrongly requiring the secondary perk simultaneously.",
+    "- [CORRECCION / ES] Alias de Escena Exclusivos en Necropolis (Acto II - Garret, Ezequiel y Harry): Anadidos alias 18, 19 y 20 en V13Act2Quest y V13Act2QuestScript (retroactivo en guardados) para que Garret no cambie el alias hablante a una puerta en la Etapa 24 ni se vacien los alias de Harry/Ezequiel durante la rueda de dialogo.",
+    "- [CORRECCION / ES] Cierre Prematuro de Patrick el Celta: Movido el disparo TIQS de Etapa 30 al final de la respuesta cantada de Patrick (INFO 0x0101D304, 0xFFFF -> 30) para evitar que CompleteQuest() corte la escena antes de tiempo.",
+    "- [CORRECCION / ES] Bucle de Saludo de Gabriel (Gun Runners): Anadidas condiciones GetStageDone(16/17) == 0 y Boneyard != 30 en INFO 0x010D7711 para evitar que repita la negociacion tras cerrarla y desbloquear el reporte de los Sanguinarios en El Boneyard.",
+    "- [CORRECCION / ES] Logica OR en 13 Chequeos de Fuerza/Ciencia/Carisma: Activado el bit OR (0x01) en la primera condicion de los 13 dialogos con doble condicion para que baste cumplir Fuerza 7+ o Ciencia sin exigir a la vez el perk secundario.",
+    "- [SAVE COMPATIBILITY] Cumulative with all v1.0.1-v1.0.5 fixes (including Shady Sands -> Tandi gate & Captor camera/HUD fixes). Preserves 100% of v1.0.4 worldspace and is 100% save-compatible with v1.0.0-v1.0.5 (cannot continue from v0.9.x Beta saves)."
   ]
 }

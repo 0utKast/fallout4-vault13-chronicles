@@ -54,6 +54,17 @@ Function ForceQuestAlias(int aiAliasID, int aiFormID)
     endif
 EndFunction
 
+bool Function IsAnyJunktownScenePlaying()
+    Scene sK = Game.GetFormFromFile(0x00010100, "Vault13Chronicles.esp") as Scene
+    Scene sL = Game.GetFormFromFile(0x00010101, "Vault13Chronicles.esp") as Scene
+    Scene sT = Game.GetFormFromFile(0x00010102, "Vault13Chronicles.esp") as Scene
+    Scene sKen = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+    if (sK != None && sK.IsPlaying()) || (sL != None && sL.IsPlaying()) || (sT != None && sT.IsPlaying()) || (sKen != None && sKen.IsPlaying())
+        return True
+    endif
+    return False
+EndFunction
+
 Function ClearQuestAlias(int aiAliasID)
     ReferenceAlias al = Self.GetAlias(aiAliasID) as ReferenceAlias
     if al != None && al.GetReference() != None
@@ -63,14 +74,20 @@ EndFunction
 
 Function ForceAllJunktownAliases()
     int stg = Self.GetStage()
+    Scene kenjiScnF = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+    bool kenjiBusyF = (kenjiScnF != None && kenjiScnF.IsPlaying())
     if Self.IsCompleted() || stg >= 40 || Self.IsStageDone(40) || bRewardGranted
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
+        if !IsAnyJunktownScenePlaying()
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+        else
+            StartTimer(1.2, 107)
+        endif
         return
     endif
     ForceQuestAlias(0, 0x000035C0)
-    if stg < 25
+    if stg < 25 || kenjiBusyF
         ForceQuestAlias(1, 0x000035C4)
     else
         ClearQuestAlias(1)
@@ -107,9 +124,9 @@ Function EnsureKillianStage30Marker()
             killianAct.AllowPCDialogue(True)
             killianAct.BlockActivation(False, False)
             if !killianAct.IsInCombat() && !killianAct.IsTalking()
-                if Math.Abs(killianAct.GetPositionX() - 7750.0) > 120.0 || Math.Abs(killianAct.GetPositionY() - 5520.0) > 120.0
-                    killianAct.SetPosition(7750.0, 5520.0, 80.0)
-                    killianAct.SetAngle(0.0, 0.0, 225.0)
+                if Math.Abs(killianAct.GetPositionX() - 8980.0) > 120.0 || Math.Abs(killianAct.GetPositionY() - 5750.0) > 120.0
+                    killianAct.SetPosition(8980.0, 5750.0, 80.0)
+                    killianAct.SetAngle(0.0, 0.0, 270.0)
                 endif
             endif
         endif
@@ -128,7 +145,12 @@ Function EnsureKillianStage30Marker()
     endif
     Scene sLars = Game.GetFormFromFile(0x00010101, "Vault13Chronicles.esp") as Scene
     Actor larsAct = Game.GetFormFromFile(0x000035C1, "Vault13Chronicles.esp") as Actor
-    ClearQuestAlias(1)
+    Scene sKen30 = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+    if sKen30 == None || !sKen30.IsPlaying()
+        ClearQuestAlias(1)
+    else
+        StartTimer(1.2, 107)
+    endif
     if (sLars == None || !sLars.IsPlaying()) && (larsAct == None || !larsAct.IsTalking())
         ClearQuestAlias(9)
     else
@@ -481,8 +503,8 @@ Function DismissTychoToJunktown(bool abShowNotification)
             tychoAct.MoveTo(junkFT, 120.0, 220.0, 0.0, false)
         endif
         if v13Wrld != None && tychoAct.GetWorldSpace() == v13Wrld && tychoAct.Is3DLoaded()
-            tychoAct.SetPosition(7500.0, 5980.0, 80.0)
-            tychoAct.SetAngle(0.0, 0.0, 180.0)
+            tychoAct.SetPosition(5750.0, 5850.0, 80.0)
+            tychoAct.SetAngle(0.0, 0.0, 90.0)
         endif
         tychoAct.EvaluatePackage(True)
     endif
@@ -1350,9 +1372,11 @@ Actor Function PickBestHostileFromArray(ObjectReference[] akRefs, Actor akPlayer
     endif
     int idx = 0
     int count = akRefs.Length
+    ObjectReference tugExcl = Game.GetFormFromFile(0x000035EB, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference zaxExcl = Game.GetFormFromFile(0x00002815, "Vault13Chronicles.esp") as ObjectReference
     while idx < count
         Actor cand = akRefs[idx] as Actor
-        if cand != None && cand != akPlayer && cand != akDog && !cand.IsDead() && !cand.IsDisabled() && cand.Is3DLoaded()
+        if cand != None && cand != akPlayer && cand != akDog && (cand as ObjectReference) != tugExcl && (cand as ObjectReference) != zaxExcl && !cand.IsDead() && !cand.IsDisabled() && cand.Is3DLoaded()
             if cand.IsHostileToActor(akPlayer) || cand.GetCombatTarget() == akPlayer || cand.GetCombatTarget() == akDog || cand.GetFactionReaction(akPlayer) == 1
                 float d = akPlayer.GetDistance(cand)
                 if d < afBestDist
@@ -2326,6 +2350,8 @@ Function SanitizeKenjiCampPeace()
     if bKenjiCampHostile
         return
     endif
+    Scene confSceneKenSan = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+    bool kenjiSceneActive = (confSceneKenSan != None && confSceneKenSan.IsPlaying())
     Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     Actor kenjiAct = Game.GetFormFromFile(0x000035C4, "Vault13Chronicles.esp") as Actor
@@ -2341,7 +2367,9 @@ Function SanitizeKenjiCampPeace()
         if !kenjiAct.IsInCombat() || kenjiAct.GetCombatTarget() != player
             kenjiAct.StopCombat()
         endif
-        kenjiAct.EvaluatePackage()
+        if !kenjiSceneActive
+            kenjiAct.EvaluatePackage()
+        endif
     endif
     if skullAct != None && !skullAct.IsDead()
         if raiderFact != None && skullAct.IsInFaction(raiderFact)
@@ -2353,7 +2381,9 @@ Function SanitizeKenjiCampPeace()
         if !skullAct.IsInCombat() || skullAct.GetCombatTarget() != player
             skullAct.StopCombat()
         endif
-        skullAct.EvaluatePackage()
+        if !kenjiSceneActive
+            skullAct.EvaluatePackage()
+        endif
     endif
 EndFunction
 
@@ -2443,12 +2473,12 @@ Function RefreshJunktownSettlementLayout()
             killianAct.AllowPCDialogue(True)
             killianAct.BlockActivation(False, False)
             if !killianAct.IsInCombat() && !killianAct.IsTalking()
-                if Math.Abs(killianAct.GetPositionX() - 7750.0) > 45.0 || Math.Abs(killianAct.GetPositionY() - 5520.0) > 45.0
-                    killianAct.SetPosition(7750.0, 5520.0, 80.0)
-                    killianAct.SetAngle(0.0, 0.0, 225.0)
+                if Math.Abs(killianAct.GetPositionX() - 8980.0) > 45.0 || Math.Abs(killianAct.GetPositionY() - 5750.0) > 45.0
+                    killianAct.SetPosition(8980.0, 5750.0, 80.0)
+                    killianAct.SetAngle(0.0, 0.0, 270.0)
                     killianAct.EvaluatePackage()
-                elseif Math.Abs(killianAct.GetAngleZ() - 225.0) > 35.0 && Math.Abs(killianAct.GetAngleZ() - 225.0) < 325.0
-                    killianAct.SetAngle(0.0, 0.0, 225.0)
+                elseif Math.Abs(killianAct.GetAngleZ() - 270.0) > 35.0 && Math.Abs(killianAct.GetAngleZ() - 270.0) < 325.0
+                    killianAct.SetAngle(0.0, 0.0, 270.0)
                 endif
             endif
             EquipCustomGear(killianAct, 0x00001020, 0x000D415A, 0, 0x00001313)
@@ -2464,12 +2494,12 @@ Function RefreshJunktownSettlementLayout()
             larsAct.AllowPCDialogue(True)
             larsAct.BlockActivation(False, False)
             if !larsAct.IsInCombat() && !larsAct.IsTalking()
-                if Math.Abs(larsAct.GetPositionX() - 7210.0) > 45.0 || Math.Abs(larsAct.GetPositionY() - 5520.0) > 45.0
-                    larsAct.SetPosition(7210.0, 5520.0, 80.0)
-                    larsAct.SetAngle(0.0, 0.0, 90.0)
+                if Math.Abs(larsAct.GetPositionX() - 5950.0) > 45.0 || Math.Abs(larsAct.GetPositionY() - 3650.0) > 45.0
+                    larsAct.SetPosition(5950.0, 3650.0, 80.0)
+                    larsAct.SetAngle(0.0, 0.0, 45.0)
                     larsAct.EvaluatePackage()
-                elseif Math.Abs(larsAct.GetAngleZ() - 90.0) > 35.0 && Math.Abs(larsAct.GetAngleZ() - 90.0) < 325.0
-                    larsAct.SetAngle(0.0, 0.0, 90.0)
+                elseif Math.Abs(larsAct.GetAngleZ() - 45.0) > 35.0 && Math.Abs(larsAct.GetAngleZ() - 45.0) < 325.0
+                    larsAct.SetAngle(0.0, 0.0, 45.0)
                 endif
             endif
             EquipCustomGear(larsAct, 0x00001021, 0x0016892C, 0x00156C0D, 0x00001314)
@@ -2485,9 +2515,9 @@ Function RefreshJunktownSettlementLayout()
         if IsPlayerInVault13Space()
             RefreshTychoCompanionGear(tychoAct)
             if TychoState == 0 && iSavedTychoState == 0 && tychoAct.Is3DLoaded() && !tychoAct.IsInCombat()
-                if Math.Abs(tychoAct.GetPositionX() - 7500.0) > 600.0 || Math.Abs(tychoAct.GetPositionY() - 5980.0) > 600.0
-                    tychoAct.SetPosition(7500.0, 5980.0, 80.0)
-                    tychoAct.SetAngle(0.0, 0.0, 180.0)
+                if Math.Abs(tychoAct.GetPositionX() - 5750.0) > 600.0 || Math.Abs(tychoAct.GetPositionY() - 5850.0) > 600.0
+                    tychoAct.SetPosition(5750.0, 5850.0, 80.0)
+                    tychoAct.SetAngle(0.0, 0.0, 90.0)
                 endif
             endif
         else
@@ -2538,9 +2568,12 @@ Function RefreshJunktownSettlementLayout()
 
     Form noteBase = Game.GetFormFromFile(0x0000114A, "Vault13Chronicles.esp")
     if noteBase != None
-        ObjectReference noteRef = Game.FindClosestReferenceOfType(noteBase, 7920.0, 5700.0, 80.0, 400.0)
+        ObjectReference noteRef = Game.FindClosestReferenceOfType(noteBase, 9210.0, 5916.0, 80.0, 500.0)
+        if noteRef == None
+            noteRef = Game.FindClosestReferenceOfType(noteBase, 7920.0, 5700.0, 80.0, 600.0)
+        endif
         if noteRef != None && noteRef.GetContainer() == None
-            noteRef.SetPosition(7950.0, 5696.0, 136.5)
+            noteRef.SetPosition(9210.0, 5916.0, 136.5)
         endif
     endif
 EndFunction
@@ -2563,6 +2596,28 @@ Function SilenceJunktownActorsExcept(Actor akSpeaker, int aiKeepSceneSlot)
     endif
     if aiKeepSceneSlot != 3 && sTycho != None && sTycho.IsPlaying()
         sTycho.Stop()
+    endif
+
+    ; Also silence non-conversing Syndicate scenes in nearby Junktown districts
+    Scene sGizmoSyn = Game.GetFormFromFile(0x00019100, "Vault13Chronicles.esp") as Scene
+    Scene sNealSyn = Game.GetFormFromFile(0x00019101, "Vault13Chronicles.esp") as Scene
+    Scene sVinnieSyn = Game.GetFormFromFile(0x00019102, "Vault13Chronicles.esp") as Scene
+    Scene sMorbidSyn = Game.GetFormFromFile(0x00019103, "Vault13Chronicles.esp") as Scene
+    Actor aGizmoSyn = Game.GetFormFromFile(0x000035DE, "Vault13Chronicles.esp") as Actor
+    Actor aNealSyn = Game.GetFormFromFile(0x000035DC, "Vault13Chronicles.esp") as Actor
+    Actor aVinnieSyn = Game.GetFormFromFile(0x000035EC, "Vault13Chronicles.esp") as Actor
+    Actor aMorbidSyn = Game.GetFormFromFile(0x000035DD, "Vault13Chronicles.esp") as Actor
+    if sGizmoSyn != None && sGizmoSyn.IsPlaying() && (aGizmoSyn == None || (!aGizmoSyn.IsInDialogueWithPlayer() && !aGizmoSyn.IsTalking()))
+        sGizmoSyn.Stop()
+    endif
+    if sNealSyn != None && sNealSyn.IsPlaying() && (aNealSyn == None || (!aNealSyn.IsInDialogueWithPlayer() && !aNealSyn.IsTalking()))
+        sNealSyn.Stop()
+    endif
+    if sVinnieSyn != None && sVinnieSyn.IsPlaying() && (aVinnieSyn == None || (!aVinnieSyn.IsInDialogueWithPlayer() && !aVinnieSyn.IsTalking()))
+        sVinnieSyn.Stop()
+    endif
+    if sMorbidSyn != None && sMorbidSyn.IsPlaying() && (aMorbidSyn == None || (!aMorbidSyn.IsInDialogueWithPlayer() && !aMorbidSyn.IsTalking()))
+        sMorbidSyn.Stop()
     endif
 
     if stopTopic != None
@@ -2624,8 +2679,10 @@ Function BindJunktownListeners(bool abRefreshLayout = True)
         bProofRecovered = True
         bProofSeeded = True
         Self.CompleteAllObjectives()
-        if !Self.IsCompleted()
+        if !IsAnyJunktownScenePlaying() && !Self.IsCompleted()
             Self.CompleteQuest()
+        elseif !Self.IsCompleted()
+            StartTimer(1.2, 107)
         endif
     endif
     ForceAllJunktownAliases()
@@ -3352,12 +3409,45 @@ Event OnTimer(int aiTimerID)
         CheckDogmeatProximity()
     elseif aiTimerID == 99
         Scene confStopJkT = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+        Actor kenji99 = Game.GetFormFromFile(0x000035C4, "Vault13Chronicles.esp") as Actor
         if confStopJkT != None && confStopJkT.IsPlaying()
+            if kenji99 != None && kenji99.IsTalking() && sceneWaitTicks < 4
+                sceneWaitTicks += 1
+                StartTimer(0.5, 99)
+                return
+            endif
             confStopJkT.Stop()
         endif
         TriggerKenjiCampHostile()
     elseif aiTimerID == 106
         BindJunktownListeners(True)
+    elseif aiTimerID == 107
+        Scene confStop107 = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+        Actor kenji107 = Game.GetFormFromFile(0x000035C4, "Vault13Chronicles.esp") as Actor
+        if confStop107 != None && confStop107.IsPlaying()
+            if kenji107 != None && (kenji107.IsTalking() || kenji107.IsInDialogueWithPlayer()) && sceneWaitTicks < 6
+                sceneWaitTicks += 1
+                StartTimer(0.8, 107)
+                return
+            endif
+            confStop107.Stop()
+        endif
+        SanitizeKenjiCampPeace()
+        if Self.GetStage() >= 25
+            ClearQuestAlias(1)
+        endif
+        if Self.IsCompleted() || Self.GetStage() >= 40 || Self.IsStageDone(40) || bRewardGranted
+            if !IsAnyJunktownScenePlaying()
+                ClearQuestAlias(0)
+                ClearQuestAlias(1)
+                ClearQuestAlias(9)
+                if !Self.IsCompleted()
+                    Self.CompleteQuest()
+                endif
+            else
+                StartTimer(1.2, 107)
+            endif
+        endif
     endif
 EndEvent
 
@@ -3458,6 +3548,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
             endif
             NotifyJunktownProofRecovered()
             SanitizeKenjiCampPeace()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 107)
             if auiStageID == 16
                 Debug.Notification("[Persuasión] Kenji arroja la cinta de Gizmo y abandona el campamento antes de que llegue el capitán Lars.")
             elseif auiStageID == 17
@@ -3468,7 +3560,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
         endif
     elseif auiStageID == 21
         if !bKenjiCampHostile
-            StartTimer(0.25, 99)
+            sceneWaitTicks = 0
+            StartTimer(0.35, 99)
         endif
     elseif auiStageID == 20
         if IsObjectiveDisplayed(11)
@@ -3534,7 +3627,12 @@ Event OnStageSet(int auiStageID, int auiItemID)
         if IsObjectiveDisplayed(22)
             SetObjectiveDisplayed(22, False, False)
         endif
-        ClearQuestAlias(1)
+        Scene kenjiScn25 = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+        if kenjiScn25 == None || !kenjiScn25.IsPlaying()
+            ClearQuestAlias(1)
+        else
+            StartTimer(1.2, 107)
+        endif
         ForceQuestAlias(9, 0x000035C1)
         if !IsObjectiveDisplayed(25)
             SetObjectiveDisplayed(25, True, False)
@@ -3562,9 +3660,11 @@ Event OnStageSet(int auiStageID, int auiItemID)
             SetObjectiveDisplayed(30, False, False)
         endif
         Self.CompleteAllObjectives()
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
+        if !IsAnyJunktownScenePlaying()
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+        endif
         if doReward40
             Form caps = Game.GetFormFromFile(0x0000000F, "Fallout4.esm")
             Form shotgun = Game.GetFormFromFile(0x0014831C, "Fallout4.esm")
@@ -3585,7 +3685,11 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Game.RewardPlayerXP(350)
             Debug.Notification("¡Misión Secundaria completada: Justicia en Junktown! (+500 Chapas, Escopeta de Combate, Cartuchos y +350 XP)")
         endif
-        Self.CompleteQuest()
+        if !IsAnyJunktownScenePlaying() && !Self.IsCompleted()
+            Self.CompleteQuest()
+        elseif !Self.IsCompleted()
+            StartTimer(1.2, 107)
+        endif
         BindJunktownListeners()
         V13SideQuestJunktownSyndicateScript syndQ2 = Game.GetFormFromFile(0x00019000, "Vault13Chronicles.esp") as V13SideQuestJunktownSyndicateScript
         if syndQ2 != None && syndQ2.GetStage() < 15

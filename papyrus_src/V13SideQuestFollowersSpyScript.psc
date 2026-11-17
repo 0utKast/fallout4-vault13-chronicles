@@ -7,8 +7,20 @@ bool bRewardGranted = False
 bool bTaliusGiftGranted = False
 bool bCipherRecovered = False
 bool bHeatherHostile = False
+bool bHeatherBanished = False
 bool bSpyMenuBusy = False
 int sceneWaitTicks = 0
+
+bool Function IsAnyFollowersSpyScenePlaying()
+    Scene sN = Game.GetFormFromFile(0x000D4100, "Vault13Chronicles.esp") as Scene
+    Scene sT = Game.GetFormFromFile(0x000D4101, "Vault13Chronicles.esp") as Scene
+    Scene sK = Game.GetFormFromFile(0x000D4102, "Vault13Chronicles.esp") as Scene
+    Scene sH = Game.GetFormFromFile(0x000D7600, "Vault13Chronicles.esp") as Scene
+    if (sN != None && sN.IsPlaying()) || (sT != None && sT.IsPlaying()) || (sK != None && sK.IsPlaying()) || (sH != None && sH.IsPlaying())
+        return True
+    endif
+    return False
+EndFunction
 
 Function ForceQuestAlias(int aiAliasID, int aiFormID)
     ObjectReference targetRef = Game.GetFormFromFile(aiFormID, "Vault13Chronicles.esp") as ObjectReference
@@ -35,11 +47,15 @@ Function ForceAllFollowersSpyAliases()
     ForceQuestAlias(12, 0x00003620)
     int stg = Self.GetStage()
     if Self.IsCompleted() || stg >= 40 || Self.IsStageDone(40) || bRewardGranted
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
-        ClearQuestAlias(10)
-        ClearQuestAlias(11)
+        if !IsAnyFollowersSpyScenePlaying()
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+            ClearQuestAlias(10)
+            ClearQuestAlias(11)
+        else
+            StartTimer(1.2, 97)
+        endif
         return
     endif
     ForceQuestAlias(0, 0x000035D6)
@@ -457,11 +473,48 @@ Event OnTimer(int aiTimerID)
         endif
     elseif aiTimerID == 94
         Scene heatherStopT = Game.GetFormFromFile(0x000D7600, "Vault13Chronicles.esp") as Scene
+        Actor heatherAct94 = Game.GetFormFromFile(0x00003627, "Vault13Chronicles.esp") as Actor
         if heatherStopT != None && heatherStopT.IsPlaying()
+            if heatherAct94 != None && heatherAct94.IsTalking() && sceneWaitTicks < 4
+                sceneWaitTicks += 1
+                StartTimer(0.5, 94)
+                return
+            endif
             heatherStopT.Stop()
         endif
         Debug.Notification("Heather desenfunda su arma al verse descubierta como espía de los Niños de la Catedral.")
         TurnHeatherHostile()
+    elseif aiTimerID == 97
+        Scene heatherScn97 = Game.GetFormFromFile(0x000D7600, "Vault13Chronicles.esp") as Scene
+        Actor heatherAct97 = Game.GetFormFromFile(0x00003627, "Vault13Chronicles.esp") as Actor
+        if heatherScn97 != None && heatherScn97.IsPlaying()
+            if heatherAct97 != None && (heatherAct97.IsTalking() || heatherAct97.IsInDialogueWithPlayer()) && sceneWaitTicks < 5
+                sceneWaitTicks += 1
+                StartTimer(0.8, 97)
+                return
+            endif
+            heatherScn97.Stop()
+        endif
+        if bHeatherBanished && heatherAct97 != None && !heatherAct97.IsDead()
+            heatherAct97.DisableNoWait()
+        endif
+        if Self.GetStage() >= 30
+            ClearQuestAlias(10)
+        endif
+        if Self.GetStage() >= 40 || Self.IsStageDone(40) || bRewardGranted
+            if !IsAnyFollowersSpyScenePlaying()
+                ClearQuestAlias(0)
+                ClearQuestAlias(1)
+                ClearQuestAlias(9)
+                ClearQuestAlias(10)
+                ClearQuestAlias(11)
+                if !Self.IsCompleted()
+                    Self.CompleteQuest()
+                endif
+            else
+                StartTimer(1.2, 97)
+            endif
+        endif
     elseif aiTimerID == 98
         RefreshFollowersPlazaLayout()
     endif
@@ -529,6 +582,7 @@ Event OnStageSet(int auiStageID, int auiItemID)
                 player.RemoveItem(cipherRem, 1, True)
             endif
             Actor heatherTruce = Game.GetFormFromFile(0x00003627, "Vault13Chronicles.esp") as Actor
+            Scene heatherScn26 = Game.GetFormFromFile(0x000D7600, "Vault13Chronicles.esp") as Scene
             if auiStageID == 26
                 Form capsFs = Game.GetFormFromFile(0x0000000F, "Fallout4.esm")
                 if capsFs != None && player != None
@@ -536,16 +590,20 @@ Event OnStageSet(int auiStageID, int auiItemID)
                 endif
                 Debug.Notification("¡Has redimido a Heather como agente doble! Enviará rutas falsas a Morpheus (+300 Chapas). Informa a Nicole.")
             else
-                if heatherTruce != None
+                bHeatherBanished = True
+                if heatherTruce != None && (heatherScn26 == None || !heatherScn26.IsPlaying())
                     heatherTruce.DisableNoWait()
                 endif
                 Debug.Notification("Has desterrado a la espía Heather del Boneyard tras confiscar sus claves. Informa a Nicole.")
             endif
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
             Self.SetStage(30)
         endif
     elseif auiStageID == 28
         if !bHeatherHostile
-            StartTimer(0.25, 94)
+            sceneWaitTicks = 0
+            StartTimer(0.35, 94)
         endif
     elseif auiStageID == 30
         SetObjectiveCompleted(20, True)
@@ -564,11 +622,13 @@ Event OnStageSet(int auiStageID, int auiItemID)
         SetObjectiveCompleted(25, True)
         SetObjectiveCompleted(30, True)
         Self.CompleteAllObjectives()
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
-        ClearQuestAlias(10)
-        ClearQuestAlias(11)
+        if !IsAnyFollowersSpyScenePlaying()
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+            ClearQuestAlias(10)
+            ClearQuestAlias(11)
+        endif
         if !bRewardGranted
             bRewardGranted = True
             Form caps = Game.GetFormFromFile(0x0000000F, "Fallout4.esm")
@@ -588,7 +648,12 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Game.RewardPlayerXP(450)
             Debug.Notification("¡Misión completada: El Espía de los Seguidores! Nicole te ha dado el contacto de Laura en La Catedral (+500 Chapas y +450 XP).")
         endif
-        Self.CompleteQuest()
+        if !IsAnyFollowersSpyScenePlaying() && !Self.IsCompleted()
+            Self.CompleteQuest()
+        elseif !Self.IsCompleted()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
+        endif
     endif
 EndEvent
 

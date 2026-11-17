@@ -25,6 +25,56 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPT_DIR)
 
 from generate_v13_worldmap_dds import global_california_height
+from v13_civil_engineering import (
+    STAT_BRIDGE_END_MINUS,
+    STAT_BRIDGE_END_PLUS,
+    STAT_BRIDGE_MID_01,
+    STAT_BRIDGE_MID_02,
+    STAT_BRIDGE_MID_END_01,
+    STAT_BRIDGE_MID_END_02,
+    STAT_CULVERT_DAMAGED,
+    STAT_CULVERT_SAND,
+    STAT_GANTRY_LG02,
+    STAT_HW_CHUNK_BOTH,
+    STAT_HW_ENDCAP_L03,
+    STAT_HW_ENDCAP_R02,
+    STAT_HW_GS_01,
+    STAT_HW_GS_02,
+    STAT_HW_GS_03,
+    STAT_HW_STR_01,
+    STAT_HW_STR_DAMAGED,
+    STAT_PIPE_BROKEN,
+    STAT_PIPE_HOLE,
+    STAT_PIPE_STRAIGHTS,
+    STAT_RIV_WALL_STAIRS,
+    STAT_RIV_WALL_STR,
+    STAT_RURAL_ROAD_END_MINUS,
+    STAT_RURAL_ROAD_END_PLUS,
+    STAT_RURAL_ROAD_STRAIGHTS,
+)
+from v13_biomes_and_horizon import (
+    PRIMARY_CALIFORNIA_REGIONS,
+    STAT_BILLBOARD_01,
+    STAT_BILLBOARD_02,
+    STAT_BILLBOARD_PREWAR,
+    STAT_TRAIN_ENGINE,
+    classify_california_biome,
+    find_forbidden_boston_mswps,
+    get_phase3_category_fids,
+    get_primary_region_exclusive_fids,
+)
+from v13_exploration_pois import (
+    BOOK_DEFS,
+    CONT_DEFS,
+    DOOR_PAIR_DEFS,
+    EXISTING_TERM_CLUES,
+    KEYM_DEFS,
+    NPC_DEFS,
+    PHASE4_FACT_SECURITY,
+    PHASE4_PERS_EXT_BASE,
+    TERM_DEFS,
+)
+from v13_terrain_lod import iter_lod_chunks
 import v13_opt_helpers
 
 IS_EN_AUDIT = "--en" in sys.argv
@@ -433,6 +483,7 @@ def run_full_qa_audit() -> int:
 
     # Validate cross-references and target Record Types across all records
     broken_refs: list[str] = []
+    used_mswp_fids: set[int] = set()
     door_xtels: dict[int, tuple[int, tuple[float, ...], ParsedRecord]] = {}
     for r in records[1:]:
         doft_count = 0
@@ -482,6 +533,15 @@ def run_full_qa_audit() -> int:
                         broken_refs.append(
                             f"{r.rtype} 0x{r.fid:08X} XLOC llave inexistente 0x{key_fid:08X}"
                         )
+                elif st == "XMSP" and len(sv) >= 4:
+                    mswp_fid = struct.unpack_from("<I", sv, 0)[0]
+                    if mswp_fid != 0:
+                        if not fid_exists(mswp_fid) or get_fid_type(mswp_fid) != "MSWP":
+                            broken_refs.append(
+                                f"{r.rtype} 0x{r.fid:08X} XMSP MSWP inválido 0x{mswp_fid:08X} (tipo={get_fid_type(mswp_fid)})"
+                            )
+                        else:
+                            used_mswp_fids.add(mswp_fid)
             elif r.rtype in ("NPC_", "CONT"):
                 if st == "CNTO" and len(sv) >= 8:
                     item_fid, _cnt = struct.unpack_from("<Ii", sv, 0)
@@ -550,9 +610,14 @@ def run_full_qa_audit() -> int:
                             f"FACT 0x{r.fid:08X} ({r.edid}) VENC inexistente 0x{vc_fid:08X}"
                         )
 
+    for bad_fid, bad_edid, bad_snam in find_forbidden_boston_mswps(FO4_ESM_PATH, used_mswp_fids):
+        broken_refs.append(
+            f"XMSP MSWP 0x{bad_fid:08X} ({bad_edid}) contiene referencia prohibida de Boston/Massachusetts: {bad_snam}"
+        )
+
     if not broken_refs:
         report.ok(
-            f"Integridad referencial y de tipos completa: 100% de punteros NAME (tipos base válidos), XTEL ({len(door_xtels)} puertas), XLKR, XLOC, CNTO, VTCK, DOFT, PKID, OTFT/INAM, WEAP/ARMO OBTS (OMODs), EITM y VENC verificados."
+            f"Integridad referencial y de tipos completa: 100% de punteros NAME (tipos base válidos), XTEL ({len(door_xtels)} puertas), XLKR, XLOC, XMSP ({len(used_mswp_fids)} swaps no-Boston), CNTO, VTCK, DOFT, PKID, OTFT/INAM, WEAP/ARMO OBTS (OMODs), EITM y VENC verificados."
         )
     else:
         for br in broken_refs[:25]:
@@ -651,11 +716,11 @@ def run_full_qa_audit() -> int:
             for st, sv in r.subs:
                 if st == "TIQS" and len(sv) == 4:
                     b_stg, e_stg = struct.unpack("<HH", sv)
-                    if b_stg != 0xFFFF or e_stg == 0xFFFF:
+                    if b_stg not in (0xFFFF, e_stg) or e_stg == 0xFFFF:
                         bad_tiqs_infos.append(f"INFO 0x{r.fid:08X}: TIQS=({b_stg}, {e_stg})")
     if not repeat_stage_qusts and not bad_tiqs_infos:
         report.ok(
-            f"Cero notificaciones repetidas ni cortes de audio: las {len(qust_records)} misiones desactivan Allow Repeated Stages (DNAM & 0x0008 == 0) y todos los TIQS disparan una sola vez al finalizar el audio (0xFFFF, stg)."
+            f"Cero notificaciones repetidas ni cortes de audio: las {len(qust_records)} misiones desactivan Allow Repeated Stages (DNAM & 0x0008 == 0) y todos los TIQS disparan una sola vez ((stg, stg) instantáneos en diálogo y (0xFFFF, stg) en inicio de combate/teletransporte)."
         )
     else:
         for rq in repeat_stage_qusts:
@@ -974,6 +1039,19 @@ def run_full_qa_audit() -> int:
     ext_lands = [
         r for r in records if r.rtype == "LAND" and r.parent_wrld == 0x01003400
     ]
+    ext_cells_xclr = [
+        r
+        for r in records
+        if r.rtype == "CELL"
+        and r.parent_wrld == 0x01003400
+        and any(st == "XCLC" for st, _ in r.subs)
+        and any(
+            st == "XCLR" and len(sv) >= 4 and (0x010033FE in struct.unpack_from(f"<{len(sv) // 4}I", sv, 0))
+            for st, sv in r.subs
+        )
+    ]
+    border_regn = [r for r in records if r.rtype == "REGN" and r.fid == 0x010033FE]
+    border_regn_ok = bool(border_regn and (border_regn[0].flags & 0x00000040))
     ext_map_markers = [
         r
         for r in records
@@ -981,13 +1059,13 @@ def run_full_qa_audit() -> int:
         and r.parent_wrld == 0x01003400
         and any(st == "XMRK" for st, _ in r.subs)
     ]
-    if len(ext_lands) == 400 and len(ext_map_markers) >= 31:
+    if len(ext_lands) == 576 and border_regn_ok and len(ext_cells_xclr) == 576 and len(ext_map_markers) >= 31:
         report.ok(
-            f"Malla topográfica 3D 20x20 del Sur de California (2161) verificada: {len(ext_lands)}/400 celdas exteriores con registro LAND (VHGT/VNML) y {len(ext_map_markers)} MapMarkers con viaje rápido."
+            f"Malla topográfica 3D 24x24 del Sur de California (2161) verificada: {len(ext_lands)}/576 celdas exteriores con registro LAND (400 jugables + 176 faldón), frontera REGN 0x010033FE activa en {len(ext_cells_xclr)}/576 XCLR y {len(ext_map_markers)} MapMarkers con viaje rápido."
         )
     else:
         report.err(
-            f"Topografía exterior incompleta: {len(ext_lands)} registros LAND (esperados 400) y {len(ext_map_markers)} MapMarkers (esperados >= 31)."
+            f"Topografía/frontera exterior incompleta: {len(ext_lands)} LAND (esperados 576), border_regn_ok={border_regn_ok}, XCLR={len(ext_cells_xclr)}/576 y {len(ext_map_markers)} MapMarkers (esperados >= 31)."
         )
     ext_achrs: list[tuple[ParsedRecord, int, float, float, float]] = []
     ext_refrs: list[tuple[ParsedRecord, int, float, float, float]] = []
@@ -1121,7 +1199,7 @@ def run_full_qa_audit() -> int:
     roaming_hostiles = [
         (r, b, x, y, z)
         for (r, b, x, y, z) in ext_achrs
-        if (0x01003580 <= r.fid <= 0x0100359B or 0x01003700 <= r.fid <= 0x0100372B)
+        if (0x01003580 <= r.fid <= 0x0100359B or 0x01003700 <= r.fid <= 0x0100372B or 0x01112000 <= r.fid <= 0x01112FFF)
         and (r.flags & 0x0800) == 0
     ]
     friendly_npcs = [
@@ -1256,6 +1334,573 @@ def run_full_qa_audit() -> int:
         if solid_wall_count < 32:
             report.err(f"Tramos sólidos CovWall01 insuficientes: {solid_wall_count} (esperados >= 32)")
 
+    # 4.7 Audit Phase 2 Civil Engineering Infrastructure (0x010F0000..0x010FFFFF)
+    _road_fids = set(STAT_RURAL_ROAD_STRAIGHTS) | {STAT_RURAL_ROAD_END_PLUS, STAT_RURAL_ROAD_END_MINUS}
+    _bridge_fids = {
+        STAT_BRIDGE_END_MINUS, STAT_BRIDGE_END_PLUS,
+        STAT_BRIDGE_MID_01, STAT_BRIDGE_MID_02,
+        STAT_BRIDGE_MID_END_01, STAT_BRIDGE_MID_END_02,
+    }
+    _viaduct_fids = {
+        STAT_HW_ENDCAP_L03, STAT_HW_ENDCAP_R02,
+        STAT_HW_STR_01, STAT_HW_STR_DAMAGED, STAT_HW_CHUNK_BOTH,
+        STAT_HW_GS_01, STAT_HW_GS_02, STAT_HW_GS_03,
+    }
+    _canal_aq_fids = {
+        STAT_RIV_WALL_STR, STAT_RIV_WALL_STAIRS,
+        STAT_CULVERT_SAND, STAT_CULVERT_DAMAGED,
+        *STAT_PIPE_STRAIGHTS, STAT_PIPE_BROKEN, STAT_PIPE_HOLE,
+    }
+    civ_refrs = [(r, b, x, y, z) for (r, b, x, y, z) in ext_refrs if 0x010F0000 <= r.fid <= 0x010FFFFF]
+    civ_roads = sum(1 for _, b, _, _, _ in civ_refrs if b in _road_fids)
+    civ_bridges = sum(1 for _, b, _, _, _ in civ_refrs if b in _bridge_fids)
+    civ_viaducts = sum(1 for _, b, _, _, _ in civ_refrs if b in _viaduct_fids)
+    civ_canals_aq = sum(1 for _, b, _, _, _ in civ_refrs if b in _canal_aq_fids)
+    civ_actor_hits: list[str] = []
+    for ra, _ba, ax, ay, az in ext_achrs:
+        if (ra.flags & 0x0800) != 0 or az <= -1000.0:
+            continue
+        for rc, bc, cx_r, cy_r, cz_r in civ_refrs:
+            if abs(az - cz_r) < 260.0:
+                d_xy = math.hypot(ax - cx_r, ay - cy_r)
+                if d_xy < 380.0:
+                    civ_actor_hits.append(
+                        f"ACHR 0x{ra.fid:08X} ({ax:.0f},{ay:.0f},{az:.0f}) demasiado cerca ({d_xy:.1f}u) de REFR 0x{rc.fid:08X} (base 0x{bc:08X})"
+                    )
+    if (
+        civ_roads >= 80
+        and civ_bridges >= 16
+        and civ_viaducts >= 14
+        and civ_canals_aq >= 45
+        and not civ_actor_hits
+    ):
+        report.ok(
+            f"Ingeniería civil Fase 2 (0x010F0000+) verificada: {len(civ_refrs)} piezas activas "
+            f"(carreteras 3D={civ_roads}, tableros puente={civ_bridges}, viaductos HW={civ_viaducts}, "
+            f"canales/acueductos={civ_canals_aq}) y 0 colisiones < 380u con NPCs/criaturas."
+        )
+    else:
+        if civ_roads < 80:
+            report.err(f"Fase 2 carreteras RuralRoad insuficientes: {civ_roads} (esperadas >= 80)")
+        if civ_bridges < 16:
+            report.err(f"Fase 2 tableros de puente insuficientes: {civ_bridges} (esperados >= 16)")
+        if civ_viaducts < 14:
+            report.err(f"Fase 2 módulos viaducto HW insuficientes: {civ_viaducts} (esperados >= 14)")
+        if civ_canals_aq < 45:
+            report.err(f"Fase 2 canales/acueductos insuficientes: {civ_canals_aq} (esperados >= 45)")
+        for cah in civ_actor_hits[:10]:
+            report.err(cah)
+
+    # 4.8. Phase 3 Horizon Landmarks & Regional Biome Differentiation (0x01100000+)
+    _cat3 = get_phase3_category_fids()
+    _excl_reg = get_primary_region_exclusive_fids()
+    hor_refrs = [(r, b, x, y, z) for (r, b, x, y, z) in ext_refrs if 0x01100000 <= r.fid <= 0x0110FFFF]
+    hor_towers = sum(
+        1 for r, b, _, _, _ in hor_refrs
+        if b in _cat3["towers"] and (r.flags & 0x00010400) == 0x00010400
+    )
+    hor_wires = sum(
+        1 for r, b, _, _, _ in hor_refrs
+        if b in _cat3["wires"]
+        and (r.flags & 0x00010400) == 0x00010400
+        and any(st == "XBSD" and len(sv) >= 24 for st, sv in r.subs)
+    )
+    hor_rails = sum(1 for _, b, _, _, _ in hor_refrs if b in _cat3["rails"])
+    hor_train = sum(1 for _, b, _, _, _ in hor_refrs if b in _cat3["train"])
+    has_train_engine = any(b == STAT_TRAIN_ENGINE for _, b, _, _, _ in hor_refrs)
+    hor_signs = sum(1 for _, b, _, _, _ in hor_refrs if b in _cat3["signs"])
+    hor_cliffs = sum(1 for _, b, _, _, _ in hor_refrs if b in _cat3["cliffs"])
+
+    reg_counts: dict[str, int] = {reg: 0 for reg in PRIMARY_CALIFORNIA_REGIONS}
+    for r, b, x, y, z in ext_refrs:
+        if (r.flags & 0x0800) != 0 or z <= -1000.0:
+            continue
+        reg = classify_california_biome(x, y)
+        if reg in reg_counts and b in _excl_reg[reg]:
+            reg_counts[reg] += 1
+
+    hor_actor_hits: list[str] = []
+    for ra, _ba, ax, ay, az in ext_achrs:
+        if (ra.flags & 0x0800) != 0 or az <= -1000.0:
+            continue
+        for rh, bh, hx, hy, hz in hor_refrs:
+            if abs(az - hz) < 260.0:
+                d_xy = math.hypot(ax - hx, ay - hy)
+                if d_xy < 380.0:
+                    hor_actor_hits.append(
+                        f"ACHR 0x{ra.fid:08X} ({ax:.0f},{ay:.0f},{az:.0f}) demasiado cerca ({d_xy:.1f}u) de Fase3 REFR 0x{rh.fid:08X} (base 0x{bh:08X})"
+                    )
+
+    _heavy_p2_fids = _bridge_fids | _viaduct_fids | _canal_aq_fids | {STAT_GANTRY_LG02}
+    _bb_fids = {STAT_BILLBOARD_01, STAT_BILLBOARD_02, STAT_BILLBOARD_PREWAR}
+    _heavy_p2_xy = [(cx_r, cy_r) for _, bc, cx_r, cy_r, _ in civ_refrs if bc in _heavy_p2_fids]
+    _road_p2_xy = [(cx_r, cy_r) for _, bc, cx_r, cy_r, _ in civ_refrs if bc in _road_fids]
+    bb_p2_hits: list[str] = []
+    for rh, bh, hx, hy, _hz in hor_refrs:
+        if bh in _bb_fids:
+            d_heavy = min((math.hypot(hx - cx_r, hy - cy_r) for cx_r, cy_r in _heavy_p2_xy), default=99999.0)
+            d_road = min((math.hypot(hx - cx_r, hy - cy_r) for cx_r, cy_r in _road_p2_xy), default=99999.0)
+            if d_heavy < 1800.0 or d_road < 950.0:
+                bb_p2_hits.append(
+                    f"Billboard REFR 0x{rh.fid:08X} en ({hx:.0f},{hy:.0f}) demasiado cerca de Fase 2 (d_heavy={d_heavy:.0f}u, d_road={d_road:.0f}u)"
+                )
+
+    low_biomes = {reg: cnt for reg, cnt in reg_counts.items() if cnt < 10}
+    if (
+        hor_towers >= 18
+        and hor_wires >= 50
+        and hor_rails >= 45
+        and hor_train >= 10
+        and has_train_engine
+        and hor_signs >= 45
+        and hor_cliffs >= 24
+        and not low_biomes
+        and not hor_actor_hits
+        and not bb_p2_hits
+    ):
+        report.ok(
+            f"Horizonte y biomas Fase 3 (0x01100000+) verificados: {len(hor_refrs)} hitos "
+            f"(torres FullLOD={hor_towers}, cables BNDS={hor_wires}, ferrocarril={hor_rails}, tren descarrilado={hor_train}, "
+            f"vallas+pórticos={hor_signs}, peñascos={hor_cliffs}), carteles despejados de autovías (>=1800u HW/puentes, >=950u calzadas), 6/6 regiones diferenciadas ({reg_counts}) y 0 colisiones < 380u."
+        )
+    else:
+        if hor_towers < 18:
+            report.err(f"Fase 3 torres FullLOD insuficientes: {hor_towers} (esperadas >= 18)")
+        if hor_wires < 50:
+            report.err(f"Fase 3 cables BNDS con XBSD+FullLOD insuficientes: {hor_wires} (esperados >= 50)")
+        if hor_rails < 45:
+            report.err(f"Fase 3 módulos ferroviarios insuficientes: {hor_rails} (esperados >= 45)")
+        if hor_train < 10 or not has_train_engine:
+            report.err(f"Fase 3 tren descarrilado incompleto: count={hor_train}, engine={has_train_engine}")
+        if hor_signs < 45:
+            report.err(f"Fase 3 vallas+pórticos insuficientes: {hor_signs} (esperados >= 45)")
+        if hor_cliffs < 24:
+            report.err(f"Fase 3 macro afloramientos/farallones insuficientes: {hor_cliffs} (esperados >= 24)")
+        if low_biomes:
+            report.err(f"Fase 3 biomas con marcadores exclusivos < 10: {low_biomes}")
+        for hah in hor_actor_hits[:10]:
+            report.err(hah)
+        for bph in bb_p2_hits[:10]:
+            report.err(bph)
+
+    # 4.9 Audit Phase 4 Free-Exploration POIs, Cloned Short Interiors & Clue Network (0x01110000..0x0112FFFF)
+    p4_errors: list[str] = []
+    for kfid, _ked, _kes, _ken in KEYM_DEFS:
+        recs_k = mod_records_by_fid.get(kfid, [])
+        if not recs_k or recs_k[0].rtype != "KEYM":
+            p4_errors.append(f"Fase 4 KEYM faltante: 0x{kfid:08X}")
+    for bfid, _bed, _bes, _ben, _des, _den in BOOK_DEFS:
+        recs_b = mod_records_by_fid.get(bfid, [])
+        if not recs_b or recs_b[0].rtype != "BOOK":
+            p4_errors.append(f"Fase 4 BOOK faltante: 0x{bfid:08X}")
+    for tfid, _ted, _tes, _ten, _hes, _hen, _tents in TERM_DEFS:
+        recs_t = mod_records_by_fid.get(tfid, [])
+        if not recs_t or recs_t[0].rtype != "TERM":
+            p4_errors.append(f"Fase 4 TERM faltante: 0x{tfid:08X}")
+    for hub_tfid in EXISTING_TERM_CLUES:
+        recs_ht = mod_records_by_fid.get(hub_tfid, [])
+        if not recs_ht:
+            p4_errors.append(f"Terminal hub existente faltante para pista Fase 4: 0x{hub_tfid:08X}")
+            continue
+        itids_ht = {
+            struct.unpack_from("<H", sv, 0)[0]
+            for st, sv in recs_ht[0].subs
+            if st == "ITID" and len(sv) >= 2
+        }
+        if 91 not in itids_ht:
+            p4_errors.append(f"Terminal hub 0x{hub_tfid:08X} carece de entrada pista ITID=91")
+    for cfid, _ced, _ces, _cen, _ctpl, _cmodl, _citems in CONT_DEFS:
+        recs_c = mod_records_by_fid.get(cfid, [])
+        if not recs_c or recs_c[0].rtype != "CONT":
+            p4_errors.append(f"Fase 4 CONT faltante: 0x{cfid:08X}")
+    for edfid, idfid, *_rest_d in DOOR_PAIR_DEFS:
+        for dfid in (edfid, idfid):
+            recs_d = mod_records_by_fid.get(dfid, [])
+            if not recs_d or recs_d[0].rtype != "DOOR":
+                p4_errors.append(f"Fase 4 DOOR faltante: 0x{dfid:08X}")
+    if PHASE4_FACT_SECURITY not in mod_records_by_fid or mod_records_by_fid[PHASE4_FACT_SECURITY][0].rtype != "FACT":
+        p4_errors.append(f"Fase 4 FACT 0x{PHASE4_FACT_SECURITY:08X} faltante")
+    for nfid, _ned, *_rest_n in NPC_DEFS:
+        recs_n = mod_records_by_fid.get(nfid, [])
+        if not recs_n or recs_n[0].rtype != "NPC_":
+            p4_errors.append(f"Fase 4 NPC_ faltante: 0x{nfid:08X}")
+        elif nfid in (0x01110088, 0x01110089):
+            snams_n = {
+                struct.unpack_from("<I", sv, 0)[0]
+                for st, sv in recs_n[0].subs
+                if st == "SNAM" and len(sv) >= 4
+            }
+            if PHASE4_FACT_SECURITY not in snams_n:
+                p4_errors.append(f"Fase 4 robot/torreta 0x{nfid:08X} no pertenece a FACT 0x{PHASE4_FACT_SECURITY:08X}")
+
+    navi_nvmi_fids: set[int] = set()
+    for nr_nv in mod_records_by_fid.get(0x00000FF1, []):
+        for st_nv, sv_nv in nr_nv.subs:
+            if st_nv == "NVMI" and len(sv_nv) >= 4:
+                navi_nvmi_fids.add(struct.unpack_from("<I", sv_nv, 0)[0])
+
+    for i_idx in range(6):
+        c_fid = 0x01120000 + i_idx * 0x100
+        l_fid = 0x01120600 + i_idx
+        ext_d_fid = PHASE4_PERS_EXT_BASE + i_idx * 4
+        int_d_fid = c_fid + 1
+        mm_fid = PHASE4_PERS_EXT_BASE + i_idx * 4 + 2
+        if c_fid not in mod_records_by_fid or mod_records_by_fid[c_fid][0].rtype != "CELL":
+            p4_errors.append(f"Celda interior Fase 4 faltante: 0x{c_fid:08X}")
+        if l_fid not in mod_records_by_fid or mod_records_by_fid[l_fid][0].rtype != "LCTN":
+            p4_errors.append(f"Localización LCTN Fase 4 faltante: 0x{l_fid:08X}")
+        if mm_fid not in mod_records_by_fid:
+            p4_errors.append(f"MapMarker Fase 4 faltante: 0x{mm_fid:08X}")
+        if ext_d_fid not in door_xtels or door_xtels[ext_d_fid][0] != int_d_fid:
+            p4_errors.append(f"Puerta exterior XTEL 0x{ext_d_fid:08X} no enlaza con 0x{int_d_fid:08X}")
+        if int_d_fid not in door_xtels or door_xtels[int_d_fid][0] != ext_d_fid:
+            p4_errors.append(f"Puerta interior XTEL 0x{int_d_fid:08X} no regresa a 0x{ext_d_fid:08X}")
+        cell_navms = [
+            r_nm.fid for r_nm in records
+            if r_nm.rtype == "NAVM" and r_nm.parent_cell == c_fid
+        ]
+        if not cell_navms or not any(nf in navi_nvmi_fids for nf in cell_navms):
+            p4_errors.append(f"Celda interior Fase 4 0x{c_fid:08X} sin NAVM registrado en NAVI")
+
+    p4_ext_pieces = [
+        (r, b, x, y, z)
+        for (r, b, x, y, z) in ext_refrs
+        if 0x01113000 <= r.fid <= 0x0111FFFF and (r.flags & 0x0800) == 0
+    ]
+    p4_ext_suitcases = {
+        b for (_r, b, _x, _y, _z) in p4_ext_pieces if 0x01110060 <= b <= 0x01110069
+    }
+    p4_ext_defenders = [
+        r for (r, _b, _x, _y, _z) in ext_achrs
+        if 0x01112000 <= r.fid <= 0x01112FFF and (r.flags & 0x0800) == 0
+    ]
+    p4_new_qusts = [
+        r for r in records if r.rtype == "QUST" and 0x01110000 <= r.fid <= 0x0112FFFF
+    ]
+    if len(p4_ext_pieces) < 200:
+        p4_errors.append(f"Piezas exteriores Fase 4 insuficientes: {len(p4_ext_pieces)} (< 200)")
+    if len(p4_ext_suitcases) != 10:
+        p4_errors.append(f"Maletas/bolsas Fase 4 colocadas en exterior: {len(p4_ext_suitcases)} != 10")
+    if len(p4_ext_defenders) < 40:
+        p4_errors.append(f"Defensores exteriores Fase 4 insuficientes: {len(p4_ext_defenders)} (< 40)")
+    if p4_new_qusts:
+        p4_errors.append(f"Fase 4 no debe añadir registros QUST nuevos: {[hex(q.fid) for q in p4_new_qusts]}")
+
+    if not p4_errors:
+        report.ok(
+            f"Exploración libre Fase 4 (0x01110000..0x0112FFFF) verificada: {len(p4_ext_pieces)} piezas exteriores "
+            f"(17 edificios abiertos + 6 interiores clonados con NAVM/NAVI/LCTN/XTEL bidireccional), "
+            f"{len(KEYM_DEFS)} llaves, {len(CONT_DEFS)} alijos/maletas, {len(TERM_DEFS)} terminales + {len(EXISTING_TERM_CLUES)} pistas hub, "
+            f"{len(BOOK_DEFS)} notas, {len(p4_ext_defenders)} defensores exteriores y 0 misiones QUST nuevas."
+        )
+    else:
+        for pe4 in p4_errors[:15]:
+            report.err(pe4)
+
+    # 4.10 Audit Side-Quest Gating, Scene Speaker Uniqueness, Junktown 5-District Spacing,
+    #      Closed-Mesh Biomes & 3D World Collision/Tower Grounding Rules
+    qa10_errors: list[str] = []
+    # (a) Shady Sands -> Tandi Rescue (0x01018000) Stage Gate (>= 40 on 0x01009500)
+    tandi_gate_infos = {0x01018010, 0x01018011, 0x01018014, 0x01018015, 0x01018017, 0x010D6015}
+    info_by_fid = {r.fid: r for r in records if r.rtype == "INFO"}
+    for g_fid in sorted(tandi_gate_infos):
+        rec_g = info_by_fid.get(g_fid)
+        if rec_g is None:
+            qa10_errors.append(f"INFO TandiRescue faltante: 0x{g_fid:08X}")
+            continue
+        has_ss40 = False
+        has_tr15 = False
+        for st, sv in rec_g.subs:
+            if st == "CTDA" and len(sv) >= 20:
+                op_bits = sv[0] & 0xE0
+                fval = struct.unpack_from("<f", sv, 4)[0]
+                fn_id = struct.unpack_from("<H", sv, 8)[0]
+                p1 = struct.unpack_from("<I", sv, 12)[0]
+                if fn_id == 58 and p1 == 0x01009500 and op_bits == 0x60 and fval >= 40.0:
+                    has_ss40 = True
+                if fn_id == 58 and p1 == 0x01018000 and op_bits == 0x60 and 15.0 <= fval < 20.0:
+                    has_tr15 = True
+        if not has_ss40:
+            qa10_errors.append(f"INFO 0x{g_fid:08X} carece de CTDA GetStage(0x01009500) >= 40")
+        if g_fid in (0x01018010, 0x010D6015) and not has_tr15:
+            qa10_errors.append(f"INFO 0x{g_fid:08X} carece de CTDA GetStage(0x01018000) >= 15")
+
+    # (b) Unique enabled ACHR per NPC_ referenced by any TSCE INFO (dialogue camera freeze guard)
+    enabled_achr_by_npc: dict[int, int] = defaultdict(int)
+    for r in records:
+        if r.rtype == "ACHR" and (r.flags & 0x0800) == 0:
+            bf_a = 0
+            for st, sv in r.subs:
+                if st == "NAME" and len(sv) == 4:
+                    bf_a = struct.unpack_from("<I", sv, 0)[0]
+                    break
+            if bf_a != 0:
+                enabled_achr_by_npc[bf_a] += 1
+    for r in records:
+        if r.rtype == "INFO" and any(st == "TSCE" for st, _ in r.subs):
+            for st, sv in r.subs:
+                if st == "CTDA" and len(sv) >= 20:
+                    fn_id = struct.unpack_from("<H", sv, 8)[0]
+                    p1 = struct.unpack_from("<I", sv, 12)[0]
+                    if fn_id == 72 and p1 != 0 and enabled_achr_by_npc.get(p1, 0) > 1:
+                        qa10_errors.append(
+                            f"INFO TSCE 0x{r.fid:08X} apunta a NPC_ 0x{p1:08X} con {enabled_achr_by_npc[p1]} ACHR activos"
+                        )
+
+    # (c) Confrontation persuasion/bribe/truce/combat TIQS must be end-only (0xFFFF, stg) and off player prompts
+    confr_stages_by_q: dict[int, set[int]] = {
+        0x01018000: {26, 27, 28},
+        0x01019000: {22, 23, 24, 25, 26, 27, 28},
+        0x0101A000: {25, 26, 27, 28},
+        0x010D1000: {16, 17, 18, 21},
+        0x010D2000: {26, 27, 28},
+        0x010D4000: {26, 27, 28},
+        0x01010000: {16, 17, 18, 21},
+        0x01011000: {16, 17, 18, 21},
+        0x01012000: {16, 17, 18, 21},
+    }
+    for r in records:
+        if r.rtype in ("INFO", "SCEN") and r.parent_qust in confr_stages_by_q:
+            confr_set = confr_stages_by_q[r.parent_qust]
+            has_rnam = r.rtype == "INFO" and any(st == "RNAM" for st, _ in r.subs)
+            for st, sv in r.subs:
+                if st == "TIQS" and len(sv) == 4:
+                    b_stg, e_stg = struct.unpack("<HH", sv)
+                    if e_stg in confr_set:
+                        if has_rnam:
+                            qa10_errors.append(f"INFO prompt RNAM 0x{r.fid:08X} conserva TIQS de confrontación ({b_stg},{e_stg})")
+                        if b_stg != 0xFFFF:
+                            qa10_errors.append(f"{r.rtype} 0x{r.fid:08X} confrontación TIQS=({b_stg},{e_stg}) debe iniciar en 0xFFFF")
+
+    # (d) Junktown 5-district NPC separation (>= 1800u pairwise)
+    junktown_npc_fids = (0x010035C0, 0x010035C1, 0x010035C2, 0x010035DC, 0x010035DD)
+    junktown_npc_xy: list[tuple[int, float, float]] = []
+    for r, _bf, ax, ay, az in ext_achrs:
+        if r.fid in junktown_npc_fids and (r.flags & 0x0800) == 0 and az > -1000.0:
+            junktown_npc_xy.append((r.fid, ax, ay))
+            if not (4700.0 <= ax <= 10300.0 and 2900.0 <= ay <= 8200.0):
+                qa10_errors.append(f"NPC Junktown 0x{r.fid:08X} fuera del recinto ampliado: ({ax:.1f}, {ay:.1f})")
+    if len(junktown_npc_xy) != len(junktown_npc_fids):
+        qa10_errors.append(f"Faltan NPCs de diálogo activos en Junktown: {len(junktown_npc_xy)}/5")
+    for ji in range(len(junktown_npc_xy)):
+        for jj in range(ji + 1, len(junktown_npc_xy)):
+            f1, x1, y1 = junktown_npc_xy[ji]
+            f2, x2, y2 = junktown_npc_xy[jj]
+            d_jk = math.hypot(x1 - x2, y1 - y2)
+            if d_jk < 1800.0:
+                qa10_errors.append(f"NPCs Junktown 0x{f1:08X} y 0x{f2:08X} demasiado juntos ({d_jk:.1f}u < 1800u)")
+
+    # (e) Banned open-skirt / white marble rocks & lush green flora + 3D rock/flora/crate/tower QA
+    banned_ext_fids = {
+        0x00045093, 0x001BECC0, 0x001A97DC, 0x001A97DD, 0x001A97DE,
+        0x0013386A, 0x0013386B, 0x000B927D, 0x000B927E, 0x00133859,
+        0x000C87C5, 0x0004A071, 0x0004A072,
+        0x000DCEA0, 0x00059A45,
+        0x0009E014, 0x000B6F19, 0x0011DFDF, 0x0011DFE0, 0x0011DFE1,
+        0x00027EFD, 0x00027EFE, 0x00027EFF, 0x00027F00, 0x000B7F47,
+        0x00033DA9, 0x00033DAA, 0x00033DAB, 0x00033DAC, 0x00033DAD, 0x00033DAE, 0x00033DAF,
+    }
+    flora_check_fids = {
+        0x000F40EF, 0x000F40F1, 0x000F40F3, 0x00133853, 0x00133854, 0x00133855,
+        0x00133851, 0x00133852, 0x00195CC6, 0x00195CC5, 0x0018BA4F, 0x0018BA50,
+        0x0013384D, 0x0013384E, 0x0013384B, 0x00133849, 0x000D594B, 0x000D594D,
+        0x000D594E, 0x000F35CC, 0x000F4791, 0x001AE7E1, 0x001AE7E2, 0x001B0731, 0x00018CE5,
+    }
+    rock_check_fids = {
+        0x0020A6F2, 0x0020A6F3, 0x0020A6F4, 0x000FDB9A, 0x000969CA, 0x0002BDDB,
+        0x0002F79B, 0x0009770D, 0x0009770C, 0x0009770E, 0x000AEFAD, 0x000B7F45,
+        0x000B483E, 0x000B4840, 0x000B4842, 0x000F2E14, 0x000F2E16, 0x000F472B,
+        0x000C87C8, 0x000C87CB,
+    }
+    crate_fids = {0x00189828, 0x00189829, 0x0018982A, 0x0018982C, 0x00189834}
+    boxcar_fids = {0x0005CA0B, 0x00068D69}
+    upright_big_twr = {0x00029BB3, 0x000F041B, 0x000F041A}
+    upright_sm_twr = {0x0002CC4B}
+
+    ext_flora_pts: list[tuple[int, int, float, float]] = []
+    ext_rock_pts: list[tuple[int, int, float, float]] = []
+    crate_boxcar_objs: list[tuple[int, int, float, float, float, float, tuple[int, int, int, int, int, int]]] = []
+    pier_xy_list: list[tuple[float, float]] = []
+    tower_list: list[tuple[int, int, float, float, float, float]] = []
+
+    for r, bf, x, y, z in ext_refrs:
+        if (r.flags & 0x0800) != 0 or z <= -1000.0:
+            continue
+        if bf in banned_ext_fids:
+            qa10_errors.append(f"REFR exterior 0x{r.fid:08X} usa FormID prohibido 0x{bf:08X} en ({x:.0f}, {y:.0f})")
+        if bf in flora_check_fids:
+            ext_flora_pts.append((r.fid, bf, x, y))
+        if bf in rock_check_fids:
+            ext_rock_pts.append((r.fid, bf, x, y))
+        if bf == 0x0010005C:
+            pier_xy_list.append((x, y))
+        if bf in crate_fids or bf in boxcar_fids or bf in upright_big_twr or bf in upright_sm_twr:
+            rz_val = 0.0
+            for st, sv in r.subs:
+                if st == "DATA" and len(sv) >= 24:
+                    rz_val = struct.unpack_from("<f", sv, 20)[0]
+                    break
+            if bf in crate_fids:
+                crate_boxcar_objs.append((r.fid, bf, x, y, z, rz_val, (-92, -224, 0, 92, 224, 176)))
+            elif bf in boxcar_fids:
+                crate_boxcar_objs.append((r.fid, bf, x, y, z, rz_val, (-113, -557, -2, 113, 557, 328)))
+            if bf in upright_big_twr or bf in upright_sm_twr:
+                tower_list.append((r.fid, bf, x, y, z, rz_val))
+
+    rock_grid10: dict[tuple[int, int], list[tuple[int, int, float, float]]] = defaultdict(list)
+    for rfid, rbf, rx, ry in ext_rock_pts:
+        rock_grid10[(int(math.floor(rx / 512.0)), int(math.floor(ry / 512.0)))].append((rfid, rbf, rx, ry))
+    for ffid, fbf, fx, fy in ext_flora_pts:
+        fgx, fgy = int(math.floor(fx / 512.0)), int(math.floor(fy / 512.0))
+        hit_r = False
+        for gx in range(fgx - 1, fgx + 2):
+            for gy in range(fgy - 1, fgy + 2):
+                for rfid, rbf, rx, ry in rock_grid10.get((gx, gy), ()):
+                    if math.hypot(fx - rx, fy - ry) < 260.0:
+                        qa10_errors.append(
+                            f"Árbol/arbusto 0x{ffid:08X} demasiado cerca de roca 0x{rfid:08X} ({math.hypot(fx-rx, fy-ry):.1f}u < 260u)"
+                        )
+                        hit_r = True
+                        break
+                if hit_r:
+                    break
+            if hit_r:
+                break
+
+    def _obb2d_qa(cx: float, cy: float, rz_v: float, bx0: int, by0: int, bx1: int, by1: int):
+        cr, sr = math.cos(rz_v), math.sin(rz_v)
+        return [
+            (cx + bx0 * cr + by0 * sr, cy - bx0 * sr + by0 * cr),
+            (cx + bx1 * cr + by0 * sr, cy - bx1 * sr + by0 * cr),
+            (cx + bx1 * cr + by1 * sr, cy - bx1 * sr + by1 * cr),
+            (cx + bx0 * cr + by1 * sr, cy - bx0 * sr + by1 * cr),
+        ]
+
+    def _sat_depth_qa(p1, p2) -> float:
+        min_ov = 1e9
+        for poly in (p1, p2):
+            for k in range(4):
+                ax = -(poly[(k + 1) % 4][1] - poly[k][1])
+                ay = poly[(k + 1) % 4][0] - poly[k][0]
+                ln = math.hypot(ax, ay)
+                if ln < 1e-6:
+                    continue
+                ax /= ln
+                ay /= ln
+                pr1 = [pt[0] * ax + pt[1] * ay for pt in p1]
+                pr2 = [pt[0] * ax + pt[1] * ay for pt in p2]
+                ov = min(max(pr1), max(pr2)) - max(min(pr1), min(pr2))
+                if ov <= 0.0:
+                    return 0.0
+                if ov < min_ov:
+                    min_ov = ov
+        return min_ov
+
+    for ci in range(len(crate_boxcar_objs)):
+        f1, b1, x1, y1, z1, r1, ob1 = crate_boxcar_objs[ci]
+        for cj in range(ci + 1, len(crate_boxcar_objs)):
+            f2, b2, x2, y2, z2, r2, ob2 = crate_boxcar_objs[cj]
+            if abs(x1 - x2) > 1200.0 or abs(y1 - y2) > 1200.0:
+                continue
+            zov = min(z1 + ob1[5], z2 + ob2[5]) - max(z1 + ob1[2], z2 + ob2[2])
+            if zov <= 10.0:
+                continue
+            ov_xy = _sat_depth_qa(_obb2d_qa(x1, y1, r1, ob1[0], ob1[1], ob1[3], ob1[4]), _obb2d_qa(x2, y2, r2, ob2[0], ob2[1], ob2[3], ob2[4]))
+            if ov_xy > 15.0:
+                qa10_errors.append(
+                    f"Colisión OBB contenedor/vagón 0x{f1:08X} vs 0x{f2:08X} (xy={ov_xy:.1f}, z={zov:.1f})"
+                )
+
+    pier_grid10: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
+    for px_p, py_p in pier_xy_list:
+        pier_grid10[(int(math.floor(px_p / 256.0)), int(math.floor(py_p / 256.0)))].append((px_p, py_p))
+    for tfid, tbf, tx, ty, tz, trz in tower_list:
+        legs_l = (
+            ((-494.0, -494.0), (494.0, -494.0), (-494.0, 494.0), (494.0, 494.0))
+            if tbf in upright_big_twr
+            else ((-229.0, -352.0), (229.0, -352.0), (-229.0, 302.0), (229.0, 302.0))
+        )
+        cr_t, sr_t = math.cos(trz), math.sin(trz)
+        for lx_l, ly_l in legs_l:
+            wx_l = tx + lx_l * cr_t + ly_l * sr_t
+            wy_l = ty - lx_l * sr_t + ly_l * cr_t
+            gz_l = global_california_height(wx_l, wy_l)
+            if (tz - gz_l) > 15.0:
+                pgx, pgy = int(math.floor(wx_l / 256.0)), int(math.floor(wy_l / 256.0))
+                has_pier = any(
+                    math.hypot(wx_l - px_p, wy_l - py_p) < 20.0
+                    for gx in range(pgx - 1, pgx + 2)
+                    for gy in range(pgy - 1, pgy + 2)
+                    for px_p, py_p in pier_grid10.get((gx, gy), ())
+                )
+                if not has_pier:
+                    qa10_errors.append(
+                        f"Pata flotante en torre 0x{tfid:08X} leg ({wx_l:.0f},{wy_l:.0f}) dz={tz - gz_l:.1f}u sin zapata 0x0010005C"
+                    )
+
+    # (f) v1.0.6 parity invariants: Act II Aliases 18..20, Patrick TIQS, Gabriel INFO & 13 dual-check OR flags
+    q2_qa = mod_records_by_fid.get(0x01005000, [None])[0]
+    if q2_qa is None:
+        qa10_errors.append("QUST Acto II 0x01005000 faltante")
+    else:
+        q2_anam = [struct.unpack("<I", sv)[0] for st, sv in q2_qa.subs if st == "ANAM" and len(sv) == 4]
+        if not q2_anam or q2_anam[0] < 21:
+            qa10_errors.append(f"QUST 0x01005000 ANAM={q2_anam} (< 21)")
+        q2_almap: dict[int, int] = {}
+        cur_aid_qa = None
+        for st, sv in q2_qa.subs:
+            if st in ("ALST", "ALLS") and len(sv) == 4:
+                cur_aid_qa = struct.unpack("<I", sv)[0]
+            elif st == "ALFR" and len(sv) == 4 and cur_aid_qa is not None:
+                q2_almap[cur_aid_qa] = struct.unpack("<I", sv)[0]
+        for aid_req, ref_req in ((18, 0x01002E12), (19, 0x01002F18), (20, 0x01002A11)):
+            if q2_almap.get(aid_req) != ref_req:
+                qa10_errors.append(f"QUST 0x01005000 Alias {aid_req} ALFR={q2_almap.get(aid_req)} != 0x{ref_req:08X}")
+    scen_by_fid_qa = {r.fid: r for r in records if r.rtype == "SCEN"}
+    for sfid_req, alid_req in ((0x01005105, 18), (0x01005106, 18), (0x01005107, 19), (0x01005108, 20), (0x01005109, 20), (0x0100510A, 20)):
+        srec_qa = scen_by_fid_qa.get(sfid_req)
+        if srec_qa is None:
+            qa10_errors.append(f"SCEN Acto II 0x{sfid_req:08X} faltante")
+        else:
+            s_alids = {struct.unpack("<I", sv)[0] for st, sv in srec_qa.subs if st == "ALID" and len(sv) == 4}
+            if s_alids != {alid_req}:
+                qa10_errors.append(f"SCEN 0x{sfid_req:08X} ALID={s_alids} != {{{alid_req}}}")
+
+    p300_qa = info_by_fid.get(0x0101D300)
+    p304_qa = info_by_fid.get(0x0101D304)
+    if p300_qa is None or any(st == "TIQS" for st, _ in p300_qa.subs):
+        qa10_errors.append("Patrick INFO 0x0101D300 no debe tener TIQS")
+    if p304_qa is None or [struct.unpack("<HH", sv) for st, sv in p304_qa.subs if st == "TIQS"] != [(0xFFFF, 30)]:
+        qa10_errors.append("Patrick INFO 0x0101D304 debe tener TIQS == (0xFFFF, 30)")
+
+    g711_qa = info_by_fid.get(0x010D7711)
+    if g711_qa is None:
+        qa10_errors.append("Gabriel INFO 0x010D7711 faltante")
+    else:
+        g_c_qa = [
+            ((sv[0] >> 5) & 7, struct.unpack_from("<f", sv, 4)[0], struct.unpack_from("<H", sv, 8)[0], struct.unpack_from("<I", sv, 12)[0], struct.unpack_from("<I", sv, 16)[0])
+            for st, sv in g711_qa.subs if st == "CTDA" and len(sv) >= 20
+        ]
+        if len(g_c_qa) != 6 or (1, 30.0, 58, 0x01014000, 0) not in g_c_qa or (0, 0.0, 59, 0x010D2000, 16) not in g_c_qa or (0, 0.0, 59, 0x010D2000, 17) not in g_c_qa:
+            qa10_errors.append(f"Gabriel INFO 0x010D7711 CTDAs inválidas: {g_c_qa}")
+
+    for or_fid in (
+        0x010D7150, 0x010D7151, 0x010053AA, 0x010053BA, 0x010053C9, 0x010053CA,
+        0x0100836E, 0x010D7251, 0x010D7351, 0x010D7051, 0x010D7451, 0x010D7551, 0x010D7651,
+    ):
+        o_rec = info_by_fid.get(or_fid)
+        o_ctdas = [sv for st, sv in o_rec.subs if st == "CTDA"] if o_rec else []
+        if len(o_ctdas) != 2 or (o_ctdas[0][0] & 0x01) != 0x01:
+            qa10_errors.append(f"INFO 0x{or_fid:08X} carece de bit OR (0x01) en CTDA[0]")
+
+    if not qa10_errors:
+        report.ok(
+            f"QA Integral Misiones/Diálogos/Mundo verificada: compuerta TandiRescue, paridad v1.0.6 (aliases Acto II/Patrick/Gabriel/OR), speakers TSCE únicos, TIQS end-only en confrontaciones, 5 distritos de Junktown (>=1800u), {len(ext_flora_pts)} flora y {len(ext_rock_pts)} rocas limpias sin cruces, 0 colisiones vagón/contenedor y {len(tower_list)} torres eléctricas cimentadas."
+        )
+    else:
+        for qe in qa10_errors[:15]:
+            report.err(qe)
+
     # ------------------------------------------------------------------
     # MÓDULO 5: TRAZABILIDAD DE ACTIVOS (ESP -> NIF -> BGSM/BGEM -> DDS)
     # ------------------------------------------------------------------
@@ -1343,6 +1988,27 @@ def run_full_qa_audit() -> int:
             report.ok(
                 f"Descriptor Pip-Boy Map LODSettings verificado en Main.ba2 ({lod_key}, 16 bytes: {lod_vals}) — garantiza encuadre nativo de V13SouthernCaliforniaWorld en TES::GetCurrentWorldSpaceForMap."
             )
+
+    expected_chunks = iter_lod_chunks()
+    missing_btrs = [
+        f"meshes\\terrain\\v13southerncaliforniaworld\\v13southerncaliforniaworld.{lvl}.{cx}.{cy}.btr"
+        for lvl, cx, cy in expected_chunks
+        if f"meshes\\terrain\\v13southerncaliforniaworld\\v13southerncaliforniaworld.{lvl}.{cx}.{cy}.btr" not in main_ba2_files
+    ]
+    missing_lod_dds = []
+    for lvl, cx, cy in expected_chunks:
+        for suf in ("", "_msn"):
+            tkey = f"textures\\terrain\\v13southerncaliforniaworld\\v13southerncaliforniaworld.{lvl}.{cx}.{cy}{suf}.dds"
+            if tkey not in tex_ba2_names:
+                missing_lod_dds.append(tkey)
+    if not missing_btrs and not missing_lod_dds:
+        report.ok(
+            f"Pirámide completa de LOD aéreo de terreno verificada: {len(expected_chunks)}/85 mallas .BTR en Main.ba2 y {len(expected_chunks) * 2}/170 texturas DXT5 (.DDS + _msn.DDS) en Textures.ba2."
+        )
+    else:
+        report.err(
+            f"Faltan archivos de Terrain LOD: btr_missing={missing_btrs[:5]} (tot={len(missing_btrs)}), dds_missing={missing_lod_dds[:5]} (tot={len(missing_lod_dds)})."
+        )
 
     if IS_EN_AUDIT:
         en_trans_sub_types = {

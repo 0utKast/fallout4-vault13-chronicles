@@ -22,6 +22,10 @@ Cell cCathedralSanctuary = None
 ObjectReference refExtSentry = None
 ObjectReference refKenji = None
 ObjectReference refSkull = None
+ObjectReference refGlowFT = None
+ObjectReference refWestTekSentry = None
+ObjectReference refHubCaravanDeathclaw = None
+ObjectReference refHubTug = None
 Form fSensorBase = None
 EffectShader fxRedHalo = None
 EffectShader fxTargetScan = None
@@ -46,6 +50,10 @@ Function EnsureCachedForms()
     refExtSentry = Game.GetFormFromFile(0x0000358D, "Vault13Chronicles.esp") as ObjectReference
     refKenji = Game.GetFormFromFile(0x000035C4, "Vault13Chronicles.esp") as ObjectReference
     refSkull = Game.GetFormFromFile(0x000035C5, "Vault13Chronicles.esp") as ObjectReference
+    refGlowFT = Game.GetFormFromFile(0x0000351F, "Vault13Chronicles.esp") as ObjectReference
+    refWestTekSentry = Game.GetFormFromFile(0x000035D2, "Vault13Chronicles.esp") as ObjectReference
+    refHubCaravanDeathclaw = Game.GetFormFromFile(0x000035EA, "Vault13Chronicles.esp") as ObjectReference
+    refHubTug = Game.GetFormFromFile(0x000035EB, "Vault13Chronicles.esp") as ObjectReference
     fSensorBase = Game.GetFormFromFile(0x00001456, "Vault13Chronicles.esp")
     fxRedHalo = Game.GetFormFromFile(0x0022517C, "Fallout4.esm") as EffectShader
     fxTargetScan = Game.GetFormFromFile(0x00247A3F, "Fallout4.esm") as EffectShader
@@ -205,11 +213,36 @@ Function EscapeBunkerOrBuildingWall()
         HomeY = -31860.0
         HomeZ = 46.0
         Self.SetPosition(HomeX, HomeY, HomeZ)
-    elseif cx >= 31070.0 && cx <= 32050.0 && cy >= -33580.0 && cy <= -32760.0
+    elseif cx >= 31090.0 && cx <= 32030.0 && cy >= -33430.0 && cy <= -32780.0
+        EnsureCachedForms()
         HomeX = 31500.0
         HomeY = -33920.0
         HomeZ = 124.0
-        Self.SetPosition(HomeX, HomeY, HomeZ)
+        if refGlowFT != None
+            Self.MoveTo(refGlowFT, 0.0, -70.0, 4.0, false)
+        else
+            Self.SetPosition(HomeX, HomeY, HomeZ)
+        endif
+    endif
+    EnsureCachedForms()
+    if (Self as ObjectReference) == refWestTekSentry
+        float cz = Self.GetPositionZ()
+        if cz < 113.0
+            float offX = 0.0
+            float offY = -70.0
+            if Math.Abs(cx - 31500.0) <= 500.0 && Math.Abs(cy + 33920.0) <= 500.0
+                offX = cx - 31500.0
+                offY = cy - (-33850.0)
+            endif
+            HomeX = 31500.0
+            HomeY = -33920.0
+            HomeZ = 124.0
+            if refGlowFT != None
+                Self.MoveTo(refGlowFT, offX, offY, 4.0, false)
+            else
+                Self.SetPosition(31500.0 + offX, -33850.0 + offY, 124.0)
+            endif
+        endif
     endif
 EndFunction
 
@@ -328,7 +361,11 @@ Function InitCreatureAI()
     endif
     SanitizeLegacyHomePosition()
     if !IsInShadySandsSafeZone(HomeX, HomeY)
-        Self.SetValue(Game.GetAggressionAV(), 2.0)
+        float initExtAgg = 2.0
+        if selfRef == refHubCaravanDeathclaw
+            initExtAgg = 1.0
+        endif
+        Self.SetValue(Game.GetAggressionAV(), initExtAgg)
     else
         if !Self.IsInCombat()
             Self.SetValue(Game.GetAggressionAV(), 0.0)
@@ -374,7 +411,8 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
     HomeY = Self.GetPositionY()
     HomeZ = Self.GetPositionZ()
     Cell hitCell = Self.GetParentCell()
-    if hitCell != None && ((cMariposa != None && hitCell == cMariposa) || (cCathedral != None && hitCell == cCathedral) || (cCathedralSanctuary != None && hitCell == cCathedralSanctuary))
+    ObjectReference selfHitRef = Self as ObjectReference
+    if (hitCell != None && ((cMariposa != None && hitCell == cMariposa) || (cCathedral != None && hitCell == cCathedral) || (cCathedralSanctuary != None && hitCell == cCathedralSanctuary))) || selfHitRef == refHubCaravanDeathclaw
         Self.SetValue(Game.GetAggressionAV(), 1.0)
     else
         Self.SetValue(Game.GetAggressionAV(), 2.0)
@@ -382,7 +420,6 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
     Self.SetValue(Game.GetConfidenceAV(), 4.0)
     Actor kPlayer = Game.GetPlayer()
     if akAggressor == kPlayer
-        ObjectReference selfHitRef = Self as ObjectReference
         if (hitCell != None && hitCell == cMariposa) || selfHitRef == refExtSentry
             if cachedAct4 != None
                 cachedAct4.BlowCathedralDisguise()
@@ -528,7 +565,11 @@ Event OnTimer(int aiTimerID)
             Self.StopCombat()
             Self.EvaluatePackage()
         endif
-        Self.SetValue(Game.GetAggressionAV(), 2.0)
+        float farAgg = 2.0
+        if (Self as ObjectReference) == refHubCaravanDeathclaw
+            farAgg = 1.0
+        endif
+        Self.SetValue(Game.GetAggressionAV(), farAgg)
         Self.SetValue(Game.GetConfidenceAV(), 4.0)
         StartTimer(6.0, 1)
         return
@@ -602,8 +643,16 @@ Event OnTimer(int aiTimerID)
     endif
 
     ; Exterior Detection & Combat Engagement (active NavMesh pursuit + stuck recovery)
-    Self.SetValue(Game.GetAggressionAV(), 2.0)
+    float extAgg = 2.0
+    if (Self as ObjectReference) == refHubCaravanDeathclaw
+        extAgg = 1.0
+    endif
+    Self.SetValue(Game.GetAggressionAV(), extAgg)
     Self.SetValue(Game.GetConfidenceAV(), 4.0)
+    if refHubTug != None && Self.IsInCombat() && Self.GetCombatTarget() == (refHubTug as Actor)
+        Self.StopCombat()
+        Self.EvaluatePackage()
+    endif
     if fDist <= 1850.0 || Self.IsInCombat()
         if !Self.IsDead() && !kPlayer.IsDead() && !Self.IsInCombat()
             StuckCombatTicks = 0

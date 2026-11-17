@@ -90,7 +90,8 @@ Function SyncMarthaLayout()
             endif
             marthaAct.AllowPCDialogue(True)
             marthaAct.BlockActivation(False, False)
-            if !marthaAct.IsTalking() && (Math.Abs(marthaAct.GetPositionX() + 3500.0) > 45.0 || Math.Abs(marthaAct.GetPositionY() + 15750.0) > 45.0)
+            Scene marthaScnL = Game.GetFormFromFile(0x0001A100, "Vault13Chronicles.esp") as Scene
+            if !marthaAct.IsTalking() && (marthaScnL == None || !marthaScnL.IsPlaying()) && (Math.Abs(marthaAct.GetPositionX() + 3500.0) > 45.0 || Math.Abs(marthaAct.GetPositionY() + 15750.0) > 45.0)
                 marthaAct.SetPosition(-3500.0, -15750.0, 80.0)
                 marthaAct.SetAngle(0.0, 0.0, 0.0)
                 marthaAct.EvaluatePackage()
@@ -103,6 +104,11 @@ Function FinalizeWaterMerchantsQuestCleanly()
     SetObjectiveCompleted(15, True)
     SetObjectiveCompleted(20, True)
     Self.CompleteAllObjectives()
+    Scene marthaScnF = Game.GetFormFromFile(0x0001A100, "Vault13Chronicles.esp") as Scene
+    if marthaScnF != None && marthaScnF.IsPlaying()
+        StartTimer(1.2, 823)
+        return
+    endif
     ClearQuestAlias(9)
     if !Self.IsCompleted()
         Self.CompleteQuest()
@@ -287,6 +293,21 @@ Event OnTimer(int aiTimerID)
         endif
     elseif aiTimerID == 822
         SyncMarthaLayout()
+    elseif aiTimerID == 823
+        Scene marthaScn823 = Game.GetFormFromFile(0x0001A100, "Vault13Chronicles.esp") as Scene
+        Actor marthaAct823 = Game.GetFormFromFile(0x000035E6, "Vault13Chronicles.esp") as Actor
+        if marthaScn823 != None && marthaScn823.IsPlaying()
+            if marthaAct823 != None && (marthaAct823.IsTalking() || marthaAct823.IsInDialogueWithPlayer()) && sceneWaitTicks < 5
+                sceneWaitTicks += 1
+                StartTimer(0.8, 823)
+                return
+            endif
+            marthaScn823.Stop()
+        endif
+        ClearQuestAlias(9)
+        if !Self.IsCompleted()
+            Self.CompleteQuest()
+        endif
     endif
 EndEvent
 

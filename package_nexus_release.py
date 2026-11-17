@@ -21,12 +21,12 @@ MOD_FILES = (
 )
 
 README_EN = """===============================================================================
-VAULT 13 CHRONICLES (2161) - v1.0.0 Complete Edition (English Standalone)
+VAULT 13 CHRONICLES (2161) - v1.0.6 Complete Edition (English Standalone)
 Chapters 1 & 2 Complete — Full Recreation of Fallout 1 (1997) in Fallout 4
 ===============================================================================
 
-1. WHAT IS THIS MOD?
----------------------
+1. WHAT IS THIS MOD? (v1.0.6)
+----------------------------
 Vault 13 Chronicles is a 100% standalone, full-campaign recreation of the
 classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4:
 - Complete 5-Act Main Storyline: Mnemosyne Historical Archive (Commonwealth) ->
@@ -39,19 +39,20 @@ classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4:
 - 400 Custom Exterior LAND Cells (20x20 grid, 81,920 x 81,920 units) across
   2161 Southern California with calibrated 2048x2048 Pip-Boy World Map, native
   .lod bounds, and 32 discoverable MapMarkers.
-- 28 Quests & Multi-Path 1997 RPG Design: 4-way Tandi Rescue, Junktown (Killian,
+- 29 Quests & Multi-Path 1997 RPG Design: 4-way Tandi Rescue, Junktown (Killian,
   Lars, Gizmo, Neal & Doc Morbid), The Hub (Water Caravans, Irwin's .223 Pistol,
-  Decker & Sheriff Greene), Followers' Spy, Adytum Forge (Turbo Plasma Rifle &
-  Hardened T-51b), Honor of Steel, Dynamic 1997 Mutant Invasion Calendar, and all
-  6 classic 1997 Special Encounters (TARDIS/Motion Sensor, Area 51 Alien Blaster
-  & Elvis, Nuka-Cola Truck, Godzilla Footprint, Bob's Car Mart & Patrick).
+  Decker & Sheriff Greene), The Glow / West Tek Auxiliary Generator & ZAX 1.2,
+  Followers' Spy, Adytum Forge (Turbo Plasma Rifle & Hardened T-51b), Honor of
+  Steel, Dynamic 1997 Mutant Invasion Calendar, and all 6 classic 1997 Special
+  Encounters (TARDIS/Motion Sensor, Area 51 Alien Blaster & Elvis, Nuka-Cola
+  Truck, Godzilla Footprint, Bob's Car Mart & Patrick).
 - 4 Simultaneous Classic Companions (Survival Ready, No Vanilla Slot Lost):
   Ian, Desert Ranger Tycho, Katja (Followers of the Apocalypse), and Dogmeat
   (2161) — featuring 1.0x level scaling, Survival bleedout-lock immunity, auto-
   recovery, instant field revival (E / A), tactical menus & Commonwealth sync.
 - The Hub Radio (84.5 kHz): 41 original atomic-age songs, 18 vintage commercial
   jingles, 8 serialized radio dramas, and 110 reactive voiced DJ news broadcasts.
-- 59 Compiled Papyrus Scripts, 1,544+ lip-synced .fuz dialogue lines across
+- 60 Compiled Papyrus Scripts, 1,544+ lip-synced .fuz dialogue lines across
   78 four-option dialogue wheels, 125 custom NPCs, 40 custom 3D .nif meshes
   (45 .bgsm/.bgem materials, 47 .dds textures).
 
@@ -62,11 +63,17 @@ classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4:
 - Native compatibility with BOTH Fallout 4 1.10.163 (Pre-Next-Gen / GOG) AND
   1.10.980+ (Next-Gen / Anniversary Edition): compiled as HEDR v1.00 and packed
   strictly as BTDX Version 1 BA2 archives (GNRL v1 & DX10 v1).
-- IMPORTANT (SAVE COMPATIBILITY): v1.0.0 is NOT compatible with v0.9.x Beta saves
-  due to the 6.25x worldspace rebuild (64 -> 400 cells). Start a fresh 2161
-  playthrough (or load any Fallout 4 save that has NEVER had v0.9.x installed).
-  Players finishing a v0.9.x run can keep using v0.9.3 from Nexus "Old Files"
-  or the GitHub "release/v0.9.x" branch.
+- IMPORTANT (SAVE COMPATIBILITY): v1.0.6 is 100% save-compatible with v1.0.0-v1.0.5
+  (v1.0.6 audit hotfix: dedicated Act II Necropolis scene-speaker aliases 18-20
+  for Garret/Ezequiel/Harry preventing camera/HUD locks, Patrick the Celt
+  song end-trigger fix, Gabriel Gun Runners greeting loop fix unlocking Hub
+  Deathclaw turn-in, and OR-logic fix on 13 Strength/Science/Charisma wheel
+  checks; includes v1.0.1-v1.0.5 fixes for Tandi gate, persuasion locks, etc.),
+  but v1.0.x is NOT compatible with v0.9.x Beta saves due to the 6.25x
+  worldspace rebuild (64 -> 400 cells). Start a fresh 2161 playthrough (or
+  load any Fallout 4 save that has NEVER had v0.9.x installed). Players
+  finishing a v0.9.x run can keep using v0.9.3 from Nexus "Old Files" or the
+  GitHub "release/v0.9.x" branch.
 
 3. INSTALLATION (VORTEX / MOD ORGANIZER 2 OR MANUAL)
 -----------------------------------------------------
@@ -90,11 +97,11 @@ No original 1997 Fallout files are included. 100% Free & Open Permissions.
 """
 
 README_ES = """===============================================================================
-CRÓNICAS DEL REFUGIO 13 (2161) - Edición Completa v1.0.0 (Español Autónomo)
+CRÓNICAS DEL REFUGIO 13 (2161) - Edición Completa v1.0.6 (Español Autónomo)
 Capítulos 1 y 2 Completos — Recreación de Fallout 1 (1997) en Fallout 4
 ===============================================================================
 
-1. ¿QUÉ INCLUYE ESTA EDICIÓN COMPLETA v1.0.0?
+1. ¿QUÉ INCLUYE ESTA EDICIÓN COMPLETA v1.0.6?
 ----------------------------------------------
 Crónicas del Refugio 13 es una recreación 100% autónoma de Fallout 1 (1997)
 íntegramente dentro de Fallout 4 (Actos I-V y Epílogo del Exilio, 10 de mayo
@@ -109,20 +116,21 @@ de 2162):
 - 400 Celdas Exteriores LAND (cuadrícula 20x20, 81.920 x 81.920 unidades) en
   «Sur de California (2161)», mapa del Pip-Boy en español (2048x2048) calibrado
   1:1 con archivos .lod nativos y 32 marcadores de viaje rápido.
-- 28 Misiones RPG Multi-Vía al Estilo de 1997: Rescate de Tandi por 4 vías,
+- 29 Misiones RPG Multi-Vía al Estilo de 1997: Rescate de Tandi por 4 vías,
   Junktown (Killian, Lars, Gizmo, Neal y Doc Morbid), El Eje (Martha Rastello,
-  Granja de Irwin con Pistola .223, Decker y Sheriff Greene), Espía de los
-  Seguidores, Forja de Adytum (Rifle de Plasma Turbo y T-51b Endurecida),
-  Honor de Acero, Calendario de Invasiones Mutantes (1997) y los 6 Encuentros
-  Especiales (TARDIS / Sensor de Movimiento, Platillo del Área 51, Camión de
-  Nuka-Cola, Huella de Godzilla, Concesionario de Bob y Patrick el Celta).
+  Granja de Irwin con Pistola .223, Decker y Sheriff Greene), Generador Auxiliar
+  y ZAX 1.2 de West Tek, Espía de los Seguidores, Forja de Adytum (Rifle de Plasma
+  Turbo y T-51b Endurecida), Honor de Acero, Calendario de Invasiones Mutantes
+  (1997) y los 6 Encuentros Especiales (TARDIS / Sensor de Movimiento, Platillo del
+  Área 51, Camión de Nuka-Cola, Huella de Godzilla, Concesionario de Bob y
+  Patrick el Celta).
 - 4 Compañeros Clásicos Simultáneos (Preparados para Supervivencia): Ian,
   Ranger Tycho, Katja (Seguidores del Apocalipsis) y Albóndiga (2161), con
   escalado 1.0x al nivel del jugador, inmunidad al bloqueo de abatimiento,
   recuperación automática, reanimación inmediata (E / A) y menú táctico propio.
 - Radio El Eje (84.5 kHz): 41 canciones originales de la era atómica, 18 cuñas
   publicitarias, 8 radionovelas y 110 boletines informativos reactivos doblados.
-- 59 Scripts Papyrus compilados, 1.544+ líneas dobladas con Lip-Sync (.fuz)
+- 60 Scripts Papyrus compilados, 1.544+ líneas dobladas con Lip-Sync (.fuz)
   en 78 ruedas de diálogo, 125 NPCs propios y 40 mallas 3D .nif (45 materiales
   y 47 texturas .dds).
 
@@ -133,12 +141,17 @@ de 2162):
 - Compatible de forma nativa TANTO con Fallout 4 1.10.163 (GOG / Pre-Next-Gen)
   como con 1.10.980+ (Next-Gen / Anniversary Edition): cabecera HEDR v1.00 y
   archivos BA2 v1 (GNRL v1 y DX10 v1).
-- IMPORTANTE (PARTIDAS GUARDADAS): La v1.0.0 NO es compatible con partidas
-  guardadas de la Beta v0.9.x debido a la reconstrucción 6,25x del mundo
-  exterior (64 -> 400 celdas). Inicia una partida nueva o carga un guardado de
-  Fallout 4 donde NUNCA se haya activado la v0.9.x. Si quieres terminar antes
-  tu campaña de la v0.9, tienes la v0.9.3 disponible en «Old Files» de Nexus
-  Mods y en la rama «release/v0.9.x» de GitHub.
+- IMPORTANTE (PARTIDAS GUARDADAS): La v1.0.6 ES 100% compatible con partidas
+  de v1.0.0-v1.0.5 (actualización v1.0.6: alias hablantes exclusivos 18-20 en el
+  Acto II de Necrópolis para Garret/Ezequiel/Harry evitando bloqueos de cámara,
+  cierre tras balada de Patrick el Celta, desbloqueo del saludo de Gabriel para
+  entregar la misión de El Eje y lógica OR en 13 chequeos de Fuerza/Ciencia;
+  incluye v1.0.1-v1.0.5 de compuerta Tandi, captores, Urna de Neal, ZAX, etc.), pero la rama
+  v1.0.x NO es compatible con partidas guardadas de la Beta v0.9.x debido a la
+  reconstrucción 6,25x del mundo exterior (64 -> 400 celdas). Inicia una partida
+  nueva o carga un guardado de Fallout 4 donde NUNCA se haya activado la
+  v0.9.x. Si quieres terminar antes tu campaña de la v0.9, tienes la v0.9.3
+  disponible en «Old Files» de Nexus Mods y en «release/v0.9.x» de GitHub.
 
 3. INSTALACIÓN (VORTEX / MOD ORGANIZER 2 O MANUAL)
 ---------------------------------------------------
@@ -188,8 +201,8 @@ def build_zip(src_dir: str, zip_path: str, readme_name: str, readme_body: str) -
 
 
 def main() -> None:
-    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v1.0.0.zip")
-    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v1.0.0.zip")
+    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v1.0.6.zip")
+    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v1.0.6.zip")
     build_zip(EN_BUILD_DIR, en_zip, "README_EN.txt", README_EN)
     build_zip(ES_BUILD_DIR, es_zip, "LEEME_ES.txt", README_ES)
 

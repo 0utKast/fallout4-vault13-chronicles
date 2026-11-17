@@ -562,6 +562,8 @@ Function SanitizeKragCampPeace()
     if bKragCampHostile
         return
     endif
+    Scene confSceneHbSan = Game.GetFormFromFile(0x000D7300, "Vault13Chronicles.esp") as Scene
+    bool kragSceneActive = (confSceneHbSan != None && confSceneHbSan.IsPlaying())
     Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     Actor kragAct = Game.GetFormFromFile(0x000035C9, "Vault13Chronicles.esp") as Actor
@@ -577,7 +579,9 @@ Function SanitizeKragCampPeace()
         if !kragAct.IsInCombat() || kragAct.GetCombatTarget() != player
             kragAct.StopCombat()
         endif
-        kragAct.EvaluatePackage()
+        if !kragSceneActive
+            kragAct.EvaluatePackage()
+        endif
     endif
     if raiderAct != None && !raiderAct.IsDead()
         if raiderFact != None && raiderAct.IsInFaction(raiderFact)
@@ -589,7 +593,9 @@ Function SanitizeKragCampPeace()
         if !raiderAct.IsInCombat() || raiderAct.GetCombatTarget() != player
             raiderAct.StopCombat()
         endif
-        raiderAct.EvaluatePackage()
+        if !kragSceneActive
+            raiderAct.EvaluatePackage()
+        endif
     endif
 EndFunction
 
@@ -923,7 +929,37 @@ Event OnTimer(int aiTimerID)
         RefreshHubSettlementLayout()
     elseif aiTimerID == 98
         Scene confStopHbT = Game.GetFormFromFile(0x000D7300, "Vault13Chronicles.esp") as Scene
+    elseif aiTimerID == 97
+        Scene confScene97 = Game.GetFormFromFile(0x000D7300, "Vault13Chronicles.esp") as Scene
+        Actor krag97 = Game.GetFormFromFile(0x000035C9, "Vault13Chronicles.esp") as Actor
+        if confScene97 != None && confScene97.IsPlaying()
+            if krag97 != None && (krag97.IsTalking() || krag97.IsInDialogueWithPlayer()) && sceneWaitTicks < 5
+                sceneWaitTicks += 1
+                StartTimer(0.8, 97)
+                return
+            endif
+            confScene97.Stop()
+        endif
+        SanitizeKragCampPeace()
+        if Self.GetStage() >= 40 && !Self.IsCompleted()
+            Scene sI97 = Game.GetFormFromFile(0x00011100, "Vault13Chronicles.esp") as Scene
+            Scene sB97 = Game.GetFormFromFile(0x00011101, "Vault13Chronicles.esp") as Scene
+            Scene sH97 = Game.GetFormFromFile(0x00011102, "Vault13Chronicles.esp") as Scene
+            if (sI97 == None || !sI97.IsPlaying()) && (sB97 == None || !sB97.IsPlaying()) && (sH97 == None || !sH97.IsPlaying())
+                Self.CompleteQuest()
+            else
+                StartTimer(1.2, 97)
+            endif
+        endif
+    elseif aiTimerID == 98
+        Scene confStopHbT = Game.GetFormFromFile(0x000D7300, "Vault13Chronicles.esp") as Scene
+        Actor krag98 = Game.GetFormFromFile(0x000035C9, "Vault13Chronicles.esp") as Actor
         if confStopHbT != None && confStopHbT.IsPlaying()
+            if krag98 != None && krag98.IsTalking() && sceneWaitTicks < 4
+                sceneWaitTicks += 1
+                StartTimer(0.5, 98)
+                return
+            endif
             confStopHbT.Stop()
         endif
         TriggerKragCampHostile()
@@ -1012,6 +1048,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
             endif
             NotifyHubDeedRecovered()
             SanitizeKragCampPeace()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
             if auiStageID == 16
                 Debug.Notification("[Amenaza] Krag retrocede ante tu imponente presencia y devuelve las escrituras de la Granja de Irwin.")
             elseif auiStageID == 17
@@ -1022,7 +1060,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
         endif
     elseif auiStageID == 21
         if !bKragCampHostile
-            StartTimer(0.25, 98)
+            sceneWaitTicks = 0
+            StartTimer(0.35, 98)
         endif
     elseif auiStageID == 20
         if IsObjectiveDisplayed(11)
@@ -1128,7 +1167,16 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Debug.Notification("¡Misión Secundaria completada: La Granja de Irwin! (+Pistola del .223 'Esa Arma', +500 Chapas y +350 XP)")
         endif
         Self.CompleteAllObjectives()
-        Self.CompleteQuest()
+        Scene sI40 = Game.GetFormFromFile(0x00011100, "Vault13Chronicles.esp") as Scene
+        Scene sB40 = Game.GetFormFromFile(0x00011101, "Vault13Chronicles.esp") as Scene
+        Scene sH40 = Game.GetFormFromFile(0x00011102, "Vault13Chronicles.esp") as Scene
+        Scene sK40 = Game.GetFormFromFile(0x000D7300, "Vault13Chronicles.esp") as Scene
+        if (sI40 != None && sI40.IsPlaying()) || (sB40 != None && sB40.IsPlaying()) || (sH40 != None && sH40.IsPlaying()) || (sK40 != None && sK40.IsPlaying())
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
+        else
+            Self.CompleteQuest()
+        endif
         BindHubListeners(False)
     endif
 EndEvent

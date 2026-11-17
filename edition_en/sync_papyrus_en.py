@@ -6,10 +6,13 @@ and compiles all 57 `.psc` files into `cronicas_refugio_13/edition_en/papyrus_ou
 """
 
 import os
-import subprocess
+import sys
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 ES_ROOT_DIR = os.path.dirname(THIS_DIR)
+if ES_ROOT_DIR not in sys.path:
+    sys.path.insert(0, ES_ROOT_DIR)
+from pas_to_pex import compile_psc_dir_to_pex
 ES_PSC_DIR = os.path.join(ES_ROOT_DIR, "papyrus_src")
 EN_PSC_DIR = os.path.join(THIS_DIR, "papyrus_src")
 EN_PEX_DIR = os.path.join(THIS_DIR, "papyrus_out")
@@ -54,6 +57,8 @@ PSC_LINE_TRANSLATIONS: dict[str, str] = {
         'Debug.Notification("[Pip-Boy 2000] Southern California (2161) World Map active. Fast travel enabled between discovered locations.")',
     'Debug.Notification("[Archivo Mnemosyne - 2287] Has regresado a la Commonwealth. Tu progreso en 2161 se conserva intacto para cuando vuelvas.")':
         'Debug.Notification("[Mnemosyne Archive - 2287] You have returned to the Commonwealth. Your 2161 progress is preserved for whenever you return.")',
+    'Debug.Notification("[Frontera de California] No puedes seguir por ahí.")':
+        'Debug.Notification("[California Border] You cannot go that way.")',
 
     # V13Act2QuestScript.psc
     'Debug.Notification("[Refugio 13] ¡Rebelión de Theresa calmada y crisis de agua de Cindy resuelta! Esclusa a Necrópolis desbloqueada (+200 PE).")':
@@ -1020,6 +1025,16 @@ PSC_LINE_TRANSLATIONS: dict[str, str] = {
         'Debug.Notification("[May 10, 2162 - The Exile] Jacoren has sealed Vault 13 behind you. Head outside to join Theresa and Lyle on the road to Arroyo.")',
     'Debug.Notification("[Supervisor Jacoren]: \'La compuerta del Refugio 13 está sellada para siempre. Sigue el túnel hasta la salida al cañón.\'")':
         'Debug.Notification("[Overseer Jacoren]: \'Vault 13\'s blast door is sealed forever. Follow the tunnel out to the canyon.\'")',
+    'Debug.Notification("Misión Secundaria: El Legado de West Tek y la IA ZAX 1.2 — Restaura el Generador Auxiliar del ala norte.")':
+        'Debug.Notification("Side Quest: Legacy of West Tek and the ZAX 1.2 AI - Restore the north wing Auxiliary Generator.")',
+    'Debug.Notification("ZAX 1.2 en línea — Activa el módulo de voz de ZAX 1.2 y descarga los archivos del Proyecto VEF en Virología.")':
+        'Debug.Notification("ZAX 1.2 online - Activate ZAX 1.2\'s voice module and download the Project FEV archives in Virology.")',
+    'Debug.Notification("Consola Maestra de ZAX 1.2 — Rétale al ajedrez o anula la seguridad para abrir el Arcón Acorazado.")':
+        'Debug.Notification("ZAX 1.2 Master Console - Challenge it to chess or override security to open the Reinforced Footlocker.")',
+    'Debug.Notification("Arcón Acorazado de West Tek desbloqueado — Recoge tu recompensa experimental.")':
+        'Debug.Notification("West Tek Reinforced Footlocker unlocked - Claim your experimental reward.")',
+    'Debug.Notification("¡Misión completada: El Legado de West Tek y la IA ZAX 1.2! (+250 XP)")':
+        'Debug.Notification("Quest completed: Legacy of West Tek and the ZAX 1.2 AI! (+250 XP)")',
 }
 
 
@@ -1078,23 +1093,7 @@ def sync_and_compile_papyrus_en() -> None:
     print(f"[Papyrus EN] Synchronized {len(es_files)} .psc files ({translated_count} lines translated to English).")
 
     base_scripts = os.path.join(FO4_DATA_DIR, "Scripts", "Source", "Base")
-    import_arg = f"{EN_PSC_DIR};{base_scripts}"
-    flags_file = os.path.join(base_scripts, "Institute_Papyrus_Flags.flg")
-
-    compiled = 0
-    for fn in es_files:
-        cmd = [
-            PAPYRUS_COMPILER,
-            fn,
-            f"-f={flags_file}",
-            f"-i={import_arg}",
-            f"-o={EN_PEX_DIR}",
-        ]
-        res = subprocess.run(cmd, cwd=EN_PSC_DIR, capture_output=True, text=True)
-        if res.returncode != 0:
-            raise RuntimeError(f"Error compiling {fn}:\n{res.stdout}\n{res.stderr}")
-        compiled += 1
-
+    compiled = compile_psc_dir_to_pex(EN_PSC_DIR, EN_PEX_DIR, base_scripts, PAPYRUS_COMPILER)
     print(f"[Papyrus EN] Compiled {compiled}/{len(es_files)} .pex scripts successfully into {EN_PEX_DIR}")
 
 

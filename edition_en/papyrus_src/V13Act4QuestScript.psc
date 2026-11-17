@@ -476,6 +476,18 @@ Function RegisterPlayerEvents()
     if techAct != None
         RegisterForHitEvent(techAct)
     endif
+    ObjectReference jacorenRef = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference
+    if jacorenRef != None
+        RegisterForRemoteEvent(jacorenRef, "OnActivate")
+    endif
+    Scene act4IntroScReg = Game.GetFormFromFile(0x00007100, "Vault13Chronicles.esp") as Scene
+    if act4IntroScReg != None
+        RegisterForRemoteEvent(act4IntroScReg, "OnEnd")
+    endif
+    Scene act4RetScReg = Game.GetFormFromFile(0x00007101, "Vault13Chronicles.esp") as Scene
+    if act4RetScReg != None
+        RegisterForRemoteEvent(act4RetScReg, "OnEnd")
+    endif
 EndFunction
 
 Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked, string apMaterial)
@@ -525,6 +537,18 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         if palAct != None && !palAct.IsDead()
             Debug.Notification("[Assault Paladin]: 'Breach secured by order of Maxson! Push toward the FEV Vats - we have your flank.'")
             palAct.EvaluatePackage()
+        endif
+    elseif akSender == (Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference)
+        V13Act1QuestScript act1Jac4 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+        if act1Jac4 != None
+            act1Jac4.UnstickOrphanedJacorenScenes()
+        endif
+        if Self.IsRunning() && !Self.IsCompleted()
+            ForceAllAct4Aliases()
+            int stg4Now = Self.GetStage()
+            if stg4Now == 15 || (stg4Now >= 30 && stg4Now < 40)
+                StartTimer(2.2, 80)
+            endif
         endif
     endif
 EndEvent
@@ -833,13 +857,9 @@ Function ApplyV13Act4Stage(int auiStage)
             endif
         endif
     elseif auiStage >= 40
-        if inDial && auiStage < 45
-            bApplyingAct4Stage = false
-            StartTimer(0.2, 1)
-            return
-        endif
         if !bStage40Rewarded
             bStage40Rewarded = true
+            rewardsGiven = true
             GiveAct4CompletionRewards()
         endif
         if Self.IsObjectiveDisplayed(15)
@@ -1015,6 +1035,10 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
         CleanupMariposaCinematicSafety()
         Game.FadeOutGame(false, true, 0.0, 0.5, false)
     endif
+    V13Act1QuestScript act1Unstick4 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+    if act1Unstick4 != None
+        act1Unstick4.UnstickOrphanedJacorenScenes()
+    endif
     RegisterPlayerEvents()
     StartTimer(2.5, 1)
     if bCountdownActive && !bMariposaCollapsed
@@ -1044,6 +1068,18 @@ Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLo
     SyncMariposaMutantHostilityAndGear()
     if Self.GetStage() >= 15 && Self.GetStage() < 40
         ApplyV13Act4Stage(Self.GetStage())
+    endif
+EndEvent
+
+Event Scene.OnEnd(Scene akSender)
+    if Self.IsCompleted()
+        return
+    endif
+    Scene act4IntroScEnd = Game.GetFormFromFile(0x00007100, "Vault13Chronicles.esp") as Scene
+    Scene act4RetScEnd = Game.GetFormFromFile(0x00007101, "Vault13Chronicles.esp") as Scene
+    int stg4End = Self.GetStage()
+    if (act4IntroScEnd != None && akSender == act4IntroScEnd && stg4End == 15) || (act4RetScEnd != None && akSender == act4RetScEnd && stg4End >= 30 && stg4End < 40)
+        StartTimer(0.3, 80)
     endif
 EndEvent
 
@@ -1206,6 +1242,23 @@ Event OnTimer(int aiTimerID)
             CleanupMariposaCinematicSafety()
             Game.RewardPlayerXP(500, false)
             Debug.Notification("[Mariposa Military Base] BOOM! The FEV Vats have collapsed beneath tons of rubble! (+500 XP)")
+        endif
+    elseif aiTimerID == 80
+        if !Self.IsRunning() || Self.IsCompleted()
+            return
+        endif
+        Actor jac80 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
+        if Utility.IsInMenuMode() || (jac80 != None && (jac80.IsInDialogueWithPlayer() || jac80.IsTalking()))
+            StartTimer(0.8, 80)
+            return
+        endif
+        int stg80 = Self.GetStage()
+        if stg80 == 15
+            Self.SetStage(20)
+            ApplyV13Act4Stage(20)
+        elseif stg80 >= 30 && stg80 < 40
+            Self.SetStage(40)
+            ApplyV13Act4Stage(40)
         endif
     endif
 EndEvent

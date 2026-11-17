@@ -366,8 +366,8 @@ class VerificationSuite:
                     f"NPC_ {hex(npc_fid)} ({npc_name}) has base AIDT aggression 0 (never attacks allies), got {aidt_aggro}",
                 )
 
-        # Verify TIQS on INFO records fires on line end ONLY (begin_stage == 0xFFFF and end_stage != 0xFFFF)
-        # so NPC dialogue finishes speaking cleanly and all QUST.DNAM records clear Allow Repeated Stages (0x0008 == 0)
+        # Verify TIQS on INFO records fires once per transition: instant (stg, stg) for dialogue & end-only (0xFFFF, stg) for combat/teleport
+        # and all QUST.DNAM records clear Allow Repeated Stages (0x0008 == 0)
         bad_tiqs = []
         bad_qust_dnam = []
         for r_fid, (rt, _, subs, _) in records_by_fid.items():
@@ -375,7 +375,7 @@ class VerificationSuite:
                 for st, sv in subs:
                     if st == "TIQS" and len(sv) == 4:
                         b_stg, e_stg = struct.unpack("<HH", sv)
-                        if b_stg != 0xFFFF or e_stg == 0xFFFF:
+                        if b_stg not in (0xFFFF, e_stg) or e_stg == 0xFFFF:
                             bad_tiqs.append((hex(r_fid), b_stg, e_stg))
             elif rt == "QUST":
                 for st, sv in subs:
@@ -385,7 +385,7 @@ class VerificationSuite:
                             bad_qust_dnam.append((hex(r_fid), hex(q_fl)))
         self.check(
             len(bad_tiqs) == 0,
-            f"All INFO TIQS subrecords fire once on line end only (begin == 0xFFFF, end != 0xFFFF; 0 bad TIQS found: {bad_tiqs})",
+            f"All INFO TIQS subrecords fire once only (begin in (0xFFFF, end), end != 0xFFFF; 0 bad TIQS found: {bad_tiqs})",
         )
         self.check(
             len(bad_qust_dnam) == 0,
@@ -459,11 +459,24 @@ class VerificationSuite:
                 if rec_tuple is not None
                 else []
             )
-            if (0xFFFF, 18) not in tiqs_vals:
+            if (18, 18) not in tiqs_vals and (0xFFFF, 18) not in tiqs_vals:
                 missing_p18_tiqs.append(hex(p_info_fid))
         self.check(
             len(missing_p18_tiqs) == 0,
             f"Player INFOs 0x01005308..0x0100530B in SCEN 0x01005100 carry immediate TIQS stage 18 (missing: {missing_p18_tiqs})",
+        )
+        missing_jac_imm_tiqs = []
+        for jac_fid, jac_stg in (
+            (0x01004308, 20), (0x01006308, 20), (0x01006318, 40),
+            (0x01007308, 20), (0x01007318, 40), (0x01008308, 20),
+        ):
+            j_rec = records_by_fid.get(jac_fid)
+            j_tiqs = [struct.unpack("<HH", sv) for st, sv in j_rec[2] if st == "TIQS" and len(sv) == 4] if j_rec else []
+            if (jac_stg, jac_stg) not in j_tiqs:
+                missing_jac_imm_tiqs.append((hex(jac_fid), jac_stg, j_tiqs))
+        self.check(
+            len(missing_jac_imm_tiqs) == 0,
+            f"Jacoren commitment player INFOs fire immediate TIQS (stg, stg) upon wheel selection (missing: {missing_jac_imm_tiqs})",
         )
         self.check(
             "Function SyncHarryPatrolFactions(" in act2_code
@@ -1494,14 +1507,14 @@ class VerificationSuite:
             "V13Act1QuestScript.psc never blocks native discovery with EnableFastTravel(false) and never shows modal v15Banner popup",
         )
 
-        # Verify V13WastelandCreatureAIScript keeps surface creatures Very Aggressive (2.0), re-arms Timer 1 on OnLoad/OnCellAttach, and cancels Timer 1 on OnUnload/OnCellDetach
+        # Verify V13WastelandCreatureAIScript keeps surface creatures Very Aggressive (2.0, except 1.0 for Caravan Deathclaw), re-arms Timer 1 on OnLoad/OnCellAttach, and cancels Timer 1 on OnUnload/OnCellDetach
         with open(os.path.join(PSC_DIR, "V13WastelandCreatureAIScript.psc"), "r", encoding="utf-8") as f:
             wc_code = f.read()
         self.check(
-            "if !IsInShadySandsSafeZone(HomeX, HomeY)\n        Self.SetValue(Game.GetAggressionAV(), 2.0)" in wc_code
+            "if !IsInShadySandsSafeZone(HomeX, HomeY)\n        float initExtAgg = 2.0\n        if selfRef == refHubCaravanDeathclaw\n            initExtAgg = 1.0\n        endif\n        Self.SetValue(Game.GetAggressionAV(), initExtAgg)" in wc_code
             and "Event OnLoad()\n    InitCreatureAI()\nEndEvent" in wc_code
             and "Event OnUnload()\n    CancelTimer(1)\nEndEvent" in wc_code,
-            "V13WastelandCreatureAIScript.psc initializes surface creatures with Aggression=2.0, re-arms Timer 1 on OnLoad, and cancels Timer 1 while 3D is unloaded",
+            "V13WastelandCreatureAIScript.psc initializes surface creatures with Aggression=2.0 (1.0 for Caravan Deathclaw), re-arms Timer 1 on OnLoad, and cancels Timer 1 while 3D is unloaded",
         )
 
         # Verify Albóndiga (0x010035B3) is in Shady Sands central plaza (6700, 23500, 160) and never disabled in DismissDogmeatToShadySands
@@ -1990,12 +2003,13 @@ class VerificationSuite:
             f"Zero cur_temp_fid shift in CELL 0x01002000: 0x010901ED={brief_ref}, 0x010901EE={rscr_ref}",
         )
 
-        # Verify no QUST has QSDT==2 (Fail Quest) and all 23 completable quests have QSDT==1 (Complete Quest) on their final stage
+        # Verify no QUST has QSDT==2 (Fail Quest) and all 24 completable quests have QSDT==1 (Complete Quest) on their final stage
         completable_final_stage = {
             0x01004000: 40, 0x01005000: 40, 0x01006002: 40, 0x01007000: 40, 0x01008000: 40,
             0x01009500: 40, 0x01010000: 40, 0x01011000: 40, 0x01012000: 40, 0x01013000: 40,
             0x01014000: 40, 0x01018000: 40, 0x01019000: 40, 0x0101A000: 40,
             0x0101E000: 21,
+            0x0101F000: 40,
             0x010D1000: 40, 0x010D2000: 40, 0x010D3000: 40, 0x010D4000: 40,
             0x01015000: 30, 0x01016000: 30, 0x01017000: 30, 0x0101B000: 30, 0x0101C000: 30, 0x0101D000: 30,
         }
@@ -3214,10 +3228,10 @@ class VerificationSuite:
         sm_valid_weps = {0x0001F669, 0x0000463F, 0x0003F6F8, 0x000FF964, 0x0005DF2E}
         sm_npc_fids = [
             fid for fid, (rtype, _f, subs, _p) in records_by_fid.items()
-            if rtype == "NPC_"
+            if rtype == "NPC_" and fid != 0x0100125E
             and any(st == "RNAM" and len(sv) >= 4 and struct.unpack("<I", sv[:4])[0] == 0x0001A009 for st, sv in subs)
         ]
-        sm_armed_ok = len(sm_npc_fids) >= 9 and all(
+        sm_armed_ok = len(sm_npc_fids) >= 8 and all(
             any(st == "CNTO" and len(sv) >= 4 and struct.unpack("<I", sv[:4])[0] in sm_valid_weps for st, sv in records_by_fid[fid][2])
             for fid in sm_npc_fids
         )
@@ -3253,14 +3267,16 @@ class VerificationSuite:
                             if rec is None or rec[0] != "SOUN":
                                 bad_sound_casts.append(f"{rel_pdir}/{fn}:{ln}->{hex(fid)}({rec[0] if rec else 'MISSING'})")
 
+        from v13_world_layout import global_california_height as _v13_height
         sync_coords_ok = True
+        _ec25_expected_z = round(_v13_height(-14500.0, 14500.0) / 8.0) * 8.0 + 6.0
         expected_sync_tokens = (
             "ftY[15] = -33850.0",
             "ftX[16] = -5600.0",
             "ftY[16] = -32280.0",
             "ftY[23] = -19100.0",
             "mkY[15] = -33280.0",
-            "ecZ[25] = 390.0",
+            f"ecZ[25] = {_ec25_expected_z:.1f}",
             "ambX[4] = -1950.0",
             "ambY[4] = -12550.0",
             "npcX[5] = -2200.0",
@@ -3279,6 +3295,1187 @@ class VerificationSuite:
         self.check(
             len(bad_sound_casts) == 0 and sync_coords_ok,
             f"Req AA: All Papyrus 'as Sound' casts target SOUN records & SyncAllCaliforniaPersistentCoords matches ESP DATA in ES/EN (bad_sounds={bad_sound_casts}, sync_coords={sync_coords_ok})",
+        )
+
+        # Req AB: Corpse ACHR StartsDead (0x00020000), Neutral Unaggressive AIDT/SNAM & EnsureExplorerEdCorpseDead Papyrus guard
+        corpse_achr_fids = (0x01002589, 0x01002810, 0x01003542, 0x01003543, 0x01003560)
+        corpse_npc_fids = (0x01001224, 0x01001508, 0x01001253, 0x01001254, 0x01001265)
+        corpse_failures = []
+        esp_variants = [
+            ("build_out_ES", ESP_PATH),
+            ("build_out_EN", os.path.join(base_dir, "edition_en", "build_out", "Vault13Chronicles.esp")),
+            ("release_out_ES", os.path.join(base_dir, "release_out", "Vault13Chronicles.esp")),
+            ("release_out_EN", os.path.join(base_dir, "edition_en", "release_out", "Vault13Chronicles.esp")),
+        ]
+        for label, esp_variant_path in esp_variants:
+            if not os.path.isfile(esp_variant_path):
+                continue
+            v_records = {}
+            with open(esp_variant_path, "rb") as vf:
+                v_buf = vf.read()
+            _, v_tes4_sz = struct.unpack_from("<4sI", v_buf, 0)
+            import zlib
+            for rt, fid, flg, raw, _ in walk_records(v_buf, 24 + v_tes4_sz, len(v_buf)):
+                if fid in corpse_achr_fids or fid in corpse_npc_fids:
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    v_records[fid] = (rt, flg, parse_subrecords(raw))
+            for afid in corpse_achr_fids:
+                rec = v_records.get(afid)
+                if rec is None or rec[0] != "ACHR" or (rec[1] & 0x00020000) == 0:
+                    corpse_failures.append(f"{label}:ACHR_{hex(afid)}_flags={hex(rec[1]) if rec else 'MISSING'}")
+            for nfid in corpse_npc_fids:
+                rec = v_records.get(nfid)
+                if rec is None or rec[0] != "NPC_":
+                    corpse_failures.append(f"{label}:NPC_{hex(nfid)}_MISSING")
+                    continue
+                aidt = next((sv for st, sv in rec[2] if st == "AIDT"), b"")
+                snam_fids = [struct.unpack("<I", sv[:4])[0] for st, sv in rec[2] if st == "SNAM" and len(sv) >= 4]
+                if len(aidt) < 6 or aidt[0] != 0 or aidt[1] != 0 or aidt[5] != 0:
+                    corpse_failures.append(f"{label}:NPC_{hex(nfid)}_AIDT={list(aidt[:6])}")
+                if any(sf != 0x0001C21C for sf in snam_fids):
+                    corpse_failures.append(f"{label}:NPC_{hex(nfid)}_SNAM={[hex(s) for s in snam_fids]}")
+
+        ed_corpse_psc_ok = True
+        for pdir in (os.path.join(base_dir, "papyrus_src"), os.path.join(base_dir, "edition_en", "papyrus_src")):
+            a1p = os.path.join(pdir, "V13Act1QuestScript.psc")
+            if not os.path.isfile(a1p):
+                ed_corpse_psc_ok = False
+                continue
+            a1txt = open(a1p, encoding="utf-8", errors="ignore").read()
+            if (
+                "Function EnsureExplorerEdCorpseDead()" not in a1txt
+                or "edCorpse.KillSilent(None)" not in a1txt
+                or "edCorpse.StopCombatAlarm()" not in a1txt
+                or "EnsureExplorerEdCorpseDead()" not in a1txt
+            ):
+                ed_corpse_psc_ok = False
+
+        self.check(
+            len(corpse_failures) == 0 and ed_corpse_psc_ok,
+            f"Req AB: All corpse ACHRs carry StartsDead (0x00020000), corpse NPCs have Aggression=0/Confidence=0/no hostile SNAM, & EnsureExplorerEdCorpseDead() active in ES/EN (failures={corpse_failures}, psc={ed_corpse_psc_ok})",
+        )
+
+        # Req AC: Jacoren (0x01001200) active greeting stage coverage across Acts I-V
+        # (including Act II Stage 38 & Act III Stage 15) + Papyrus orphaned scene unstick
+        ac_base_dir = os.path.dirname(os.path.abspath(__file__))
+        ac_variants = [
+            ("build_out_ES", ESP_PATH),
+            ("build_out_EN", os.path.join(ac_base_dir, "edition_en", "build_out", "Vault13Chronicles.esp")),
+            ("release_out_ES", os.path.join(ac_base_dir, "release_out", "Vault13Chronicles.esp")),
+            ("release_out_EN", os.path.join(ac_base_dir, "edition_en", "release_out", "Vault13Chronicles.esp")),
+        ]
+        jac_stage_matrix = [
+            (0x01004000, [16, 30, 35, 38]),
+            (0x01005000, [15, 18, 20, 30, 35, 38]),
+            (0x01006002, [15, 20, 30]),
+            (0x01007000, [15, 20, 30]),
+            (0x01008000, [15, 20, 30, 32]),
+        ]
+
+        def eval_getstage_op(op_bits: int, stg: float, thr: float) -> bool:
+            if op_bits == 0x00:
+                return abs(stg - thr) < 1e-4
+            if op_bits == 0x20:
+                return abs(stg - thr) >= 1e-4
+            if op_bits == 0x40:
+                return stg > thr
+            if op_bits == 0x60:
+                return stg >= thr
+            if op_bits == 0x80:
+                return stg < thr
+            if op_bits == 0xA0:
+                return stg <= thr
+            return True
+
+        jac_gree_failures = []
+        for ac_label, ac_path in ac_variants:
+            if not os.path.isfile(ac_path):
+                jac_gree_failures.append(f"{ac_label}:missing_esp")
+                continue
+            with open(ac_path, "rb") as afp:
+                abuf = afp.read()
+            ates4_sz = struct.unpack_from("<I", abuf, 4)[0]
+            infos_by_q = {}
+            cur_dial_qfid = None
+            for rt, fid, flg, raw, _ in walk_records(abuf, 24 + ates4_sz, len(abuf)):
+                if flg & 0x00040000:
+                    raw = zlib.decompress(raw[4:])
+                if rt == "DIAL":
+                    subs = parse_subrecords(raw)
+                    snam = next((sv for st, sv in subs if st == "SNAM"), b"")
+                    qnam = next((sv for st, sv in subs if st == "QNAM"), b"")
+                    if snam == b"GREE" and len(qnam) >= 4:
+                        cur_dial_qfid = struct.unpack_from("<I", qnam, 0)[0]
+                    else:
+                        cur_dial_qfid = None
+                elif rt == "INFO" and cur_dial_qfid is not None:
+                    subs = parse_subrecords(raw)
+                    ctdas = [sv for st, sv in subs if st == "CTDA" and len(sv) >= 16]
+                    getisid_npcs = [
+                        struct.unpack_from("<I", sv, 12)[0]
+                        for sv in ctdas
+                        if struct.unpack_from("<H", sv, 8)[0] == 0x0048
+                    ]
+                    if getisid_npcs and 0x01001200 not in getisid_npcs:
+                        continue
+                    q_conds = [
+                        (
+                            sv[0] & 0xE0,
+                            struct.unpack_from("<f", sv, 4)[0],
+                            struct.unpack_from("<I", sv, 12)[0],
+                        )
+                        for sv in ctdas
+                        if struct.unpack_from("<H", sv, 8)[0] == 0x003A
+                    ]
+                    infos_by_q.setdefault(cur_dial_qfid, []).append((fid, q_conds))
+
+            for q_fid, stages in jac_stage_matrix:
+                q_infos = infos_by_q.get(q_fid, [])
+                for stg in stages:
+                    matched = False
+                    for _, q_conds in q_infos:
+                        own_conds = [(op_b, thr) for op_b, thr, cq in q_conds if cq == q_fid]
+                        other_conds = [(op_b, thr) for op_b, thr, cq in q_conds if cq != q_fid]
+                        if own_conds and all(eval_getstage_op(op_b, float(stg), thr) for op_b, thr in own_conds):
+                            if all(eval_getstage_op(op_b, 40.0, thr) for op_b, thr in other_conds):
+                                matched = True
+                                break
+                    if not matched:
+                        jac_gree_failures.append(f"{ac_label}:{hex(q_fid)}@stage{stg}")
+
+        psc_jac_failures = []
+        for lang_tag, psc_root in [
+            ("ES", os.path.join(ac_base_dir, "papyrus_src")),
+            ("EN", os.path.join(ac_base_dir, "edition_en", "papyrus_src")),
+        ]:
+            a1 = open(os.path.join(psc_root, "V13Act1QuestScript.psc"), encoding="utf-8").read()
+            a2 = open(os.path.join(psc_root, "V13Act2QuestScript.psc"), encoding="utf-8").read()
+            a3 = open(os.path.join(psc_root, "V13Act3QuestScript.psc"), encoding="utf-8").read()
+            a4 = open(os.path.join(psc_root, "V13Act4QuestScript.psc"), encoding="utf-8").read()
+            a5 = open(os.path.join(psc_root, "V13Act5QuestScript.psc"), encoding="utf-8").read()
+            if "Function UnstickOrphanedJacorenScenes()" not in a1:
+                psc_jac_failures.append(f"{lang_tag}:Act1_missing_Unstick")
+            if "if Self.GetStage() < 38" not in a2 or "retSceneAct.Start()" in a2 or "UnstickOrphanedJacorenScenes()" not in a2:
+                psc_jac_failures.append(f"{lang_tag}:Act2_stage38_or_retSceneAct")
+            if "0x00002110" not in a3 or "OnActivate" not in a3 or "introSc96.Start()" in a3 or "jac95.Say(act3GreetTopic" in a3:
+                psc_jac_failures.append(f"{lang_tag}:Act3_jacoren_or_introSc96")
+            if "0x00002110" not in a4 or "UnstickOrphanedJacorenScenes()" not in a4:
+                psc_jac_failures.append(f"{lang_tag}:Act4_missing_jacoren_unstick")
+            if "0x00002110" not in a5 or "UnstickOrphanedJacorenScenes()" not in a5:
+                psc_jac_failures.append(f"{lang_tag}:Act5_missing_jacoren_unstick")
+
+        self.check(
+            len(jac_gree_failures) == 0 and len(psc_jac_failures) == 0,
+            f"Req AC: Jacoren (0x01001200) active-stage GREE INFO coverage across Acts I-V & orphaned scene unstick in ES/EN (esp={jac_gree_failures}, psc={psc_jac_failures})",
+        )
+
+        def find_wrld_span(buf: bytes, start: int, end: int, wrld_fid: int):
+            pos = start
+            while pos + 24 <= end:
+                rt = buf[pos : pos + 4].decode("ascii", "ignore")
+                if rt == "GRUP":
+                    gsz, lbl, gtp = struct.unpack_from("<III", buf, pos + 4)
+                    if gtp == 1 and lbl == wrld_fid:
+                        return (pos + 24, pos + gsz)
+                    if gtp == 0 and lbl == int.from_bytes(b"WRLD", "little"):
+                        res = find_wrld_span(buf, pos + 24, pos + gsz, wrld_fid)
+                        if res is not None:
+                            return res
+                    pos += gsz
+                else:
+                    dsz = struct.unpack_from("<I", buf, pos + 4)[0]
+                    pos += 24 + dsz
+            return None
+
+        # Req AD: West Tek exterior sentry robot (ACHR 0x010035D2) Havok foundation slabs & save healing
+        ad_failures = []
+        for ad_label, ad_path in ac_variants:
+            if not os.path.isfile(ad_path):
+                ad_failures.append(f"{ad_label}:missing_esp")
+                continue
+            with open(ad_path, "rb") as adfp:
+                adbuf = adfp.read()
+            ad_tes4_sz = struct.unpack_from("<I", adbuf, 4)[0]
+            wrld_span = find_wrld_span(adbuf, 24 + ad_tes4_sz, len(adbuf), 0x01003400)
+            if wrld_span is None:
+                ad_failures.append(f"{ad_label}:missing_wrld_0x01003400")
+                continue
+            sentry_xyz = None
+            slab_coords = []
+            for rt, fid, flg, raw, _ in walk_records(adbuf, wrld_span[0], wrld_span[1]):
+                if rt not in ("ACHR", "REFR"):
+                    continue
+                if flg & 0x00040000:
+                    raw = zlib.decompress(raw[4:])
+                subs = parse_subrecords(raw)
+                name_fid = next((struct.unpack_from("<I", sv, 0)[0] for st, sv in subs if st == "NAME" and len(sv) >= 4), 0)
+                xyz = next((struct.unpack_from("<3f", sv, 0) for st, sv in subs if st == "DATA" and len(sv) >= 12), None)
+                if xyz is None:
+                    continue
+                if rt == "ACHR" and fid == 0x010035D2:
+                    sentry_xyz = xyz
+                elif rt == "REFR" and name_fid == 0x00067A4B:
+                    sx, sy, sz = xyz
+                    if 30900.0 <= sx <= 32100.0 and -34250.0 <= sy <= -33350.0 and 116.0 <= sz <= 119.5:
+                        slab_coords.append((sx, sy, sz))
+            if sentry_xyz is None or abs(sentry_xyz[0] - 31500.0) > 1.0 or abs(sentry_xyz[1] + 33920.0) > 1.0 or abs(sentry_xyz[2] - 124.0) > 1.0:
+                ad_failures.append(f"{ad_label}:sentry_xyz={sentry_xyz}")
+            if len(slab_coords) < 16:
+                ad_failures.append(f"{ad_label}:slabs={len(slab_coords)}")
+            for req_x in (31244.0, 31500.0, 31756.0):
+                for req_y in (-34176.0, -33920.0, -33664.0):
+                    if not any(abs(sx - req_x) < 1.0 and abs(sy - req_y) < 1.0 and abs(sz - 118.0) < 0.5 for sx, sy, sz in slab_coords):
+                        ad_failures.append(f"{ad_label}:missing_slab_{int(req_x)}_{int(req_y)}")
+
+        for lang_tag, psc_root in [
+            ("ES", os.path.join(ac_base_dir, "papyrus_src")),
+            ("EN", os.path.join(ac_base_dir, "edition_en", "papyrus_src")),
+        ]:
+            glow_src = open(os.path.join(psc_root, "V13SideQuestGlowScript.psc"), encoding="utf-8").read()
+            ai_src = open(os.path.join(psc_root, "V13WastelandCreatureAIScript.psc"), encoding="utf-8").read()
+            if (
+                "Function RescueWestTekSentry" not in glow_src
+                or "bWestTekSentryHavokRebuiltV3" not in glow_src
+                or "SetPosition(31180.0, -33680.0" in glow_src
+            ):
+                ad_failures.append(f"{lang_tag}:GlowScript_westtek_sentry")
+            if "refWestTekSentry" not in ai_src or "cy >= -33430.0" not in ai_src:
+                ad_failures.append(f"{lang_tag}:AIScript_westtek_sentry")
+
+        self.check(
+            len(ad_failures) == 0,
+            f"Req AD: West Tek exterior sentry robot (0x010035D2) Havok foundation slabs & save healing in ES/EN ({ad_failures})",
+        )
+
+        # Req AE: v1.0.4 Regression Checks (Neal Urn marker/turn-in, West Tek ZAX Quest, Cabbot vs Talus, Non-Hostile Tug)
+        ae_failures = []
+        # 1) Neal's Urn Stage 29 + Objective 22 + INFO 0x01019011 >= 29.0
+        q9000_subs = records_by_fid.get(0x01019000, (None, None, [], None))[2]
+        q9000_indxs = {struct.unpack_from("<H", sv, 0)[0] for st, sv in q9000_subs if st == "INDX" and len(sv) >= 2}
+        q9000_qobjs = {struct.unpack_from("<H", sv, 0)[0] for st, sv in q9000_subs if st == "QOBJ" and len(sv) >= 2}
+        if 29 not in q9000_indxs or 22 not in q9000_qobjs:
+            ae_failures.append(f"Neal_QUST_missing_29_or_22(indxs={sorted(q9000_indxs)},qobjs={sorted(q9000_qobjs)})")
+        i9011_subs = records_by_fid.get(0x01019011, (None, None, [], None))[2]
+        i9011_ok = any(
+            st == "CTDA" and len(sv) >= 16 and abs(struct.unpack_from("<f", sv, 4)[0] - 29.0) < 0.01
+            for st, sv in i9011_subs
+        )
+        if not i9011_ok:
+            ae_failures.append("INFO_0x01019011_missing_stage_29")
+
+        # 2) West Tek ZAX 1.2 tracked QUST 0x0101F000 + VMAD + Stage 40 QSDT==1 + compiled .pex in ES/EN
+        q_wt_rec = records_by_fid.get(0x0101F000)
+        if not q_wt_rec or q_wt_rec[0] != "QUST":
+            ae_failures.append("QUST_0x0101F000_missing")
+        else:
+            q_wt_subs = q_wt_rec[2]
+            has_vmad_wt = any(st == "VMAD" and b"V13SideQuestWestTekZAXScript" in sv for st, sv in q_wt_subs)
+            cur_s_wt = None
+            stg40_qsdt = None
+            for st, sv in q_wt_subs:
+                if st == "INDX" and len(sv) >= 2:
+                    cur_s_wt = struct.unpack_from("<H", sv, 0)[0]
+                elif st == "QSDT" and cur_s_wt == 40 and len(sv) >= 1:
+                    stg40_qsdt = sv[0]
+            if not has_vmad_wt or stg40_qsdt != 1:
+                ae_failures.append(f"QUST_0x0101F000_vmad={has_vmad_wt}_qsdt40={stg40_qsdt}")
+        wt_pex_key = "scripts\\v13sidequestwesttekzaxscript.pex"
+        if wt_pex_key not in _main_map or wt_pex_key not in _en_main_map:
+            ae_failures.append(f"WestTekZAX_pex_missing(es={wt_pex_key in _main_map},en={wt_pex_key in _en_main_map})")
+
+        # 3) Distinct Cabbot (0x0100124C) vs Talus (0x0100124D) faces, hair color, outfits & OTFT 0x01001045
+        cab_subs = records_by_fid.get(0x0100124C, (None, None, [], None))[2]
+        tal_subs = records_by_fid.get(0x0100124D, (None, None, [], None))[2]
+        cab_doft = next((struct.unpack_from("<I", sv, 0)[0] for st, sv in cab_subs if st == "DOFT" and len(sv) >= 4), 0)
+        tal_doft = next((struct.unpack_from("<I", sv, 0)[0] for st, sv in tal_subs if st == "DOFT" and len(sv) >= 4), 0)
+        cab_hclf = next((struct.unpack_from("<I", sv, 0)[0] for st, sv in cab_subs if st == "HCLF" and len(sv) >= 4), 0)
+        tal_hclf = next((struct.unpack_from("<I", sv, 0)[0] for st, sv in tal_subs if st == "HCLF" and len(sv) >= 4), 0)
+        cab_pnams = {struct.unpack_from("<I", sv, 0)[0] for st, sv in cab_subs if st == "PNAM" and len(sv) >= 4}
+        tal_pnams = {struct.unpack_from("<I", sv, 0)[0] for st, sv in tal_subs if st == "PNAM" and len(sv) >= 4}
+        if cab_doft != 0x001323A9 or tal_doft != 0x01001045 or cab_hclf != 0x0019EE67 or tal_hclf != 0x0019EE5D:
+            ae_failures.append(f"Cabbot_Talus_doft_hclf({hex(cab_doft)},{hex(tal_doft)},{hex(cab_hclf)},{hex(tal_hclf)})")
+        if not cab_pnams or not tal_pnams or cab_pnams == tal_pnams:
+            ae_failures.append("Cabbot_Talus_PNAM_not_disjoint")
+        if 0x01001045 not in records_by_fid or records_by_fid[0x01001045][0] != "OTFT":
+            ae_failures.append("OTFT_0x01001045_missing")
+
+        # 4) Non-hostile disarmed Tug (0x0100125E), FACT 0x01001C5B, Caravan Deathclaw AIDT=1 & CalmAndDisarmTug() in ES/EN
+        if 0x01001C5B not in records_by_fid or records_by_fid[0x01001C5B][0] != "FACT":
+            ae_failures.append("FACT_0x01001C5B_missing")
+        tug_subs_ae = records_by_fid.get(0x0100125E, (None, None, [], None))[2]
+        tug_snam_ok = any(st == "SNAM" and len(sv) >= 4 and struct.unpack_from("<I", sv, 0)[0] == 0x01001C5B for st, sv in tug_subs_ae)
+        tug_aidt = next((sv[0] for st, sv in tug_subs_ae if st == "AIDT" and len(sv) >= 1), None)
+        tug_cnto = {struct.unpack_from("<I", sv, 0)[0] for st, sv in tug_subs_ae if st == "CNTO" and len(sv) >= 4}
+        if not tug_snam_ok or tug_aidt != 0 or 0x0000463F in tug_cnto:
+            ae_failures.append(f"Tug_0x0100125E_hostile_or_armed(snam={tug_snam_ok},aidt={tug_aidt},cnto={[hex(x) for x in tug_cnto]})")
+        dc_subs_ae = records_by_fid.get(0x0100125D, (None, None, [], None))[2]
+        dc_aidt = next((sv[0] for st, sv in dc_subs_ae if st == "AIDT" and len(sv) >= 1), None)
+        if dc_aidt != 1:
+            ae_failures.append(f"CaravanDeathclaw_AIDT={dc_aidt}")
+        for lang_tag, psc_root in [
+            ("ES", os.path.join(ac_base_dir, "papyrus_src")),
+            ("EN", os.path.join(ac_base_dir, "edition_en", "papyrus_src")),
+        ]:
+            hub_syn_src = open(os.path.join(psc_root, "V13SideQuestHubSyndicateScript.psc"), encoding="utf-8").read()
+            if "Function CalmAndDisarmTug" not in hub_syn_src:
+                ae_failures.append(f"{lang_tag}:missing_CalmAndDisarmTug")
+
+        self.check(
+            len(ae_failures) == 0,
+            f"Req AE: v1.0.4 fixes (Neal Urn Stg29/Obj22, WestTek ZAX QUST, Cabbot/Talus appearance, Pacifist Tug) verified in ES/EN ({ae_failures})",
+        )
+
+        # Req AF: Border REGN (0x010033FE), 576 LAND (24x24 skirt), 576 XCLR, 400 NAVM,
+        # and pure-math Papyrus ground-clamp (no MoveToNearestNavmeshLocation / OnLocationChange lift)
+        af_failures = []
+        af_variants = [
+            ("build_out_ES", ESP_PATH),
+            ("build_out_EN", os.path.join(ac_base_dir, "edition_en", "build_out", "Vault13Chronicles.esp")),
+        ]
+        for af_label, af_path in af_variants:
+            if not os.path.isfile(af_path):
+                af_failures.append(f"{af_label}:missing_esp")
+                continue
+            with open(af_path, "rb") as affp:
+                afbuf = affp.read()
+            af_tes4_sz = struct.unpack_from("<I", afbuf, 4)[0]
+            regn_found = False
+            regn_ok = False
+            for rt, fid, flg, raw, _ in walk_records(afbuf, 24 + af_tes4_sz, len(afbuf)):
+                if rt == "REGN" and fid == 0x010033FE:
+                    regn_found = True
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    rsubs = parse_subrecords(raw)
+                    wnam_fid = next((struct.unpack_from("<I", sv, 0)[0] for st, sv in rsubs if st == "WNAM" and len(sv) >= 4), 0)
+                    rpld_sv = next((sv for st, sv in rsubs if st == "RPLD"), b"")
+                    pts = [
+                        struct.unpack_from("<2f", rpld_sv, off)
+                        for off in range(0, len(rpld_sv) - (len(rpld_sv) % 8), 8)
+                    ]
+                    if (
+                        (flg & 0x00000040) != 0
+                        and wnam_fid == 0x01003400
+                        and len(pts) >= 4
+                        and min(p[0] for p in pts) <= -39199.0
+                        and max(p[0] for p in pts) >= 39199.0
+                        and min(p[1] for p in pts) <= -39199.0
+                        and max(p[1] for p in pts) >= 39199.0
+                    ):
+                        regn_ok = True
+                    else:
+                        af_failures.append(f"{af_label}:REGN_bad(flg=0x{flg:X},wnam=0x{wnam_fid:X},pts={len(pts)})")
+                    break
+            if not regn_found:
+                af_failures.append(f"{af_label}:REGN_0x010033FE_missing")
+            elif not regn_ok:
+                pass
+
+            af_wrld_span = find_wrld_span(afbuf, 24 + af_tes4_sz, len(afbuf), 0x01003400)
+            if af_wrld_span is None:
+                af_failures.append(f"{af_label}:wrld_0x01003400_missing")
+                continue
+            af_land = 0
+            af_navm = 0
+            af_ext_cell = 0
+            af_ext_xclr = 0
+            for rt, fid, flg, raw, _ in walk_records(afbuf, af_wrld_span[0], af_wrld_span[1]):
+                if rt == "LAND":
+                    af_land += 1
+                elif rt == "NAVM":
+                    af_navm += 1
+                elif rt == "CELL":
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    csubs = parse_subrecords(raw)
+                    if fid != 0x01003401 and (flg & 0x0400) == 0 and any(st == "XCLC" for st, _ in csubs):
+                        af_ext_cell += 1
+                        has_border = any(
+                            st == "XCLR"
+                            and len(sv) >= 4
+                            and (0x010033FE in struct.unpack_from(f"<{len(sv) // 4}I", sv, 0))
+                            for st, sv in csubs
+                        )
+                        if has_border:
+                            af_ext_xclr += 1
+            if af_land != 576 or af_ext_cell != 576 or af_ext_xclr != 576 or af_navm != 400:
+                af_failures.append(
+                    f"{af_label}:counts(land={af_land},ext_cell={af_ext_cell},xclr={af_ext_xclr},navm={af_navm})"
+                )
+
+        for lang_tag, psc_root in [
+            ("ES", os.path.join(ac_base_dir, "papyrus_src")),
+            ("EN", os.path.join(ac_base_dir, "edition_en", "papyrus_src")),
+        ]:
+            act1_path = os.path.join(psc_root, "V13Act1QuestScript.psc")
+            act1_src = open(act1_path, encoding="utf-8").read()
+            if "MoveToNearestNavmeshLocation" in act1_src:
+                af_failures.append(f"{lang_tag}:MoveToNearestNavmeshLocation_present")
+            if "EnsureActorAboveCaliforniaTerrain" in act1_src:
+                af_failures.append(f"{lang_tag}:EnsureActorAboveCaliforniaTerrain_present")
+            if "Function EvalCaliforniaGroundZ" not in act1_src or "39800.0" not in act1_src:
+                af_failures.append(f"{lang_tag}:missing_EvalCaliforniaGroundZ_or_border_clamp")
+            sync_m = re.search(
+                r"Function SyncAllCaliforniaPersistentCoords\(\).*?EndFunction",
+                act1_src,
+                re.S,
+            )
+            if not sync_m or "EnsurePlayerAndTeamAboveCaliforniaTerrain" in sync_m.group(0):
+                af_failures.append(f"{lang_tag}:EnsurePlayer_still_in_SyncAll")
+
+        self.check(
+            len(af_failures) == 0,
+            f"Req AF: California border REGN 0x010033FE (576 LAND/XCLR, 400 NAVM) & pure-math ground clamp (no MoveToNearestNavmeshLocation) in ES/EN ({af_failures})",
+        )
+
+        # Req AG: Phase 2 Civil Engineering 3D Network (0x010F0000..0x010FFFFF), 6 elevated NAVM bridges,
+        # >= 380u clearance from all active exterior ACHRs, and savegame FormID preservation in ES & EN
+        import math as _math_ag
+        from v13_world_layout import ext_navm_fid as _ext_navm_fid
+        from v13_civil_engineering import (
+            STAT_BRIDGE_END_MINUS as _AG_BR_EM,
+            STAT_BRIDGE_END_PLUS as _AG_BR_EP,
+            STAT_BRIDGE_MID_01 as _AG_BR_M1,
+            STAT_BRIDGE_MID_02 as _AG_BR_M2,
+            STAT_BRIDGE_MID_END_01 as _AG_BR_ME1,
+            STAT_BRIDGE_MID_END_02 as _AG_BR_ME2,
+            STAT_CULVERT_DAMAGED as _AG_CV_D,
+            STAT_CULVERT_SAND as _AG_CV_S,
+            STAT_HW_CHUNK_BOTH as _AG_HW_CB,
+            STAT_HW_ENDCAP_L03 as _AG_HW_EL,
+            STAT_HW_ENDCAP_R02 as _AG_HW_ER,
+            STAT_HW_GS_01 as _AG_HW_G1,
+            STAT_HW_GS_02 as _AG_HW_G2,
+            STAT_HW_GS_03 as _AG_HW_G3,
+            STAT_HW_STR_01 as _AG_HW_S1,
+            STAT_HW_STR_DAMAGED as _AG_HW_SD,
+            STAT_PIPE_BROKEN as _AG_PP_B,
+            STAT_PIPE_HOLE as _AG_PP_H,
+            STAT_PIPE_STRAIGHTS as _AG_PP_S,
+            STAT_RIV_WALL_STAIRS as _AG_RW_ST,
+            STAT_RIV_WALL_STR as _AG_RW_S,
+            STAT_RURAL_ROAD_END_MINUS as _AG_RD_EM,
+            STAT_RURAL_ROAD_END_PLUS as _AG_RD_EP,
+            STAT_RURAL_ROAD_STRAIGHTS as _AG_RD_S,
+            generate_phase2_civil_engineering as _gen_civ_ag,
+        )
+
+        _ag_road_fids = set(_AG_RD_S) | {_AG_RD_EP, _AG_RD_EM}
+        _ag_bridge_fids = {_AG_BR_EM, _AG_BR_EP, _AG_BR_M1, _AG_BR_M2, _AG_BR_ME1, _AG_BR_ME2}
+        _ag_viaduct_fids = {_AG_HW_EL, _AG_HW_ER, _AG_HW_S1, _AG_HW_SD, _AG_HW_CB, _AG_HW_G1, _AG_HW_G2, _AG_HW_G3}
+        _ag_canal_aq_fids = {_AG_RW_S, _AG_RW_ST, _AG_CV_S, _AG_CV_D, *_AG_PP_S, _AG_PP_B, _AG_PP_H}
+        _, _ag_bridge_specs, _, _ = _gen_civ_ag()
+        _ag_bridge_navm_fids = {
+            _ext_navm_fid(int(_math_ag.floor(bs.cx / 4096.0)), int(_math_ag.floor(bs.cy / 4096.0))): (i_b, bs)
+            for i_b, bs in enumerate(_ag_bridge_specs)
+        }
+        _ag_required_pers_fids = {0x010035E5, 0x01003615, 0x01003630, 0x01003631, 0x01003632, 0x01003633}
+
+        ag_failures = []
+        for ag_label, ag_path in af_variants:
+            if not os.path.isfile(ag_path):
+                ag_failures.append(f"{ag_label}:missing_esp")
+                continue
+            with open(ag_path, "rb") as agfp:
+                agbuf = agfp.read()
+            ag_tes4_sz = struct.unpack_from("<I", agbuf, 4)[0]
+            ag_wrld_span = find_wrld_span(agbuf, 24 + ag_tes4_sz, len(agbuf), 0x01003400)
+            if ag_wrld_span is None:
+                ag_failures.append(f"{ag_label}:wrld_0x01003400_missing")
+                continue
+
+            ag_civ_refs = []
+            ag_achrs = []
+            ag_found_pers = set()
+            ag_navm_verts_by_fid = {}
+            for rt, fid, flg, raw, _pcell in walk_records(agbuf, ag_wrld_span[0], ag_wrld_span[1]):
+                if rt == "REFR":
+                    if fid in _ag_required_pers_fids:
+                        ag_found_pers.add(fid)
+                    if 0x010F0000 <= fid <= 0x010FFFFF:
+                        if flg & 0x00040000:
+                            raw = zlib.decompress(raw[4:])
+                        rsubs = parse_subrecords(raw)
+                        b_fid = next((struct.unpack_from("<I", sv, 0)[0] for st, sv in rsubs if st == "NAME" and len(sv) >= 4), 0)
+                        xyz = next((struct.unpack_from("<3f", sv, 0) for st, sv in rsubs if st == "DATA" and len(sv) >= 12), None)
+                        if xyz is not None:
+                            ag_civ_refs.append((fid, b_fid, xyz[0], xyz[1], xyz[2]))
+                elif rt == "ACHR" and (flg & 0x0800) == 0:
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    rsubs = parse_subrecords(raw)
+                    xyz = next((struct.unpack_from("<3f", sv, 0) for st, sv in rsubs if st == "DATA" and len(sv) >= 12), None)
+                    if xyz is not None and xyz[2] > -1000.0:
+                        ag_achrs.append((fid, xyz[0], xyz[1], xyz[2]))
+                elif rt == "NAVM" and fid in _ag_bridge_navm_fids:
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    nvnm = next((sv for st, sv in parse_subrecords(raw) if st == "NVNM"), None)
+                    if nvnm and len(nvnm) >= 20:
+                        n_verts = struct.unpack_from("<I", nvnm, 16)[0]
+                        ag_navm_verts_by_fid[fid] = [
+                            struct.unpack_from("<3f", nvnm, 20 + vi * 12)
+                            for vi in range(n_verts)
+                        ]
+
+            ag_roads = sum(1 for _, b, _, _, _ in ag_civ_refs if b in _ag_road_fids)
+            ag_bridges = sum(1 for _, b, _, _, _ in ag_civ_refs if b in _ag_bridge_fids)
+            ag_viaducts = sum(1 for _, b, _, _, _ in ag_civ_refs if b in _ag_viaduct_fids)
+            ag_canals = sum(1 for _, b, _, _, _ in ag_civ_refs if b in _ag_canal_aq_fids)
+            if len(ag_civ_refs) < 450 or ag_roads < 80 or ag_bridges < 16 or ag_viaducts < 14 or ag_canals < 45:
+                ag_failures.append(
+                    f"{ag_label}:counts(tot={len(ag_civ_refs)},rd={ag_roads},br={ag_bridges},hw={ag_viaducts},ca={ag_canals})"
+                )
+
+            missing_pers = sorted(hex(x) for x in (_ag_required_pers_fids - ag_found_pers))
+            if missing_pers:
+                ag_failures.append(f"{ag_label}:missing_pers={missing_pers}")
+
+            for afid, ax, ay, az in ag_achrs:
+                for cfid, _cb, cx_r, cy_r, cz_r in ag_civ_refs:
+                    if abs(az - cz_r) < 260.0 and _math_ag.hypot(ax - cx_r, ay - cy_r) < 380.0:
+                        ag_failures.append(f"{ag_label}:achr_0x{afid:X}_hit_0x{cfid:X}")
+                        break
+
+            for nfid, (b_idx, bs) in _ag_bridge_navm_fids.items():
+                verts = ag_navm_verts_by_fid.get(nfid, [])
+                near_deck_zs = [
+                    vz for vx, vy, vz in verts
+                    if _math_ag.hypot(vx - bs.cx, vy - bs.cy) <= 380.0 and vz >= (bs.z_deck - 8.0)
+                ]
+                if not near_deck_zs:
+                    ag_failures.append(f"{ag_label}:bridge_{b_idx}_navm_not_raised(nfid=0x{nfid:X},verts={len(verts)})")
+
+        self.check(
+            len(ag_failures) == 0,
+            f"Req AG: Phase 2 Civil Engineering (0x010F0000+, 3D roads/bridges/HW/canals, 6 elevated bridge NAVMs, >=380u ACHR clearance & persistent FormIDs) in ES/EN ({ag_failures})",
+        )
+
+        # Req AH: Phase 3 Horizon Landmarks, Railway, Non-Boston Billboards, Terrain LOD & 6 Regional Biome Differentiation
+        from v13_biomes_and_horizon import (
+            PRIMARY_CALIFORNIA_REGIONS as _AH_REGS,
+            STAT_BILLBOARD_01 as _AH_BB01,
+            STAT_BILLBOARD_02 as _AH_BB02,
+            STAT_BILLBOARD_PREWAR as _AH_BBPW,
+            STAT_TRAIN_ENGINE as _AH_TRAIN_ENGINE,
+            classify_california_biome as _ah_classify,
+            find_forbidden_boston_mswps as _ah_bad_mswps,
+            get_phase3_category_fids as _ah_cats,
+            get_primary_region_exclusive_fids as _ah_excl,
+        )
+        from v13_civil_engineering import STAT_GANTRY_LG02 as _AH_LG02
+        from v13_terrain_lod import iter_lod_chunks as _ah_lod_chunks
+
+        _ah_cat_fids = _ah_cats()
+        _ah_reg_excl = _ah_excl()
+        _ah_fo4_esm = os.path.join(FO4_DATA, "Fallout4.esm")
+        _ah_heavy_p2_fids = _ag_bridge_fids | _ag_viaduct_fids | _ag_canal_aq_fids | {_AH_LG02}
+        _ah_bb_fids = {_AH_BB01, _AH_BB02, _AH_BBPW}
+        _ah_exp_chunks = _ah_lod_chunks()
+        ah_failures = []
+        for ah_label, ah_path in af_variants:
+            if not os.path.isfile(ah_path):
+                ah_failures.append(f"{ah_label}:missing_esp")
+                continue
+            with open(ah_path, "rb") as ahfp:
+                ahbuf = ahfp.read()
+            ah_tes4_sz = struct.unpack_from("<I", ahbuf, 4)[0]
+            ah_wrld_span = find_wrld_span(ahbuf, 24 + ah_tes4_sz, len(ahbuf), 0x01003400)
+            if ah_wrld_span is None:
+                ah_failures.append(f"{ah_label}:wrld_0x01003400_missing")
+                continue
+
+            ah_hor_refs = []
+            ah_all_active_refs = []
+            ah_achrs = []
+            ah_used_mswps = set()
+            ah_civ_heavy_xy = []
+            ah_civ_road_xy = []
+            ah_civ_count = 0
+            ah_pers_found = set()
+            for rt, fid, flg, raw, _pcell in walk_records(ahbuf, ah_wrld_span[0], ah_wrld_span[1]):
+                if rt == "REFR":
+                    if fid in _ag_required_pers_fids:
+                        ah_pers_found.add(fid)
+                    if 0x010F0000 <= fid <= 0x010FFFFF:
+                        ah_civ_count += 1
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    rsubs = parse_subrecords(raw)
+                    b_fid = 0
+                    xyz = None
+                    xbsd_ok = False
+                    for st, sv in rsubs:
+                        if st == "NAME" and len(sv) >= 4:
+                            b_fid = struct.unpack_from("<I", sv, 0)[0]
+                        elif st == "DATA" and len(sv) >= 12:
+                            xyz = struct.unpack_from("<3f", sv, 0)
+                        elif st == "XBSD" and len(sv) >= 24:
+                            xbsd_ok = True
+                        elif st == "XMSP" and len(sv) >= 4:
+                            ms_fid = struct.unpack_from("<I", sv, 0)[0]
+                            if ms_fid != 0:
+                                ah_used_mswps.add(ms_fid)
+                    if 0x010F0000 <= fid <= 0x010FFFFF and xyz is not None:
+                        if b_fid in _ah_heavy_p2_fids:
+                            ah_civ_heavy_xy.append((xyz[0], xyz[1]))
+                        elif b_fid in _ag_road_fids:
+                            ah_civ_road_xy.append((xyz[0], xyz[1]))
+                    if xyz is not None and (flg & 0x0800) == 0 and xyz[2] > -1000.0:
+                        ah_all_active_refs.append((fid, b_fid, xyz[0], xyz[1], xyz[2]))
+                    if 0x01100000 <= fid <= 0x0110FFFF and xyz is not None:
+                        ah_hor_refs.append((fid, flg, b_fid, xyz[0], xyz[1], xyz[2], xbsd_ok))
+                elif rt == "ACHR" and (flg & 0x0800) == 0:
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    xyz = next((struct.unpack_from("<3f", sv, 0) for st, sv in parse_subrecords(raw) if st == "DATA" and len(sv) >= 12), None)
+                    if xyz is not None and xyz[2] > -1000.0:
+                        ah_achrs.append((fid, xyz[0], xyz[1], xyz[2]))
+
+            ah_towers = sum(1 for _f, flg, b, _x, _y, _z, _xb in ah_hor_refs if b in _ah_cat_fids["towers"] and (flg & 0x00010400) == 0x00010400)
+            ah_wires = sum(1 for _f, flg, b, _x, _y, _z, xb in ah_hor_refs if b in _ah_cat_fids["wires"] and (flg & 0x00010400) == 0x00010400 and xb)
+            ah_rails = sum(1 for _f, _fl, b, _x, _y, _z, _xb in ah_hor_refs if b in _ah_cat_fids["rails"])
+            ah_train = sum(1 for _f, _fl, b, _x, _y, _z, _xb in ah_hor_refs if b in _ah_cat_fids["train"])
+            ah_has_engine = any(b == _AH_TRAIN_ENGINE for _f, _fl, b, _x, _y, _z, _xb in ah_hor_refs)
+            ah_signs = sum(1 for _f, _fl, b, _x, _y, _z, _xb in ah_hor_refs if b in _ah_cat_fids["signs"])
+            ah_cliffs = sum(1 for _f, _fl, b, _x, _y, _z, _xb in ah_hor_refs if b in _ah_cat_fids["cliffs"])
+
+            if (
+                len(ah_hor_refs) < 200
+                or ah_towers < 18
+                or ah_wires < 50
+                or ah_rails < 45
+                or ah_train < 10
+                or not ah_has_engine
+                or ah_signs < 45
+                or ah_cliffs < 24
+            ):
+                ah_failures.append(
+                    f"{ah_label}:counts(tot={len(ah_hor_refs)},tw={ah_towers},wr={ah_wires},rl={ah_rails},tr={ah_train},eng={ah_has_engine},sg={ah_signs},cl={ah_cliffs})"
+                )
+
+            for hfid, _fl, bf, hx, hy, _hz, _xb in ah_hor_refs:
+                if bf in _ah_bb_fids:
+                    d_hv = min((_math_ag.hypot(hx - cx_r, hy - cy_r) for cx_r, cy_r in ah_civ_heavy_xy), default=99999.0)
+                    d_rd = min((_math_ag.hypot(hx - cx_r, hy - cy_r) for cx_r, cy_r in ah_civ_road_xy), default=99999.0)
+                    if d_hv < 1800.0 or d_rd < 950.0:
+                        ah_failures.append(f"{ah_label}:bb_0x{hfid:X}_p2(hv={d_hv:.0f},rd={d_rd:.0f})")
+
+            bad_mswps = _ah_bad_mswps(_ah_fo4_esm, ah_used_mswps)
+            if bad_mswps:
+                ah_failures.append(f"{ah_label}:boston_mswps={bad_mswps}")
+
+            reg_cnt = {r_name: 0 for r_name in _AH_REGS}
+            for _fid, bf, rx, ry, _rz in ah_all_active_refs:
+                rn = _ah_classify(rx, ry)
+                if rn in reg_cnt and bf in _ah_reg_excl[rn]:
+                    reg_cnt[rn] += 1
+            low_reg = {k: v for k, v in reg_cnt.items() if v < 10}
+            if low_reg:
+                ah_failures.append(f"{ah_label}:low_biomes={low_reg}")
+
+            for afid, ax, ay, az in ah_achrs:
+                for hfid, _fl, _bf, hx, hy, hz, _xb in ah_hor_refs:
+                    if abs(az - hz) < 260.0 and _math_ag.hypot(ax - hx, ay - hy) < 380.0:
+                        ah_failures.append(f"{ah_label}:achr_0x{afid:X}_hit_0x{hfid:X}")
+                        break
+
+            if ah_civ_count < 450 or ah_pers_found != _ag_required_pers_fids:
+                ah_failures.append(f"{ah_label}:phase2_or_pers_regressed(civ={ah_civ_count},pers={len(ah_pers_found)})")
+
+            ah_dir = os.path.dirname(ah_path)
+            for ba2_fname, ext_tag, exp_n in (
+                ("Vault13Chronicles - Main.ba2", ".btr", len(_ah_exp_chunks)),
+                ("Vault13Chronicles - Textures.ba2", ".dds", len(_ah_exp_chunks) * 2),
+            ):
+                ba2_p = os.path.join(ah_dir, ba2_fname)
+                if not os.path.isfile(ba2_p):
+                    ah_failures.append(f"{ah_label}:missing_{ba2_fname}")
+                    continue
+                with open(ba2_p, "rb") as bfp:
+                    _mg, _vr, _tp, bcnt, bnt_off = struct.unpack("<4sI4sIQ", bfp.read(24))
+                    bfp.seek(bnt_off)
+                    bnames = {bfp.read(struct.unpack("<H", bfp.read(2))[0]).decode("utf-8", "ignore").lower() for _ in range(bcnt)}
+                prefix = ("meshes" if ext_tag == ".btr" else "textures") + "\\terrain\\v13southerncaliforniaworld\\v13southerncaliforniaworld."
+                lod_hits = [n for n in bnames if n.startswith(prefix) and n.endswith(ext_tag)]
+                if len(lod_hits) != exp_n:
+                    ah_failures.append(f"{ah_label}:{ba2_fname}_terrain_lod_count={len(lod_hits)}!={exp_n}")
+
+        self.check(
+            len(ah_failures) == 0,
+            f"Req AH: Phase 3 Horizon, >=1800u Billboard Clearance, 85 BTR + 170 DDS Terrain LOD, Non-Boston MSWP & 6 Regions in ES/EN ({ah_failures})",
+        )
+
+        # Req AI: Phase 4 Free-Exploration Open Buildings, 6 Short Instanced Interiors, Safe/Suitcase Loot & Cross-Linked Clue Network
+        from v13_exploration_pois import (
+            BOOK_DEFS as _AI_BOOKS,
+            CONT_DEFS as _AI_CONTS,
+            DOOR_PAIR_DEFS as _AI_DOORS,
+            EXISTING_TERM_CLUES as _AI_HUB_CLUES,
+            KEYM_DEFS as _AI_KEYS,
+            NPC_DEFS as _AI_NPCS,
+            PHASE4_FACT_SECURITY as _AI_FACT,
+            PHASE4_PERS_EXT_BASE as _AI_PERS_BASE,
+            TERM_DEFS as _AI_TERMS,
+            get_phase4_en_translations as _ai_en_tr,
+        )
+
+        _ai_en_dict = _ai_en_tr()
+        _ai_clean_map = (
+            ("\u00e2\u20ac\u201d", " - "),
+            ("\u2014", "-"),
+            ("\u2013", "-"),
+            ("\u2018", "'"),
+            ("\u2019", "'"),
+            ("\u201c", '"'),
+            ("\u201d", '"'),
+            ("\u2022", "-"),
+            ("\u2026", "..."),
+            ("\u00ab", '"'),
+            ("\u00bb", '"'),
+        )
+
+        def _ai_clean_en(s_txt: str) -> str:
+            for _src_c, _dst_c in _ai_clean_map:
+                s_txt = s_txt.replace(_src_c, _dst_c)
+            return s_txt
+
+        ai_failures = []
+        for ai_label, ai_path in af_variants:
+            ai_is_en = ai_label.endswith("EN")
+            if not os.path.isfile(ai_path):
+                ai_failures.append(f"{ai_label}:missing_esp")
+                continue
+            with open(ai_path, "rb") as aifp:
+                aibuf = aifp.read()
+            ai_tes4_sz = struct.unpack_from("<I", aibuf, 4)[0]
+            ai_recs = {}
+            ai_xtels = {}
+            ai_navi = set()
+            ai_int_navms = set()
+            ai_ext_temp_count = 0
+            ai_suitcases_placed = set()
+            ai_ext_def_count = 0
+            ai_new_qusts = []
+            ai_mswps = set()
+            ai_xlocs = []
+
+            for rt, fid, flg, raw, pcell in walk_records(aibuf, 24 + ai_tes4_sz, len(aibuf)):
+                is_p4 = 0x01110000 <= fid <= 0x0112FFFF
+                if rt == "QUST" and is_p4:
+                    ai_new_qusts.append(fid)
+                if not (is_p4 or fid in _AI_HUB_CLUES or fid == 0x00000FF1):
+                    if rt not in ("REFR", "NAVM"):
+                        continue
+                    elif pcell not in {0x01120000 + i * 0x100 for i in range(6)} and not (0x01110000 <= fid <= 0x0112FFFF):
+                        continue
+                if flg & 0x00040000:
+                    raw = zlib.decompress(raw[4:])
+                subs = parse_subrecords(raw)
+                ai_recs[fid] = (rt, flg, subs, pcell)
+
+                if rt == "NAVI" and fid == 0x00000FF1:
+                    for st, sv in subs:
+                        if st == "NVMI" and len(sv) >= 4:
+                            ai_navi.add(struct.unpack_from("<I", sv, 0)[0])
+                elif rt == "NAVM" and pcell in {0x01120000 + i * 0x100 for i in range(6)}:
+                    ai_int_navms.add((fid, pcell))
+                elif rt == "ACHR" and 0x01112000 <= fid <= 0x01112FFF and (flg & 0x0800) == 0:
+                    ai_ext_def_count += 1
+                elif rt == "REFR":
+                    b_fid = 0
+                    for st, sv in subs:
+                        if st == "NAME" and len(sv) == 4:
+                            b_fid = struct.unpack_from("<I", sv, 0)[0]
+                        elif st == "XTEL" and len(sv) >= 4:
+                            ai_xtels[fid] = struct.unpack_from("<I", sv, 0)[0]
+                        elif st == "XLOC" and len(sv) >= 8:
+                            ai_xlocs.append((fid, struct.unpack_from("<B3xI", sv, 0)))
+                        elif st == "XMSP" and len(sv) >= 4:
+                            mv = struct.unpack_from("<I", sv, 0)[0]
+                            if mv:
+                                ai_mswps.add(mv)
+                    if 0x01113000 <= fid <= 0x0111FFFF and (flg & 0x0800) == 0:
+                        ai_ext_temp_count += 1
+                        if 0x01110060 <= b_fid <= 0x01110069:
+                            ai_suitcases_placed.add(b_fid)
+
+            for kfid, _ked, kes, ken in _AI_KEYS:
+                rec = ai_recs.get(kfid)
+                if not rec or rec[0] != "KEYM":
+                    ai_failures.append(f"{ai_label}:missing_keym_0x{kfid:X}")
+                else:
+                    kfull = next((sv.rstrip(b"\0").decode("utf-8", "ignore") for st, sv in rec[2] if st == "FULL"), "")
+                    exp_k = _ai_clean_en(ken) if ai_is_en else kes
+                    if kfull != exp_k:
+                        ai_failures.append(f"{ai_label}:keym_0x{kfid:X}_full={kfull!r}!={exp_k!r}")
+
+            for bfid, _bed, bes, ben, _des, _den in _AI_BOOKS:
+                rec = ai_recs.get(bfid)
+                if not rec or rec[0] != "BOOK":
+                    ai_failures.append(f"{ai_label}:missing_book_0x{bfid:X}")
+                elif ai_is_en:
+                    bfull = next((sv.rstrip(b"\0").decode("utf-8", "ignore") for st, sv in rec[2] if st == "FULL"), "")
+                    if bfull != _ai_clean_en(ben):
+                        ai_failures.append(f"{ai_label}:book_0x{bfid:X}_untranslated={bfull!r}")
+
+            for tfid, _ted, tes, ten, _hes, _hen, _tents in _AI_TERMS:
+                rec = ai_recs.get(tfid)
+                if not rec or rec[0] != "TERM":
+                    ai_failures.append(f"{ai_label}:missing_term_0x{tfid:X}")
+                elif ai_is_en:
+                    tfull = next((sv.rstrip(b"\0").decode("utf-8", "ignore") for st, sv in rec[2] if st == "FULL"), "")
+                    if tfull != _ai_clean_en(ten):
+                        ai_failures.append(f"{ai_label}:term_0x{tfid:X}_untranslated={tfull!r}")
+
+            for hub_tfid, (_cid, cit_es, cit_en, _cun_es, _cun_en) in _AI_HUB_CLUES.items():
+                rec = ai_recs.get(hub_tfid)
+                if not rec:
+                    ai_failures.append(f"{ai_label}:missing_hub_term_0x{hub_tfid:X}")
+                else:
+                    itids = [struct.unpack_from("<H", sv, 0)[0] for st, sv in rec[2] if st == "ITID" and len(sv) >= 2]
+                    itxts = [sv.rstrip(b"\0").decode("utf-8", "ignore") for st, sv in rec[2] if st == "ITXT"]
+                    if 91 not in itids:
+                        ai_failures.append(f"{ai_label}:hub_0x{hub_tfid:X}_no_ITID_91")
+                    exp_it = _ai_clean_en(cit_en) if ai_is_en else cit_es
+                    if exp_it not in itxts:
+                        ai_failures.append(f"{ai_label}:hub_0x{hub_tfid:X}_clue_lang_mismatch")
+
+            for cfid, _ced, ces, cen, *_rc in _AI_CONTS:
+                rec = ai_recs.get(cfid)
+                if not rec or rec[0] != "CONT":
+                    ai_failures.append(f"{ai_label}:missing_cont_0x{cfid:X}")
+                elif ai_is_en:
+                    cfull = next((sv.rstrip(b"\0").decode("utf-8", "ignore") for st, sv in rec[2] if st == "FULL"), "")
+                    if cfull != _ai_clean_en(cen):
+                        ai_failures.append(f"{ai_label}:cont_0x{cfid:X}_untranslated={cfull!r}")
+
+            for edfid, idfid, _eed, _ees, _een, _et, _ied, _ies, _ien, _it, _lbl in _AI_DOORS:
+                for df in (edfid, idfid):
+                    if df not in ai_recs or ai_recs[df][0] != "DOOR":
+                        ai_failures.append(f"{ai_label}:missing_door_0x{df:X}")
+
+            if _AI_FACT not in ai_recs or ai_recs[_AI_FACT][0] != "FACT":
+                ai_failures.append(f"{ai_label}:missing_fact")
+            for nfid, *_rn in _AI_NPCS:
+                if nfid not in ai_recs or ai_recs[nfid][0] != "NPC_":
+                    ai_failures.append(f"{ai_label}:missing_npc_0x{nfid:X}")
+
+            valid_key_fids = {k[0] for k in _AI_KEYS}
+            for xrfid, (xlvl, xkf) in ai_xlocs:
+                if xkf != 0 and xkf not in valid_key_fids:
+                    ai_failures.append(f"{ai_label}:xloc_0x{xrfid:X}_bad_key_0x{xkf:X}")
+
+            for i_ai in range(6):
+                cf = 0x01120000 + i_ai * 0x100
+                lf = 0x01120600 + i_ai
+                edf = _AI_PERS_BASE + i_ai * 4
+                idf = cf + 1
+                mmf = _AI_PERS_BASE + i_ai * 4 + 2
+                if cf not in ai_recs or ai_recs[cf][0] != "CELL":
+                    ai_failures.append(f"{ai_label}:missing_cell_0x{cf:X}")
+                elif ai_is_en:
+                    c_es = next((sv.rstrip(b"\0").decode("utf-8", "ignore") for st, sv in ai_recs[cf][2] if st == "FULL"), "")
+                    if c_es in _ai_en_dict:
+                        ai_failures.append(f"{ai_label}:cell_0x{cf:X}_untranslated={c_es!r}")
+                if lf not in ai_recs or ai_recs[lf][0] != "LCTN":
+                    ai_failures.append(f"{ai_label}:missing_lctn_0x{lf:X}")
+                if mmf not in ai_recs or any(st == "FNAM" and sv != b"\x00" for st, sv in ai_recs[mmf][2]):
+                    ai_failures.append(f"{ai_label}:bad_marker_0x{mmf:X}")
+                if ai_xtels.get(edf) != idf or ai_xtels.get(idf) != edf:
+                    ai_failures.append(f"{ai_label}:broken_xtel_pair_{i_ai}")
+                if not any(pc == cf and nf in ai_navi for nf, pc in ai_int_navms):
+                    ai_failures.append(f"{ai_label}:missing_navm_in_navi_for_0x{cf:X}")
+
+            bad_p4_mswps = _ah_bad_mswps(_ah_fo4_esm, ai_mswps)
+            if bad_p4_mswps:
+                ai_failures.append(f"{ai_label}:boston_mswps={bad_p4_mswps}")
+            if ai_ext_temp_count < 200 or len(ai_suitcases_placed) != 10 or ai_ext_def_count < 40 or ai_new_qusts:
+                ai_failures.append(
+                    f"{ai_label}:ext(pcs={ai_ext_temp_count},suit={len(ai_suitcases_placed)},def={ai_ext_def_count},qust={ai_new_qusts})"
+                )
+
+        self.check(
+            len(ai_failures) == 0,
+            f"Req AI: Phase 4 Open Buildings, 6 Short Interiors (NAVM/NAVI/LCTN/XTEL), 8 Keys/XLOC, 10 Suitcases, 22 Notes, 12+8 Clue Terminals & ES/EN Parity ({ai_failures})",
+        )
+
+        # Req AJ: TandiRescue Stage Gate, Unique TSCE Speaker, End-Only Confrontation TIQS,
+        #         Spacious 5-District Junktown, Closed-Mesh Biomes & 3D World Collision/Tower QA (ES/EN)
+        import math as _math_aj
+        from collections import defaultdict as _dd_aj
+        from v13_world_layout import global_california_height as _aj_gch
+
+        def _walk_with_parents(buf_w: bytes, pos_w: int, end_w: int, pq: int = 0, pd: int = 0):
+            cq, cd = pq, pd
+            while pos_w + 24 <= end_w:
+                rt_w = buf_w[pos_w : pos_w + 4].decode("ascii", "ignore")
+                if rt_w == "GRUP":
+                    gsz_w, lbl_w, gt_w = struct.unpack_from("<III", buf_w, pos_w + 4)
+                    nq = lbl_w if gt_w == 10 else cq
+                    nd = lbl_w if gt_w == 7 else cd
+                    yield from _walk_with_parents(buf_w, pos_w + 24, pos_w + gsz_w, nq, nd)
+                    pos_w += gsz_w
+                else:
+                    dsz_w, flg_w, fid_w = struct.unpack_from("<III", buf_w, pos_w + 4)
+                    raw_w = buf_w[pos_w + 24 : pos_w + 24 + dsz_w]
+                    if rt_w == "QUST":
+                        cq = fid_w
+                    elif rt_w == "DIAL":
+                        cd = fid_w
+                    yield (rt_w, fid_w, flg_w, raw_w, cq, cd)
+                    pos_w += 24 + dsz_w
+
+        _aj_confr = {
+            0x01018000: {26, 27, 28},
+            0x01019000: {22, 23, 24, 25, 26, 27, 28},
+            0x0101A000: {25, 26, 27, 28},
+            0x010D1000: {16, 17, 18, 21},
+            0x010D2000: {26, 27, 28},
+            0x010D4000: {26, 27, 28},
+            0x01010000: {16, 17, 18, 21},
+            0x01011000: {16, 17, 18, 21},
+            0x01012000: {16, 17, 18, 21},
+        }
+        _aj_banned = {
+            0x00045093, 0x001BECC0, 0x001A97DC, 0x001A97DD, 0x001A97DE,
+            0x0013386A, 0x0013386B, 0x000B927D, 0x000B927E, 0x00133859,
+            0x000C87C5, 0x0004A071, 0x0004A072,
+            0x000DCEA0, 0x00059A45,
+            0x0009E014, 0x000B6F19, 0x0011DFDF, 0x0011DFE0, 0x0011DFE1,
+            0x00027EFD, 0x00027EFE, 0x00027EFF, 0x00027F00, 0x000B7F47,
+            0x00033DA9, 0x00033DAA, 0x00033DAB, 0x00033DAC, 0x00033DAD, 0x00033DAE, 0x00033DAF,
+        }
+        _aj_flora = {
+            0x000F40EF, 0x000F40F1, 0x000F40F3, 0x00133853, 0x00133854, 0x00133855,
+            0x00133851, 0x00133852, 0x00195CC6, 0x00195CC5, 0x0018BA4F, 0x0018BA50,
+            0x0013384D, 0x0013384E, 0x0013384B, 0x00133849, 0x000D594B, 0x000D594D,
+            0x000D594E, 0x000F35CC, 0x000F4791, 0x001AE7E1, 0x001AE7E2, 0x001B0731, 0x00018CE5,
+        }
+        _aj_rocks = {
+            0x0020A6F2, 0x0020A6F3, 0x0020A6F4, 0x000FDB9A, 0x000969CA, 0x0002BDDB,
+            0x0002F79B, 0x0009770D, 0x0009770C, 0x0009770E, 0x000AEFAD, 0x000B7F45,
+            0x000B483E, 0x000B4840, 0x000B4842, 0x000F2E14, 0x000F2E16, 0x000F472B,
+            0x000C87C8, 0x000C87CB,
+        }
+        _aj_crates = {0x00189828, 0x00189829, 0x0018982A, 0x0018982C, 0x00189834}
+        _aj_boxcars = {0x0005CA0B, 0x00068D69}
+        _aj_big_twr = {0x00029BB3, 0x000F041B, 0x000F041A}
+        _aj_sm_twr = {0x0002CC4B}
+        _aj_jk_npcs = {0x010035C0, 0x010035C1, 0x010035C2, 0x010035DC, 0x010035DD}
+        _aj_tandi_infos = {0x01018010, 0x01018011, 0x01018014, 0x01018015, 0x01018017, 0x010D6015}
+
+        def _aj_obb2d(cx, cy, rzv, x0, y0, x1, y1):
+            c, s = _math_aj.cos(rzv), _math_aj.sin(rzv)
+            return [
+                (cx + x0 * c + y0 * s, cy - x0 * s + y0 * c),
+                (cx + x1 * c + y0 * s, cy - x1 * s + y0 * c),
+                (cx + x1 * c + y1 * s, cy - x1 * s + y1 * c),
+                (cx + x0 * c + y1 * s, cy - x0 * s + y1 * c),
+            ]
+
+        def _aj_sat_depth(p1, p2):
+            m = 1e9
+            for poly in (p1, p2):
+                for k in range(4):
+                    ax = -(poly[(k + 1) % 4][1] - poly[k][1])
+                    ay = poly[(k + 1) % 4][0] - poly[k][0]
+                    ln = _math_aj.hypot(ax, ay)
+                    if ln < 1e-6:
+                        continue
+                    ax /= ln
+                    ay /= ln
+                    pr1 = [pt[0] * ax + pt[1] * ay for pt in p1]
+                    pr2 = [pt[0] * ax + pt[1] * ay for pt in p2]
+                    ov = min(max(pr1), max(pr2)) - max(min(pr1), min(pr2))
+                    if ov <= 0.0:
+                        return 0.0
+                    if ov < m:
+                        m = ov
+            return m
+
+        aj_failures = []
+        for aj_label, aj_path in af_variants:
+            if not os.path.isfile(aj_path):
+                aj_failures.append(f"{aj_label}:missing_esp")
+                continue
+            with open(aj_path, "rb") as ajfp:
+                ajbuf = ajfp.read()
+            _, aj_tes4_sz = struct.unpack_from("<4sI", ajbuf, 0)
+            aj_achr_by_npc = _dd_aj(int)
+            aj_tsce_npcs = []
+            aj_infos = {}
+
+            for rt_w, fid_w, flg_w, raw_w, cq_w, _cd_w in _walk_with_parents(ajbuf, 24 + aj_tes4_sz, len(ajbuf)):
+                if rt_w not in ("ACHR", "INFO", "SCEN"):
+                    continue
+                if flg_w & 0x00040000:
+                    raw_w = zlib.decompress(raw_w[4:])
+                subs_w = parse_subrecords(raw_w)
+                if rt_w == "ACHR" and (flg_w & 0x0800) == 0:
+                    for st, sv in subs_w:
+                        if st == "NAME" and len(sv) == 4:
+                            aj_achr_by_npc[struct.unpack("<I", sv)[0]] += 1
+                            break
+                elif rt_w == "INFO":
+                    if fid_w in _aj_tandi_infos:
+                        aj_infos[fid_w] = subs_w
+                    if any(st == "TSCE" for st, _ in subs_w):
+                        for st, sv in subs_w:
+                            if st == "CTDA" and len(sv) >= 20 and struct.unpack_from("<H", sv, 8)[0] == 72:
+                                aj_tsce_npcs.append((fid_w, struct.unpack_from("<I", sv, 12)[0]))
+                    if cq_w in _aj_confr:
+                        has_rnam = any(st == "RNAM" for st, _ in subs_w)
+                        cset = _aj_confr[cq_w]
+                        for st, sv in subs_w:
+                            if st == "TIQS" and len(sv) == 4:
+                                bs, es = struct.unpack("<HH", sv)
+                                if es in cset and (has_rnam or bs != 0xFFFF):
+                                    aj_failures.append(f"{aj_label}:info_0x{fid_w:X}_confr_tiqs({bs},{es},rnam={has_rnam})")
+                elif rt_w == "SCEN" and cq_w in _aj_confr:
+                    cset = _aj_confr[cq_w]
+                    for st, sv in subs_w:
+                        if st == "TIQS" and len(sv) == 4:
+                            bs, es = struct.unpack("<HH", sv)
+                            if es in cset and bs != 0xFFFF:
+                                aj_failures.append(f"{aj_label}:scen_0x{fid_w:X}_confr_tiqs({bs},{es})")
+
+            for gi_fid in _aj_tandi_infos:
+                gsubs = aj_infos.get(gi_fid)
+                if not gsubs:
+                    aj_failures.append(f"{aj_label}:missing_info_0x{gi_fid:X}")
+                    continue
+                ok_ss = any(
+                    st == "CTDA" and len(sv) >= 20 and (sv[0] & 0xE0) == 0x60
+                    and struct.unpack_from("<H", sv, 8)[0] == 58
+                    and struct.unpack_from("<I", sv, 12)[0] == 0x01009500
+                    and struct.unpack_from("<f", sv, 4)[0] >= 40.0
+                    for st, sv in gsubs
+                )
+                if not ok_ss:
+                    aj_failures.append(f"{aj_label}:info_0x{gi_fid:X}_no_ss40_gate")
+                if gi_fid in (0x01018010, 0x010D6015):
+                    ok_tr = any(
+                        st == "CTDA" and len(sv) >= 20 and (sv[0] & 0xE0) == 0x60
+                        and struct.unpack_from("<H", sv, 8)[0] == 58
+                        and struct.unpack_from("<I", sv, 12)[0] == 0x01018000
+                        and 15.0 <= struct.unpack_from("<f", sv, 4)[0] < 20.0
+                        for st, sv in gsubs
+                    )
+                    if not ok_tr:
+                        aj_failures.append(f"{aj_label}:info_0x{gi_fid:X}_no_tr15_gate")
+
+            for ifid_t, npcf_t in aj_tsce_npcs:
+                if npcf_t != 0 and aj_achr_by_npc[npcf_t] > 1:
+                    aj_failures.append(f"{aj_label}:tsce_info_0x{ifid_t:X}_dup_npc_0x{npcf_t:X}({aj_achr_by_npc[npcf_t]})")
+
+            aj_wrld = find_wrld_span(ajbuf, 24 + aj_tes4_sz, len(ajbuf), 0x01003400)
+            if aj_wrld is None:
+                aj_failures.append(f"{aj_label}:wrld_missing")
+                continue
+
+            aj_jk_pts = []
+            aj_flora_pts = []
+            aj_rock_grid = _dd_aj(list)
+            aj_cb_objs = []
+            aj_pier_grid = _dd_aj(list)
+            aj_twrs = []
+
+            for rt, fid, flg, raw, _pcell in walk_records(ajbuf, aj_wrld[0], aj_wrld[1]):
+                if (flg & 0x0800) != 0 or rt not in ("REFR", "ACHR"):
+                    continue
+                if flg & 0x00040000:
+                    raw = zlib.decompress(raw[4:])
+                subs = parse_subrecords(raw)
+                bf = 0
+                d6 = None
+                for st, sv in subs:
+                    if st == "NAME" and len(sv) == 4:
+                        bf = struct.unpack("<I", sv)[0]
+                    elif st == "DATA" and len(sv) >= 24:
+                        d6 = struct.unpack_from("<6f", sv, 0)
+                if d6 is None or d6[2] <= -1000.0:
+                    continue
+                wx, wy, wz, _rx, _ry, rz_v = d6
+                if rt == "ACHR":
+                    if fid in _aj_jk_npcs:
+                        aj_jk_pts.append((fid, wx, wy))
+                        if not (4700.0 <= wx <= 10300.0 and 2900.0 <= wy <= 8200.0):
+                            aj_failures.append(f"{aj_label}:jk_npc_0x{fid:X}_oob({wx:.0f},{wy:.0f})")
+                else:
+                    if bf in _aj_banned:
+                        aj_failures.append(f"{aj_label}:banned_0x{bf:X}_ref_0x{fid:X}")
+                    if bf in _aj_flora:
+                        aj_flora_pts.append((fid, wx, wy))
+                    if bf in _aj_rocks:
+                        aj_rock_grid[(int(_math_aj.floor(wx / 512.0)), int(_math_aj.floor(wy / 512.0)))].append((fid, wx, wy))
+                    if bf == 0x0010005C:
+                        aj_pier_grid[(int(_math_aj.floor(wx / 256.0)), int(_math_aj.floor(wy / 256.0)))].append((wx, wy))
+                    if bf in _aj_crates:
+                        aj_cb_objs.append((fid, wx, wy, wz, rz_v, (-92, -224, 0, 92, 224, 176)))
+                    elif bf in _aj_boxcars:
+                        aj_cb_objs.append((fid, wx, wy, wz, rz_v, (-113, -557, -2, 113, 557, 328)))
+                    if bf in _aj_big_twr or bf in _aj_sm_twr:
+                        aj_twrs.append((fid, bf, wx, wy, wz, rz_v))
+
+            if len(aj_jk_pts) != 5:
+                aj_failures.append(f"{aj_label}:jk_npc_cnt={len(aj_jk_pts)}")
+            for i1 in range(len(aj_jk_pts)):
+                for i2 in range(i1 + 1, len(aj_jk_pts)):
+                    djk = _math_aj.hypot(aj_jk_pts[i1][1] - aj_jk_pts[i2][1], aj_jk_pts[i1][2] - aj_jk_pts[i2][2])
+                    if djk < 1800.0:
+                        aj_failures.append(f"{aj_label}:jk_close_0x{aj_jk_pts[i1][0]:X}_0x{aj_jk_pts[i2][0]:X}({djk:.0f})")
+
+            for ffid, fx, fy in aj_flora_pts:
+                fgx, fgy = int(_math_aj.floor(fx / 512.0)), int(_math_aj.floor(fy / 512.0))
+                if any(
+                    _math_aj.hypot(fx - rx, fy - ry) < 260.0
+                    for gx in range(fgx - 1, fgx + 2)
+                    for gy in range(fgy - 1, fgy + 2)
+                    for _rfid, rx, ry in aj_rock_grid.get((gx, gy), ())
+                ):
+                    aj_failures.append(f"{aj_label}:flora_0x{ffid:X}_in_rock")
+                    break
+
+            for c1 in range(len(aj_cb_objs)):
+                f1, x1, y1, z1, r1, o1 = aj_cb_objs[c1]
+                for c2 in range(c1 + 1, len(aj_cb_objs)):
+                    f2, x2, y2, z2, r2, o2 = aj_cb_objs[c2]
+                    if abs(x1 - x2) > 1200.0 or abs(y1 - y2) > 1200.0:
+                        continue
+                    zov = min(z1 + o1[5], z2 + o2[5]) - max(z1 + o1[2], z2 + o2[2])
+                    if zov <= 10.0:
+                        continue
+                    ov = _aj_sat_depth(_aj_obb2d(x1, y1, r1, o1[0], o1[1], o1[3], o1[4]), _aj_obb2d(x2, y2, r2, o2[0], o2[1], o2[3], o2[4]))
+                    if ov > 15.0:
+                        aj_failures.append(f"{aj_label}:crate_boxcar_ov_0x{f1:X}_0x{f2:X}({ov:.1f})")
+
+            for tfid, tbf, tx, ty, tz, trz in aj_twrs:
+                legs_l = (
+                    ((-494.0, -494.0), (494.0, -494.0), (-494.0, 494.0), (494.0, 494.0))
+                    if tbf in _aj_big_twr
+                    else ((-229.0, -352.0), (229.0, -352.0), (-229.0, 302.0), (229.0, 302.0))
+                )
+                crt, srt = _math_aj.cos(trz), _math_aj.sin(trz)
+                for lxl, lyl in legs_l:
+                    wxl = tx + lxl * crt + lyl * srt
+                    wyl = ty - lxl * srt + lyl * crt
+                    gzl = _aj_gch(wxl, wyl)
+                    if (tz - gzl) > 15.0:
+                        pgx, pgy = int(_math_aj.floor(wxl / 256.0)), int(_math_aj.floor(wyl / 256.0))
+                        if not any(
+                            _math_aj.hypot(wxl - px, wyl - py) < 20.0
+                            for gx in range(pgx - 1, pgx + 2)
+                            for gy in range(pgy - 1, pgy + 2)
+                            for px, py in aj_pier_grid.get((gx, gy), ())
+                        ):
+                            aj_failures.append(f"{aj_label}:tower_0x{tfid:X}_floating_leg({tz - gzl:.1f})")
+                            break
+
+        self.check(
+            len(aj_failures) == 0,
+            f"Req AJ: TandiRescue Gate, Unique TSCE Speaker, End-Only Confrontation TIQS, 5-District Junktown, Closed-Mesh Biomes & 3D World QA in ES/EN ({aj_failures[:10]})",
         )
 
 

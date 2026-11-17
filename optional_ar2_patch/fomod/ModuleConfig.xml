@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+  <moduleName>Vault 13 Chronicles - America Rising 2 Entrance Relocation Patch</moduleName>
+  <installSteps order="Explicit">
+    <installStep name="Select Your Installed Language Edition / Selecciona tu Edicion">
+      <optionalFileGroups order="Explicit">
+        <group name="Language Edition / Edicion de Idioma" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="English Edition">
+              <description>Installs the zero-slot (ESPFE) America Rising 2 entrance relocation patch matching Vault 13 Chronicles (English Edition).</description>
+              <files>
+                <folder source="English" destination="" priority="0" />
+                <file source="README_AR2_PATCH.txt" destination="README_AR2_PATCH.txt" priority="0" />
+              </files>
+              <typeDescriptor>
+                <type name="Recommended" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Spanish Edition (Edicion en Espanol)">
+              <description>Instala el parche ligero sin ranuras (ESPFE) que reubica la entrada para compatibilidad con America Rising 2 (Edicion en Espanol).</description>
+              <files>
+                <folder source="Spanish" destination="" priority="0" />
+                <file source="README_AR2_PATCH.txt" destination="README_AR2_PATCH.txt" priority="0" />
+              </files>
+              <typeDescriptor>
+                <type name="Optional" />
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+  </installSteps>
+</config>

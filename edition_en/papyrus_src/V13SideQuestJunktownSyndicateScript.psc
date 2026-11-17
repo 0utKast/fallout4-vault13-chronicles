@@ -10,6 +10,7 @@ bool bStg15Done = False
 bool bStg20Done = False
 bool bStg24Done = False
 bool bStg28Done = False
+bool bStg29Done = False
 bool bStg30Done = False
 int sceneWaitTicks = 0
 
@@ -58,7 +59,7 @@ Function SyncSyndicateProgressFlags()
     if vinnieAct != None && vinnieAct.IsDead()
         bUrnRecovered = True
     endif
-    if killianQ != None && (killianQ.IsCompleted() || killianQ.GetStage() >= 40 || killianQ.IsStageDone(40)) && bUrnRecovered
+    if killianQ != None && (killianQ.IsCompleted() || killianQ.GetStage() >= 30 || killianQ.IsStageDone(30) || killianQ.IsStageDone(40)) && bUrnRecovered
         bGizmoResolved = True
     endif
     if Self.IsCompleted() || Self.GetStage() >= 40 || Self.IsStageDone(40) || Self.IsStageDone(30)
@@ -69,22 +70,70 @@ Function SyncSyndicateProgressFlags()
     endif
 EndFunction
 
+bool Function IsAnySyndicateScenePlaying()
+    Scene gizmoS = Game.GetFormFromFile(0x00019100, "Vault13Chronicles.esp") as Scene
+    Scene nealS = Game.GetFormFromFile(0x00019101, "Vault13Chronicles.esp") as Scene
+    Scene vinnieS = Game.GetFormFromFile(0x00019102, "Vault13Chronicles.esp") as Scene
+    Scene morbidS = Game.GetFormFromFile(0x00019103, "Vault13Chronicles.esp") as Scene
+    if (gizmoS != None && gizmoS.IsPlaying()) || (nealS != None && nealS.IsPlaying()) || (vinnieS != None && vinnieS.IsPlaying()) || (morbidS != None && morbidS.IsPlaying())
+        return True
+    endif
+    return False
+EndFunction
+
 Function TryClearGizmoAliasSafely()
+    Scene gizmoScnS = Game.GetFormFromFile(0x00019100, "Vault13Chronicles.esp") as Scene
+    if gizmoScnS != None && gizmoScnS.IsPlaying()
+        StartTimer(1.2, 96)
+        return
+    endif
     ClearQuestAlias(1)
 EndFunction
 
 Function TryClearVinnieAliasSafely()
+    Scene vinnieScnS = Game.GetFormFromFile(0x00019102, "Vault13Chronicles.esp") as Scene
+    if vinnieScnS != None && vinnieScnS.IsPlaying()
+        StartTimer(1.2, 96)
+        return
+    endif
     ClearQuestAlias(9)
+EndFunction
+
+Function DisableSyndicateAntagonistsSafely()
+    if !bFinalRewardGranted || IsAnySyndicateScenePlaying()
+        return
+    endif
+    Actor gizmoAct = Game.GetFormFromFile(0x000035DE, "Vault13Chronicles.esp") as Actor
+    Actor izoAct = Game.GetFormFromFile(0x000035DF, "Vault13Chronicles.esp") as Actor
+    Actor vinnieAct = Game.GetFormFromFile(0x000035EC, "Vault13Chronicles.esp") as Actor
+    if gizmoAct != None && !gizmoAct.IsDead()
+        gizmoAct.DisableNoWait()
+    endif
+    if izoAct != None && !izoAct.IsDead()
+        izoAct.DisableNoWait()
+    endif
+    if vinnieAct != None && !vinnieAct.IsDead()
+        vinnieAct.DisableNoWait()
+    endif
 EndFunction
 
 Function FinalizeSyndicateQuestCleanly()
     SetObjectiveCompleted(15, True)
     SetObjectiveCompleted(20, True)
     SetObjectiveCompleted(21, True)
+    SetObjectiveCompleted(22, True)
+    if Self.IsObjectiveDisplayed(22)
+        Self.SetObjectiveDisplayed(22, False, False)
+    endif
     if Self.IsObjectiveDisplayed(30)
         SetObjectiveCompleted(30, True)
     endif
     Self.CompleteAllObjectives()
+    if IsAnySyndicateScenePlaying()
+        StartTimer(1.2, 96)
+        return
+    endif
+    DisableSyndicateAntagonistsSafely()
     ClearQuestAlias(0)
     TryClearGizmoAliasSafely()
     TryClearVinnieAliasSafely()
@@ -174,6 +223,28 @@ Function StopAllSyndicateScenesExcept(int aiKeepSceneIdx)
     if aiKeepSceneIdx != 4 && morbidScn != None && morbidScn.IsPlaying()
         morbidScn.Stop()
     endif
+
+    ; Cross-quest silence for Junktown base quest scenes when speaker is idle
+    Scene sKil = Game.GetFormFromFile(0x00010100, "Vault13Chronicles.esp") as Scene
+    Scene sLar = Game.GetFormFromFile(0x00010101, "Vault13Chronicles.esp") as Scene
+    Scene sTyc = Game.GetFormFromFile(0x00010102, "Vault13Chronicles.esp") as Scene
+    Scene sKen = Game.GetFormFromFile(0x000D7200, "Vault13Chronicles.esp") as Scene
+    Actor aKil = Game.GetFormFromFile(0x000035C0, "Vault13Chronicles.esp") as Actor
+    Actor aLar = Game.GetFormFromFile(0x000035C1, "Vault13Chronicles.esp") as Actor
+    Actor aTyc = Game.GetFormFromFile(0x000035C2, "Vault13Chronicles.esp") as Actor
+    Actor aKen = Game.GetFormFromFile(0x000035C4, "Vault13Chronicles.esp") as Actor
+    if sKil != None && sKil.IsPlaying() && (aKil == None || (!aKil.IsInDialogueWithPlayer() && !aKil.IsTalking()))
+        sKil.Stop()
+    endif
+    if sLar != None && sLar.IsPlaying() && (aLar == None || (!aLar.IsInDialogueWithPlayer() && !aLar.IsTalking()))
+        sLar.Stop()
+    endif
+    if sTyc != None && sTyc.IsPlaying() && (aTyc == None || (!aTyc.IsInDialogueWithPlayer() && !aTyc.IsTalking()))
+        sTyc.Stop()
+    endif
+    if sKen != None && sKen.IsPlaying() && (aKen == None || (!aKen.IsInDialogueWithPlayer() && !aKen.IsTalking()))
+        sKen.Stop()
+    endif
 EndFunction
 
 Function EquipSyndicateActorGear(Actor akAct, int aiOutfitID, int aiBodyArmorID, int aiHatID, int aiOldBodyID)
@@ -229,8 +300,8 @@ Function RefreshJunktownSyndicateLayout()
         if nealAct.Is3DLoaded() && !nealAct.IsInCombat()
             nealAct.AllowPCDialogue(True)
             nealAct.BlockActivation(False, False)
-            if Math.Abs(nealAct.GetPositionX() - 7240.0) > 450.0 || Math.Abs(nealAct.GetPositionY() - 6020.0) > 450.0
-                nealAct.SetPosition(7240.0, 6020.0, 80.0)
+            if Math.Abs(nealAct.GetPositionX() - 7550.0) > 450.0 || Math.Abs(nealAct.GetPositionY() - 7450.0) > 450.0
+                nealAct.SetPosition(7550.0, 7450.0, 80.0)
                 nealAct.SetAngle(0.0, 0.0, 180.0)
             endif
             EquipSyndicateActorGear(nealAct, 0x00001031, 0x00237685, 0, 0x000A740B)
@@ -245,17 +316,22 @@ Function RefreshJunktownSyndicateLayout()
         if morbidAct.Is3DLoaded() && !morbidAct.IsInCombat()
             morbidAct.AllowPCDialogue(True)
             morbidAct.BlockActivation(False, False)
-            if Math.Abs(morbidAct.GetPositionX() - 8120.0) > 450.0 || Math.Abs(morbidAct.GetPositionY() - 4880.0) > 450.0
-                morbidAct.SetPosition(8120.0, 4880.0, 80.0)
-                morbidAct.SetAngle(0.0, 0.0, 0.0)
+            if Math.Abs(morbidAct.GetPositionX() - 9150.0) > 450.0 || Math.Abs(morbidAct.GetPositionY() - 3650.0) > 450.0
+                morbidAct.SetPosition(9150.0, 3650.0, 80.0)
+                morbidAct.SetAngle(0.0, 0.0, 315.0)
             endif
             EquipSyndicateActorGear(morbidAct, 0x00001032, 0x001E8CAB, 0, 0x00178B68)
         endif
     endif
 
     ObjectReference coolerRef = Game.GetFormFromFile(0x000035E5, "Vault13Chronicles.esp") as ObjectReference
-    if coolerRef != None && coolerRef.IsDisabled()
-        coolerRef.EnableNoWait()
+    if coolerRef != None
+        if coolerRef.IsDisabled()
+            coolerRef.EnableNoWait()
+        endif
+        if Math.Abs(coolerRef.GetPositionX() - 9360.0) > 60.0 || Math.Abs(coolerRef.GetPositionY() - 3720.0) > 60.0
+            coolerRef.SetPosition(9360.0, 3720.0, 80.0)
+        endif
     endif
 
     Actor gizmoAct = Game.GetFormFromFile(0x000035DE, "Vault13Chronicles.esp") as Actor
@@ -484,6 +560,10 @@ Function CheckAdvanceToStage30()
     endif
 
     if bGizmoResolved && bUrnRecovered
+        SetObjectiveCompleted(22, True)
+        if Self.IsObjectiveDisplayed(22)
+            Self.SetObjectiveDisplayed(22, False, False)
+        endif
         if bUrnReturnedToNeal && bFinalRewardGranted
             if Self.GetStage() < 40
                 Self.SetStage(40)
@@ -491,6 +571,19 @@ Function CheckAdvanceToStage30()
             FinalizeSyndicateQuestCleanly()
         elseif Self.GetStage() < 30
             Self.SetStage(30)
+        endif
+    elseif bUrnRecovered && !bUrnReturnedToNeal
+        ForceQuestAlias(0, 0x000035DC)
+        if Self.GetStage() < 29
+            Self.SetStage(29)
+        elseif !Self.IsObjectiveDisplayed(22)
+            Self.SetObjectiveDisplayed(22, True, False)
+            Self.SetActive(True)
+        endif
+    elseif bUrnReturnedToNeal
+        SetObjectiveCompleted(22, True)
+        if Self.IsObjectiveDisplayed(22)
+            Self.SetObjectiveDisplayed(22, False, False)
         endif
     endif
 EndFunction
@@ -530,6 +623,9 @@ Function NotifyNealUrnRecovered()
         return
     endif
     bUrnRecovered = True
+    if Self.GetStage() < 20
+        Self.SetStage(20)
+    endif
     Actor player = Game.GetPlayer()
     Actor vinnieAct = Game.GetFormFromFile(0x000035EC, "Vault13Chronicles.esp") as Actor
     Form urnBase = Game.GetFormFromFile(0x0000145B, "Vault13Chronicles.esp")
@@ -590,8 +686,13 @@ Function DeliverUrnToNeal()
     endif
     bUrnReturnedToNeal = True
     bUrnRecovered = True
+    SetObjectiveCompleted(20, True)
     if Self.IsObjectiveDisplayed(20)
-        SetObjectiveCompleted(20, True)
+        Self.SetObjectiveDisplayed(20, False, False)
+    endif
+    SetObjectiveCompleted(22, True)
+    if Self.IsObjectiveDisplayed(22)
+        Self.SetObjectiveDisplayed(22, False, False)
     endif
     TryClearVinnieAliasSafely()
     Actor player = Game.GetPlayer()
@@ -654,17 +755,11 @@ Function GrantSyndicateFinalReward()
             player.AddItem(ammo10, 60, False)
         endif
     endif
-    Actor gizmoAct = Game.GetFormFromFile(0x000035DE, "Vault13Chronicles.esp") as Actor
-    Actor izoAct = Game.GetFormFromFile(0x000035DF, "Vault13Chronicles.esp") as Actor
-    Actor vinnieAct = Game.GetFormFromFile(0x000035EC, "Vault13Chronicles.esp") as Actor
-    if gizmoAct != None && !gizmoAct.IsDead()
-        gizmoAct.DisableNoWait()
-    endif
-    if izoAct != None && !izoAct.IsDead()
-        izoAct.DisableNoWait()
-    endif
-    if vinnieAct != None && !vinnieAct.IsDead()
-        vinnieAct.DisableNoWait()
+    if IsAnySyndicateScenePlaying()
+        sceneWaitTicks = 0
+        StartTimer(1.2, 97)
+    else
+        DisableSyndicateAntagonistsSafely()
     endif
     Game.RewardPlayerXP(450)
     Debug.Notification("Gizmo's syndicate and the Skulz gang have fallen! Lars's guards and Neal award you 600 Caps and ammunition.")
@@ -695,6 +790,11 @@ Event OnStageSet(int auiStageID, int auiItemID)
             return
         endif
         bStg28Done = True
+    elseif auiStageID == 29
+        if bStg29Done
+            return
+        endif
+        bStg29Done = True
     elseif auiStageID == 30
         if bStg30Done
             return
@@ -739,6 +839,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
         endif
         CheckAdvanceToStage30()
     elseif auiStageID == 22 || auiStageID == 23
+        sceneWaitTicks = 0
+        StartTimer(1.2, 97)
         NotifyNealUrnRecovered()
     elseif auiStageID == 24
         StopAllSyndicateScenesExcept(0)
@@ -764,8 +866,12 @@ Event OnStageSet(int auiStageID, int auiItemID)
             vinnieAct.StartCombat(player)
         endif
     elseif auiStageID == 25
+        sceneWaitTicks = 0
+        StartTimer(1.2, 97)
         NotifyDocMorbidLedgerRecovered()
     elseif auiStageID == 26 || auiStageID == 27
+        sceneWaitTicks = 0
+        StartTimer(1.2, 97)
         NotifyGizmoTapeRecovered()
     elseif auiStageID == 28
         StopAllSyndicateScenesExcept(0)
@@ -803,10 +909,30 @@ Event OnStageSet(int auiStageID, int auiItemID)
             endif
             izoAct.StartCombat(player)
         endif
+    elseif auiStageID == 29
+        SetObjectiveCompleted(15, True)
+        SetObjectiveCompleted(20, True)
+        if Self.IsObjectiveDisplayed(15)
+            Self.SetObjectiveDisplayed(15, False, False)
+        endif
+        if Self.IsObjectiveDisplayed(20)
+            Self.SetObjectiveDisplayed(20, False, False)
+        endif
+        TryClearVinnieAliasSafely()
+        ForceQuestAlias(0, 0x000035DC)
+        if !bUrnReturnedToNeal && !Self.IsObjectiveDisplayed(22)
+            Self.SetObjectiveDisplayed(22, True, False)
+        endif
+        if !bGizmoResolved && !Self.IsObjectiveDisplayed(21)
+            ForceQuestAlias(1, 0x000035DE)
+            Self.SetObjectiveDisplayed(21, True, False)
+        endif
+        Self.SetActive(True)
     elseif auiStageID == 30
         SetObjectiveCompleted(15, True)
         SetObjectiveCompleted(20, True)
         SetObjectiveCompleted(21, True)
+        SetObjectiveCompleted(22, True)
         if Self.IsObjectiveDisplayed(15)
             Self.SetObjectiveDisplayed(15, False, False)
         endif
@@ -815,6 +941,9 @@ Event OnStageSet(int auiStageID, int auiItemID)
         endif
         if Self.IsObjectiveDisplayed(21)
             Self.SetObjectiveDisplayed(21, False, False)
+        endif
+        if Self.IsObjectiveDisplayed(22)
+            Self.SetObjectiveDisplayed(22, False, False)
         endif
         TryClearGizmoAliasSafely()
         TryClearVinnieAliasSafely()
@@ -852,6 +981,10 @@ EndEvent
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
     BindSyndicateListeners(False)
+    SyncSyndicateProgressFlags()
+    if Self.GetStage() >= 20 && Self.GetStage() < 40 && !Self.IsCompleted()
+        CheckAdvanceToStage30()
+    endif
     Actor player = Game.GetPlayer()
     WorldSpace v13Wrld = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
     if player != None && v13Wrld != None && player.GetWorldSpace() == v13Wrld && Self.GetStage() < 40 && !Self.IsCompleted()
@@ -1047,6 +1180,9 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         SyncSyndicateProgressFlags()
         if bUrnRecovered && !bUrnReturnedToNeal
             DeliverUrnToNeal()
+            if nealAct != None && synGreeting != None && !nealAct.IsDead() && !nealAct.IsTalking() && !nealAct.IsInDialogueWithPlayer()
+                nealAct.Say(synGreeting)
+            endif
         endif
         SyncSyndicateProgressFlags()
         if bUrnReturnedToNeal && bGizmoResolved
@@ -1056,14 +1192,18 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             GrantSyndicateFinalReward()
             return
         elseif bUrnReturnedToNeal && !bGizmoResolved
+            SetObjectiveCompleted(22, True)
+            if Self.IsObjectiveDisplayed(22)
+                Self.SetObjectiveDisplayed(22, False, False)
+            endif
             if Self.IsObjectiveDisplayed(30)
                 Self.SetObjectiveDisplayed(30, False, False)
             endif
             ForceQuestAlias(1, 0x000035DE)
             if !Self.IsObjectiveDisplayed(21)
                 Self.SetObjectiveDisplayed(21, True, False)
-                Self.SetActive(True)
             endif
+            Self.SetActive(True)
             Debug.Notification("Neal: 'Thank you for returning the urn! Now get Gizmo's Confession at the Westside Casino to bring down his syndicate.'")
             return
         endif
@@ -1146,10 +1286,7 @@ Event OnTimer(int aiTimerID)
             return
         endif
         SyncSyndicateProgressFlags()
-        if bGizmoResolved && Self.IsObjectiveDisplayed(21)
-            CheckAdvanceToStage30()
-        endif
-        if bUrnRecovered && Self.IsObjectiveDisplayed(20)
+        if bUrnRecovered || bGizmoResolved || (Self.GetStage() >= 20 && Self.GetStage() < 40)
             CheckAdvanceToStage30()
         endif
         RefreshJunktownSyndicateLayout()
@@ -1161,5 +1298,43 @@ Event OnTimer(int aiTimerID)
         if bUrnRecovered
             TryClearVinnieAliasSafely()
         endif
+        if Self.IsCompleted() || Self.GetStage() >= 40 || Self.IsStageDone(40) || (bFinalRewardGranted && bUrnReturnedToNeal)
+            FinalizeSyndicateQuestCleanly()
+        endif
+    elseif aiTimerID == 97
+        Scene gizmo97 = Game.GetFormFromFile(0x00019100, "Vault13Chronicles.esp") as Scene
+        Scene vinnie97 = Game.GetFormFromFile(0x00019102, "Vault13Chronicles.esp") as Scene
+        Scene morbid97 = Game.GetFormFromFile(0x00019103, "Vault13Chronicles.esp") as Scene
+        Actor gizmoA97 = Game.GetFormFromFile(0x000035DE, "Vault13Chronicles.esp") as Actor
+        Actor vinnieA97 = Game.GetFormFromFile(0x000035EC, "Vault13Chronicles.esp") as Actor
+        Actor morbidA97 = Game.GetFormFromFile(0x000035DD, "Vault13Chronicles.esp") as Actor
+        bool stillTalking = False
+        if gizmo97 != None && gizmo97.IsPlaying()
+            if gizmoA97 != None && (gizmoA97.IsTalking() || gizmoA97.IsInDialogueWithPlayer())
+                stillTalking = True
+            elseif bGizmoResolved
+                gizmo97.Stop()
+            endif
+        endif
+        if vinnie97 != None && vinnie97.IsPlaying()
+            if vinnieA97 != None && (vinnieA97.IsTalking() || vinnieA97.IsInDialogueWithPlayer())
+                stillTalking = True
+            elseif bUrnRecovered
+                vinnie97.Stop()
+            endif
+        endif
+        if morbid97 != None && morbid97.IsPlaying()
+            if morbidA97 != None && (morbidA97.IsTalking() || morbidA97.IsInDialogueWithPlayer())
+                stillTalking = True
+            elseif bDocMorbidExposed
+                morbid97.Stop()
+            endif
+        endif
+        if stillTalking && sceneWaitTicks < 5
+            sceneWaitTicks += 1
+            StartTimer(0.8, 97)
+            return
+        endif
+        StartTimer(0.25, 96)
     endif
 EndEvent

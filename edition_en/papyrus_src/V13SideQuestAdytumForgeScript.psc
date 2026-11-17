@@ -27,14 +27,27 @@ Function ClearQuestAlias(int aiAliasID)
     endif
 EndFunction
 
+bool Function IsAnyAdytumForgeScenePlaying()
+    Scene m1 = Game.GetFormFromFile(0x000D3100, "Vault13Chronicles.esp") as Scene
+    Scene m2 = Game.GetFormFromFile(0x000D3101, "Vault13Chronicles.esp") as Scene
+    if (m1 != None && m1.IsPlaying()) || (m2 != None && m2.IsPlaying())
+        return True
+    endif
+    return False
+EndFunction
+
 Function ForceAllAdytumForgeAliases()
     int stg = Self.GetStage()
     if Self.IsCompleted() || stg >= 40 || Self.IsStageDone(40) || bRewardGranted
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
-        ClearQuestAlias(10)
-        ClearQuestAlias(11)
+        if !IsAnyAdytumForgeScenePlaying()
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+            ClearQuestAlias(10)
+            ClearQuestAlias(11)
+        else
+            StartTimer(1.2, 97)
+        endif
         return
     endif
     ForceQuestAlias(0, 0x00003625)
@@ -406,6 +419,26 @@ Event OnTimer(int aiTimerID)
             StopAdytumForgeScenes(keepSlot)
             targetScene.Start()
         endif
+    elseif aiTimerID == 97
+        Actor miles97 = Game.GetFormFromFile(0x00003625, "Vault13Chronicles.esp") as Actor
+        if IsAnyAdytumForgeScenePlaying()
+            if miles97 != None && (miles97.IsTalking() || miles97.IsInDialogueWithPlayer()) && sceneWaitTicks < 5
+                sceneWaitTicks += 1
+                StartTimer(0.8, 97)
+                return
+            endif
+            StopAdytumForgeScenes(0)
+        endif
+        if Self.GetStage() >= 40 || Self.IsStageDone(40) || bRewardGranted
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+            ClearQuestAlias(10)
+            ClearQuestAlias(11)
+            if !Self.IsCompleted()
+                Self.CompleteQuest()
+            endif
+        endif
     elseif aiTimerID == 98
         RefreshMilesLayout()
     endif
@@ -498,13 +531,15 @@ Event OnStageSet(int auiStageID, int auiItemID)
         if chemRem != None && player != None && player.GetItemCount(chemRem) > 0
             player.RemoveItem(chemRem, 1, True)
         endif
-        StopAdytumForgeScenes(0)
         Self.CompleteAllObjectives()
-        ClearQuestAlias(0)
-        ClearQuestAlias(1)
-        ClearQuestAlias(9)
-        ClearQuestAlias(10)
-        ClearQuestAlias(11)
+        if !IsAnyAdytumForgeScenePlaying()
+            StopAdytumForgeScenes(0)
+            ClearQuestAlias(0)
+            ClearQuestAlias(1)
+            ClearQuestAlias(9)
+            ClearQuestAlias(10)
+            ClearQuestAlias(11)
+        endif
         if !bRewardGranted
             bRewardGranted = True
             if player != None
@@ -540,6 +575,11 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Game.RewardPlayerXP(550)
             Debug.Notification("Quest Completed: The Forge of Adytum! Miles has tempered your Hardened Power Armor Mk. VI (+2 Fusion Cores and +550 XP).")
         endif
-        Self.CompleteQuest()
+        if !IsAnyAdytumForgeScenePlaying() && !Self.IsCompleted()
+            Self.CompleteQuest()
+        elseif !Self.IsCompleted()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 97)
+        endif
     endif
 EndEvent

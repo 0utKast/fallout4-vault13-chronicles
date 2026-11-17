@@ -43,15 +43,55 @@ from v13_radio_reactive_defs import (
     build_reactive_radio_slots,
 )
 from v13_world_layout import (
+    ARROYO_WASH_SEGMENTS,
+    BORDER_LIMIT,
+    BORDER_REGN_FID,
+    BRIDGE_CROSSINGS,
     CELL_MAX,
     CELL_MIN,
+    HIGHWAY_CORRIDORS,
     LOCATION_PLATEAUS,
     LOD_SETTINGS_TUPLE,
     NECROPOLIS_BASIN_BOUNDS,
+    SKIRT_CELL_MAX,
+    SKIRT_CELL_MIN,
+    TOTAL_LAND_CELLS,
+    any_ext_cell_fid,
+    any_ext_land_fid,
+    arroyo_proximity,
     ext_cell_fid,
     ext_land_fid,
     ext_navm_fid,
+    highway_proximity,
+    is_playable_ext_cell,
 )
+from v13_civil_engineering import (
+    CIV_REF_FID_BASE,
+    eval_bridge_nav_height,
+    generate_phase2_civil_engineering,
+    is_bridge_side_nav_cut,
+)
+from v13_biomes_and_horizon import (
+    HORIZON_REF_FID_BASE,
+    generate_phase3_horizon_infrastructure,
+    get_biome_palette,
+)
+from v13_exploration_pois import (
+    BOOK_DEFS,
+    CONT_DEFS,
+    DOOR_PAIR_DEFS,
+    EXISTING_TERM_CLUES,
+    KEYM_DEFS,
+    NPC_DEFS,
+    PHASE4_FACT_SECURITY,
+    PHASE4_INT_TEMP_BASE,
+    TERM_DEFS,
+    build_phase4_interior_pers_records,
+    build_phase4_keym_records,
+    build_phase4_security_faction,
+    generate_phase4_exploration_pois,
+)
+from v13_terrain_lod import ensure_terrain_lod_assets
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 MOD_ROOT_DIR = THIS_DIR
@@ -871,7 +911,7 @@ SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7140,
                         "n_info": 0x010D7150,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C5, 7.0),
+                            ("player_av", 0x61, 0x000002C5, 7.0),
                             ("player_av", 0x60, 0x000002C6, 7.0),
                         ],
                         "tiqs_stage": 23,
@@ -900,7 +940,7 @@ SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7141,
                         "n_info": 0x010D7151,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 22,
@@ -966,7 +1006,7 @@ ACT2_GREETING_INFOS = [
     {
         "info_fid": 0x01005010,
         "prev_fid": 0x00000000,
-        "stage_conds": [(0x00, 15.0)],
+        "stage_conds": [(0x60, 15.0), (0x80, 18.0)],
         "tiqs_stage": None,
         "tsce_fid": 0x01005100,
         "intv_phase": 1,
@@ -1001,7 +1041,7 @@ ACT2_GREETING_INFOS = [
         "info_fid": 0x01005012,
         "prev_fid": 0x01005011,
         "enam_flags": 0x00000000,
-        "stage_conds": [(0x00, 30.0)],
+        "stage_conds": [(0x60, 30.0), (0x80, 35.0)],
         "tiqs_stage": 35,
         "tsce_fid": None,
         "intv_phase": None,
@@ -1021,7 +1061,7 @@ ACT2_GREETING_INFOS = [
         "info_fid": 0x01005014,
         "prev_fid": 0x01005012,
         "enam_flags": 0x00000000,
-        "stage_conds": [(0x00, 35.0)],
+        "stage_conds": [(0x60, 35.0), (0x80, 38.0)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -1036,7 +1076,7 @@ ACT2_GREETING_INFOS = [
     {
         "info_fid": 0x01005015,
         "prev_fid": 0x01005014,
-        "stage_conds": [(0x00, 38.0)],
+        "stage_conds": [(0x60, 38.0), (0x80, 40.0)],
         "tiqs_stage": None,
         "tsce_fid": 0x01005101,
         "intv_phase": None,
@@ -1235,7 +1275,7 @@ ACT2_GREETING_INFOS = [
     {
         "info_fid": 0x0100501E,
         "prev_fid": 0x0100501D,
-        "stage_conds": [(0x00, 18.0)],
+        "stage_conds": [(0x60, 18.0), (0x80, 20.0)],
         "tiqs_stage": None,
         "tsce_fid": 0x01005100,
         "intv_phase": 1,
@@ -2678,7 +2718,7 @@ ACT2_SCENE_DEFINITIONS = [
     {
         "scen_fid": 0x01005105,
         "edid": "V13Act2GarretIntroScene",
-        "actor_alias_id": 12,
+        "actor_alias_id": 18,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
         "phases": ["", "PreguntasGarretIntro"],
@@ -2762,7 +2802,7 @@ ACT2_SCENE_DEFINITIONS = [
     {
         "scen_fid": 0x01005106,
         "edid": "V13Act2GarretArmoryScene",
-        "actor_alias_id": 12,
+        "actor_alias_id": 18,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
         "phases": ["", "PreguntasGarretArmeria"],
@@ -2846,7 +2886,7 @@ ACT2_SCENE_DEFINITIONS = [
     {
         "scen_fid": 0x01005107,
         "edid": "V13Act2EzequielSewerScene",
-        "actor_alias_id": 10,
+        "actor_alias_id": 19,
         "scene_package_fid": 0x01001051,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
@@ -2933,7 +2973,7 @@ ACT2_SCENE_DEFINITIONS = [
     {
         "scen_fid": 0x01005108,
         "edid": "V13Act2HarryConfrontationScene",
-        "actor_alias_id": 10,
+        "actor_alias_id": 20,
         "speaker_fid": 0x01001203,
         "speaker_vtyp": HARRY_SUPERMUTANT_VTYP,
         "speaker_voice_id": HARRY_SUPERMUTANT_VOICE_ID,
@@ -3018,7 +3058,7 @@ ACT2_SCENE_DEFINITIONS = [
                         "n_dial": 0x0100526E,
                         "n_info": 0x010053AA,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),    # Player Strength >= 7 OR (0x70 = >= | OR)
+                            ("player_av", 0x61, 0x000002C2, 7.0),    # Player Strength >= 7 OR (0x61 = >= | OR)
                             ("player_perk", 0x00, 0x001D02B5, 1.0),  # HasPerk(Intimidation01) == 1
                         ],
                         "tiqs_stage": 27,
@@ -3064,7 +3104,7 @@ ACT2_SCENE_DEFINITIONS = [
     {
         "scen_fid": 0x01005109,
         "edid": "V13Act2HarryIntercomWheelScene",
-        "actor_alias_id": 10,
+        "actor_alias_id": 20,
         "speaker_fid": 0x01001203,
         "speaker_vtyp": HARRY_SUPERMUTANT_VTYP,
         "speaker_voice_id": HARRY_SUPERMUTANT_VOICE_ID,
@@ -3149,7 +3189,7 @@ ACT2_SCENE_DEFINITIONS = [
                         "n_dial": 0x01005277,
                         "n_info": 0x010053BA,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 27,
@@ -3195,7 +3235,7 @@ ACT2_SCENE_DEFINITIONS = [
     {
         "scen_fid": 0x0100510A,
         "edid": "V13Act2HarryWatershedScene",
-        "actor_alias_id": 10,
+        "actor_alias_id": 20,
         "speaker_fid": 0x01001203,
         "speaker_vtyp": HARRY_SUPERMUTANT_VTYP,
         "speaker_voice_id": HARRY_SUPERMUTANT_VOICE_ID,
@@ -3249,7 +3289,7 @@ ACT2_SCENE_DEFINITIONS = [
                         "n_dial": 0x01005286,
                         "n_info": 0x010053C9,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C6, 6.0),
+                            ("player_av", 0x61, 0x000002C6, 6.0),
                             ("player_perk", 0x00, 0x000264D9, 1.0),
                         ],
                         "tiqs_stage": 27,
@@ -3281,7 +3321,7 @@ ACT2_SCENE_DEFINITIONS = [
                         "n_dial": 0x01005287,
                         "n_info": 0x010053CA,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 27,
@@ -3333,7 +3373,7 @@ ACT3_GREETING_INFOS = [
     {
         "info_fid": 0x01006010,
         "prev_fid": 0x00000000,
-        "stage_conds": [(0x80, 15.0)],
+        "stage_conds": [(0x80, 20.0)],
         "other_quest_conds": [(0x60, 40.0, 0x01005000)],
         "tiqs_stage": None,
         "tsce_fid": 0x01006100,
@@ -3369,7 +3409,7 @@ ACT3_GREETING_INFOS = [
     {
         "info_fid": 0x01006012,
         "prev_fid": 0x01006011,
-        "stage_conds": [(0x00, 30.0)],
+        "stage_conds": [(0x60, 30.0), (0x80, 40.0)],
         "tiqs_stage": None,
         "tsce_fid": 0x01006101,
         "intv_phase": None,
@@ -4111,7 +4151,7 @@ ACT4_GREETING_INFOS = [
     {
         "info_fid": 0x01007010,
         "prev_fid": 0x00000000,
-        "stage_conds": [(0x00, 15.0)],
+        "stage_conds": [(0x80, 20.0)],
         "other_quest_conds": [(0x60, 40.0, 0x01006002)],
         "tiqs_stage": None,
         "tsce_fid": 0x01007100,
@@ -4147,7 +4187,7 @@ ACT4_GREETING_INFOS = [
     {
         "info_fid": 0x01007012,
         "prev_fid": 0x01007011,
-        "stage_conds": [(0x00, 30.0)],
+        "stage_conds": [(0x60, 30.0), (0x80, 40.0)],
         "tiqs_stage": None,
         "tsce_fid": 0x01007101,
         "intv_phase": None,
@@ -4797,7 +4837,7 @@ ACT5_GREETING_INFOS = [
     {
         "info_fid": 0x01008010,
         "prev_fid": 0x00000000,
-        "stage_conds": [(0x00, 15.0)],
+        "stage_conds": [(0x80, 20.0)],
         "other_quest_conds": [(0x60, 40.0, 0x01007000)],
         "tiqs_stage": None,
         "tsce_fid": 0x01008100,
@@ -4833,7 +4873,7 @@ ACT5_GREETING_INFOS = [
     {
         "info_fid": 0x01008014,
         "prev_fid": 0x01008011,
-        "stage_conds": [(0x00, 32.0)],
+        "stage_conds": [(0x60, 32.0), (0x80, 35.0)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -4848,7 +4888,7 @@ ACT5_GREETING_INFOS = [
     {
         "info_fid": 0x01008012,
         "prev_fid": 0x01008014,
-        "stage_conds": [(0x00, 30.0)],
+        "stage_conds": [(0x60, 30.0), (0x80, 32.0)],
         "tiqs_stage": None,
         "tsce_fid": 0x01008101,
         "intv_phase": None,
@@ -5897,7 +5937,7 @@ ACT5_SCENE_DEFINITIONS = [
                         "n_dial": 0x0100826E,
                         "n_info": 0x0100836E,
                         "n_ctdas": [
-                            ("player_av", 0x60, 0x000002C4, 8.0),
+                            ("player_av", 0x61, 0x000002C4, 8.0),
                             ("player_av", 0x60, 0x000002C5, 7.0),
                         ],
                         "tiqs_stage": 26,
@@ -6171,7 +6211,7 @@ SHADY_SANDS_GREETING_INFOS = [
         "speaker_fid": 0x01001230,
         "speaker_vtyp": VTYP_EDID,
         "speaker_voice_id": JACOREN_VOICE_ID,
-        "stage_conds": [(0x00, 20.0)],
+        "stage_conds": [(0x60, 20.0), (0x80, 25.0)],
         "tiqs_stage": None,
         "tsce_fid": 0x01009600,
         "intv_phase": None,
@@ -6189,7 +6229,7 @@ SHADY_SANDS_GREETING_INFOS = [
         "speaker_fid": 0x01001230,
         "speaker_vtyp": VTYP_EDID,
         "speaker_voice_id": JACOREN_VOICE_ID,
-        "stage_conds": [(0x00, 25.0)],
+        "stage_conds": [(0x60, 25.0), (0x80, 30.0)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -6207,7 +6247,7 @@ SHADY_SANDS_GREETING_INFOS = [
         "speaker_fid": 0x01001230,
         "speaker_vtyp": VTYP_EDID,
         "speaker_voice_id": JACOREN_VOICE_ID,
-        "stage_conds": [(0x00, 30.0)],
+        "stage_conds": [(0x60, 30.0), (0x80, 40.0)],
         "tiqs_stage": 40,
         "tsce_fid": None,
         "intv_phase": None,
@@ -7188,7 +7228,7 @@ JUNKTOWN_SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7241,
                         "n_info": 0x010D7251,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 17,
@@ -7792,7 +7832,7 @@ HUB_SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7341,
                         "n_info": 0x010D7351,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 16,
@@ -8181,7 +8221,7 @@ KHANS_SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7041,
                         "n_info": 0x010D7051,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 17,
@@ -8259,7 +8299,8 @@ TANDI_RESCUE_GREETING_INFOS = [
         "speaker_fid": 0x01001230,
         "speaker_vtyp": VTYP_EDID,
         "speaker_voice_id": JACOREN_VOICE_ID,
-        "stage_conds": [(0x00, 15.0)],
+        "stage_conds": [(0x60, 15.0), (0x80, 20.0)],
+        "other_quest_conds": [(0x60, 40.0, 0x01009500)],
         "tiqs_stage": None,
         "tsce_fid": 0x01018100,
         "intv_phase": None,
@@ -8278,6 +8319,7 @@ TANDI_RESCUE_GREETING_INFOS = [
         "speaker_vtyp": VTYP_EDID,
         "speaker_voice_id": JACOREN_VOICE_ID,
         "stage_conds": [(0x60, 20.0), (0x80, 30.0)],
+        "other_quest_conds": [(0x60, 40.0, 0x01009500)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8295,7 +8337,7 @@ TANDI_RESCUE_GREETING_INFOS = [
         "speaker_fid": 0x01001230,
         "speaker_vtyp": VTYP_EDID,
         "speaker_voice_id": JACOREN_VOICE_ID,
-        "stage_conds": [(0x00, 30.0)],
+        "stage_conds": [(0x60, 30.0), (0x80, 40.0)],
         "tiqs_stage": 40,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8333,6 +8375,7 @@ TANDI_RESCUE_GREETING_INFOS = [
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
         "stage_conds": [(0x60, 15.0), (0x80, 30.0)],
+        "other_quest_conds": [(0x60, 40.0, 0x01009500)],
         "tiqs_stage": 20,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8352,6 +8395,7 @@ TANDI_RESCUE_GREETING_INFOS = [
         "speaker_vtyp": V13_RES_FEMALE_VTYP,
         "speaker_voice_id": V13_RES_FEMALE_VOICE_ID,
         "stage_conds": [(0x60, 15.0), (0x80, 30.0)],
+        "other_quest_conds": [(0x60, 40.0, 0x01009500)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8389,6 +8433,7 @@ TANDI_RESCUE_GREETING_INFOS = [
         "speaker_vtyp": SET_NECROPOLIS_VTYP,
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
         "stage_conds": [(0x60, 20.0), (0x80, 26.0)],
+        "other_quest_conds": [(0x60, 40.0, 0x01009500)],
         "tiqs_stage": None,
         "tsce_fid": 0x01018101,
         "intv_phase": None,
@@ -8424,7 +8469,8 @@ TANDI_RESCUE_GREETING_INFOS = [
         "speaker_fid": 0x01001255,
         "speaker_vtyp": SET_NECROPOLIS_VTYP,
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
-        "stage_conds": [(0x80, 20.0)],
+        "stage_conds": [(0x60, 15.0), (0x80, 20.0)],
+        "other_quest_conds": [(0x60, 40.0, 0x01009500)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8540,7 +8586,7 @@ TANDI_RESCUE_SCENE_DEFINITIONS = [
         "speaker_fid": 0x01001255,
         "speaker_vtyp": SET_NECROPOLIS_VTYP,
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
-        "phases": ["NegociacionPetroxKhan", "NegociacionPetroxKhan"],
+        "phases": ["NegociacionPetroxKhan"],
         "actions": [
             {
                 "action_idx": 1,
@@ -8552,7 +8598,7 @@ TANDI_RESCUE_SCENE_DEFINITIONS = [
                         "rnam": "[Intimidar / Persuadir] Suelta a Tandi",
                         "p_sub": "Si le tocas un pelo a Tandi, arrasaré este campamento igual que hice con el búnker de Garl Mano-Muerte. Suéltala ahora mismo.",
                         "p_tts": "Si le tocas un pelo a Tandi, arrasaré este campamento igual que hice con el búnker de Garl Mano-Muerte. Suéltala ahora mismo.",
-                        "p_tiqs_stage": 26,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101820C,
                         "n_info": 0x01018314,
                         "tiqs_stage": 26,
@@ -8569,7 +8615,7 @@ TANDI_RESCUE_SCENE_DEFINITIONS = [
                         "rnam": "[500 chapas] Pagar el rescate",
                         "p_sub": "Aquí tienes las quinientas chapas que exigís por el rescate. Abre la celda y deja que Tandi regrese a Arenas Sombrías.",
                         "p_tts": "Aquí tienes las quinientas chapas que exigís por el rescate. Abre la celda y deja que Tandi regrese a Arenas Sombrías.",
-                        "p_tiqs_stage": 27,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101820D,
                         "n_info": 0x01018315,
                         "tiqs_stage": 27,
@@ -8586,7 +8632,7 @@ TANDI_RESCUE_SCENE_DEFINITIONS = [
                         "rnam": "[Combate] Liberaré a Tandi por la fuerza",
                         "p_sub": "El único rescate que vas a recibir hoy es plomo. ¡Preparaos para morir, escoria Khan!",
                         "p_tts": "El único rescate que vas a recibir hoy es plomo. ¡Preparaos para morir, escoria Khan!",
-                        "p_tiqs_stage": 28,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101820E,
                         "n_info": 0x01018316,
                         "tiqs_stage": 28,
@@ -8647,7 +8693,7 @@ JUNKTOWN_SYNDICATE_GREETING_INFOS = [
         "speaker_fid": 0x01001259,
         "speaker_vtyp": V13_RES_MALE_VTYP,
         "speaker_voice_id": V13_RES_MALE_VOICE_ID,
-        "stage_conds": [(0x60, 30.0)],
+        "stage_conds": [(0x60, 29.0)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8829,7 +8875,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
         "speaker_fid": 0x01001257,
         "speaker_vtyp": SET_NECROPOLIS_VTYP,
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
-        "phases": ["NegociacionGizmoJunktown", "NegociacionGizmoJunktown"],
+        "phases": ["NegociacionGizmoJunktown"],
         "actions": [
             {
                 "action_idx": 1,
@@ -8841,7 +8887,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "[Micrófono Oculto] Hacerle confesar",
                         "p_sub": "Con el micrófono de Killian encendido en mi bolsillo, dime algo, Gizmo: ¿de verdad ordenaste tú asesinar al alcalde Darkwater?",
                         "p_tts": "Con el micrófono de Killian encendido en mi bolsillo, dime algo, Gizmo: ¿de verdad ordenaste tú asesinar al alcalde Darkwater?",
-                        "p_tiqs_stage": 26,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x01019204,
                         "n_info": 0x01019304,
                         "tiqs_stage": 26,
@@ -8858,7 +8904,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "[Sigilo] Plantar micrófono en su mesa",
                         "p_sub": "Mientras te hablo de negocios, deslizo la grabadora bajo tu escritorio. Cuéntame cuáles son tus órdenes para el sicario y los Cráneos.",
                         "p_tts": "Mientras te hablo de negocios, deslizo la grabadora bajo tu escritorio. Cuéntame cuáles son tus órdenes para el sicario y los Cráneos.",
-                        "p_tiqs_stage": 27,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x01019205,
                         "n_info": 0x01019305,
                         "tiqs_stage": 27,
@@ -8875,7 +8921,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "[Combate] Acabar con Gizmo e Izo",
                         "p_sub": "Se acabaron tus chantajes y tus sicarios en Junktown, Gizmo. ¡Desenfunda si puedes!",
                         "p_tts": "Se acabaron tus chantajes y tus sicarios en Junktown, Gizmo. ¡Desenfunda si puedes!",
-                        "p_tiqs_stage": 28,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x01019206,
                         "n_info": 0x01019306,
                         "tiqs_stage": 28,
@@ -9005,7 +9051,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
         "speaker_fid": 0x0100125A,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
-        "phases": ["NegociacionVinnieSkulz", "NegociacionVinnieSkulz"],
+        "phases": ["NegociacionVinnieSkulz"],
         "actions": [
             {
                 "action_idx": 1,
@@ -9017,7 +9063,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "[Intimidar] Devuelve la urna de Neal",
                         "p_sub": "Entrega ahora mismo la urna de la esposa de Neal y cancela el asalto a La Espumadera, Vinnie, o no quedará ni un solo Cráneo en pie.",
                         "p_tts": "Entrega ahora mismo la urna de la esposa de Neal y cancela el asalto a La Espumadera, Vinnie, o no quedará ni un solo Cráneo en pie.",
-                        "p_tiqs_stage": 22,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x01019214,
                         "n_info": 0x01019324,
                         "tiqs_stage": 22,
@@ -9034,7 +9080,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "[Engañar] Dame la urna para el golpe",
                         "p_sub": "Lars vigila vuestra guarida; dame a mí la urna de Neal y cuéntame el plan para que la guardia no os descubra antes de tiempo.",
                         "p_tts": "Lars vigila vuestra guarida; dame a mí la urna de Neal y cuéntame el plan para que la guardia no os descubra antes de tiempo.",
-                        "p_tiqs_stage": 23,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x01019215,
                         "n_info": 0x01019325,
                         "tiqs_stage": 23,
@@ -9051,7 +9097,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "[Combate] Recuperaré la urna a tiros",
                         "p_sub": "Voy a llevarle esa urna a Neal sobre tu cadáver, Vinnie.",
                         "p_tts": "Voy a llevarle esa urna a Neal sobre tu cadáver, Vinnie.",
-                        "p_tiqs_stage": 24,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x01019216,
                         "n_info": 0x01019326,
                         "tiqs_stage": 24,
@@ -9092,7 +9138,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
         "speaker_fid": 0x0100125B,
         "speaker_vtyp": VTYP_EDID,
         "speaker_voice_id": JACOREN_VOICE_ID,
-        "phases": ["ConversacionDocMorbid", "ConversacionDocMorbid"],
+        "phases": ["ConversacionDocMorbid"],
         "actions": [
             {
                 "action_idx": 1,
@@ -9104,7 +9150,7 @@ JUNKTOWN_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "[Secreto] Sé lo que envías a Iguana Bob",
                         "p_sub": "He visto tu arcón frigorífico, Doc Morbid: la «carne especial» que vendes a Iguana Bob en El Eje son restos humanos. Dame tu manifiesto y compensación o te denunciaré a Lars.",
                         "p_tts": "He visto tu arcón frigorífico, Doc Morbid: la carne especial que vendes a Iguana Bob en El Eje son restos humanos. Dame tu manifiesto y compensación o te denunciaré a Lars.",
-                        "p_tiqs_stage": 25,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101921C,
                         "n_info": 0x01019334,
                         "tiqs_stage": 25,
@@ -9740,7 +9786,7 @@ HUB_SYNDICATE_SCENE_DEFINITIONS = [
         "speaker_fid": 0x01001260,
         "speaker_vtyp": SET_NECROPOLIS_VTYP,
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
-        "phases": ["ConversacionDecker", "ConversacionDecker"],
+        "phases": ["ConversacionDecker"],
         "actions": [
             {
                 "action_idx": 1,
@@ -9752,7 +9798,7 @@ HUB_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "Engañar a Decker y sustraer su Libro Mayor",
                         "p_sub": "Acepto trabajar para tu sindicato, Decker. Muéstrame el registro de objetivos y tarifas de Kane para planificar el golpe sin dejar rastro.",
                         "p_tts": "Acepto trabajar para tu sindicato, Decker. Muéstrame el registro de objetivos y tarifas de Kane para planificar el golpe sin dejar rastro.",
-                        "p_tiqs_stage": 26,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101A220,
                         "n_info": 0x0101A320,
                         "tiqs_stage": 26,
@@ -9773,7 +9819,7 @@ HUB_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "Chantajear a Decker con la redada de Greene",
                         "p_sub": "El Sheriff Greene y los Mercaderes de Largo Alcance ya conocen tus sabotajes a las caravanas. Entrégame tu Libro Mayor y desmantela la célula de Kane si no quieres acabar en la horca hoy mismo.",
                         "p_tts": "El Sheriff Greene y los Mercaderes de Largo Alcance ya conocen tus sabotajes a las caravanas. Entrégame tu Libro Mayor y desmantela la célula de Kane si no quieres acabar en la horca hoy mismo.",
-                        "p_tiqs_stage": 27,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101A221,
                         "n_info": 0x0101A321,
                         "tiqs_stage": 27,
@@ -9794,7 +9840,7 @@ HUB_SYNDICATE_SCENE_DEFINITIONS = [
                         "rnam": "Desafiar a Decker y Kane en nombre de la ley",
                         "p_sub": "Se acabaron tus asesinatos a sueldo en El Eje, Decker. Vengo de parte del Sheriff Justin Greene a cerrar tu sindicato por la fuerza.",
                         "p_tts": "Se acabaron tus asesinatos a sueldo en El Eje, Decker. Vengo de parte del Sheriff Justin Greene a cerrar tu sindicato por la fuerza.",
-                        "p_tiqs_stage": 28,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101A222,
                         "n_info": 0x0101A322,
                         "tiqs_stage": 28,
@@ -10365,7 +10411,7 @@ LOST_HILLS_PA_GREETING_INFOS = [
         "speaker_fid": 0x0100150B,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
-        "stage_conds": [(0x80, 1.0)],
+        "stage_conds": [(0x80, 20.0)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -10383,7 +10429,13 @@ LOST_HILLS_PA_GREETING_INFOS = [
         "speaker_fid": 0x0100150B,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
-        "stage_conds": [(0x80, 30.0)],
+        "stage_conds": [(0x60, 20.0), (0x80, 25.0)],
+        "extra_ctdas": [
+            ("getstagedone", 0x010D1000, 16, False),
+            ("getstagedone", 0x010D1000, 17, False),
+            ("getstagedone", 0x010D1000, 18, False),
+            ("getstagedone", 0x010D1000, 21, False),
+        ],
         "tiqs_stage": None,
         "tsce_fid": 0x010D7400,
         "intv_phase": None,
@@ -10536,7 +10588,7 @@ LOST_HILLS_PA_SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7441,
                         "n_info": 0x010D7451,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 16,
@@ -10800,6 +10852,11 @@ ADYTUM_WAR_GREETING_INFOS = [
         "speaker_vtyp": V13_RES_MALE_VTYP,
         "speaker_voice_id": V13_RES_MALE_VOICE_ID,
         "stage_conds": [(0x60, 20.0), (0x80, 40.0)],
+        "other_quest_conds": [(0x20, 30.0, 0x01014000)],
+        "extra_ctdas": [
+            ("getstagedone", 0x010D2000, 16, False),
+            ("getstagedone", 0x010D2000, 17, False),
+        ],
         "tiqs_stage": None,
         "tsce_fid": 0x010D7700,
         "intv_phase": None,
@@ -11029,7 +11086,7 @@ ADYTUM_WAR_SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7541,
                         "n_info": 0x010D7551,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 27,
@@ -11969,7 +12026,7 @@ FOLLOWERS_SPY_SCENE_DEFINITIONS = [
                         "n_dial": 0x010D7641,
                         "n_info": 0x010D7651,
                         "n_ctdas": [
-                            ("player_av", 0x70, 0x000002C2, 7.0),
+                            ("player_av", 0x61, 0x000002C2, 7.0),
                             ("player_perk", 0x00, 0x001D02B5, 1.0),
                         ],
                         "tiqs_stage": 27,
@@ -12825,7 +12882,7 @@ PATRICK_CELT_SCENE_DEFINITIONS = [
                         "rnam": "Canta tu balada celta (+1 Carisma)",
                         "p_sub": "Me encantaría escuchar esa antigua canción gaélica de tu tierra junto al fuego, Patrick.",
                         "p_tts": "Me encantaría escuchar esa antigua canción gaélica de tu tierra junto al fuego, Patrick.",
-                        "p_tiqs_stage": 30,
+                        "p_tiqs_stage": None,
                         "n_dial": 0x0101D204,
                         "n_info": 0x0101D304,
                         "tiqs_stage": 30,
@@ -13131,18 +13188,11 @@ def make_ctda_player_getitemcount(op_byte: int, item_fid: int, val: float = 1.0)
 
 
 def compile_papyrus_scripts() -> None:
+    from pas_to_pex import compile_psc_dir_to_pex
+
     os.makedirs(PAPYRUS_OUT_DIR, exist_ok=True)
     base_scripts = os.path.join(FO4_DATA_DIR, "Scripts", "Source", "Base")
-    cmd = [
-        PAPYRUS_COMPILER,
-        PAPYRUS_SRC_DIR,
-        "-f=Institute_Papyrus_Flags.flg",
-        f"-i={base_scripts};{PAPYRUS_SRC_DIR}",
-        f"-o={PAPYRUS_OUT_DIR}",
-        "-a",
-    ]
-    subprocess.run(cmd, check=True)
-    n_pex = len([fn for fn in os.listdir(PAPYRUS_OUT_DIR) if fn.lower().endswith(".pex")])
+    n_pex = compile_psc_dir_to_pex(PAPYRUS_SRC_DIR, PAPYRUS_OUT_DIR, base_scripts, PAPYRUS_COMPILER)
     print(f"[Papyrus ES] {n_pex} scripts compilados en papyrus_out/.")
 
 
@@ -14736,6 +14786,8 @@ def extract_esm_templates() -> dict:
         (b"CONT", 0x000655D6): "cont_woodcrate",
         (b"CONT", 0x00090E68): "cont_vltlocker",
         (b"CONT", 0x00198CBE): "cont_safefloor",
+        (b"CONT", 0x0015F724): "cont_suitcase",
+        (b"KEYM", 0x0023E372): "keym_base",
         (b"TERM", 0x00099CD0): "term_desk",
         (b"TERM", 0x000D981B): "term_wall",
         (b"TERM", 0x001A7FEA): "term_wall_embed",
@@ -14754,6 +14806,7 @@ def extract_esm_templates() -> dict:
         (b"DOOR", 0x00077CFC): "door_wood_dbl_load",
         (b"DOOR", 0x00052576): "door_shack01",
         (b"DOOR", 0x0001ED77): "door_autoload",
+        (b"DOOR", 0x0001F65A): "door_hatch",
         (b"WEAP", 0x00004822): "weap_10mm",
         (b"WEAP", 0x000CE97D): "weap_44",
         (b"WEAP", 0x0009983B): "weap_lasergun",
@@ -14855,6 +14908,11 @@ def extract_esm_templates() -> dict:
         0x000560EE: "polymerlabs",
         0x00001E51: "taphouse",
         0x00066EF3: "oldnorthchurch",
+        0x000A36EA: "jahani",
+        0x001AD020: "lexpharm",
+        0x00022880: "gnwrhs2",
+        0x00022967: "gnwrhs3",
+        0x000C8042: "fensbank",
     }
     found: dict = {}
     base_rt_map: dict[int, tuple[str, str]] = {}
@@ -16355,6 +16413,23 @@ def build_esp_file(
             "DoorV13MasterLairExit",
             "Yermo de California — El Cementerio (Salir)",
             utilload_raw,
+        )
+        + b"".join(
+            make_custom_door(ext_dfid, ext_edid, ext_es, tpl[ext_tpl][3])
+            + make_custom_door(int_dfid, int_edid, int_es, tpl[int_tpl][3])
+            for (
+                ext_dfid,
+                int_dfid,
+                ext_edid,
+                ext_es,
+                _ext_en,
+                ext_tpl,
+                int_edid,
+                int_es,
+                _int_en,
+                int_tpl,
+                _lbl,
+            ) in DOOR_PAIR_DEFS
         ),
     )
 
@@ -16646,6 +16721,11 @@ def build_esp_file(
             "Insignia del Capullo Negro (Sumo Sacerdote Morfeo)",
             None,
         ),
+    )
+
+    grup_keym = pack_grup_top(
+        b"KEYM",
+        build_phase4_keym_records(tpl["keym_base"][3], pack_zstr, pack_sub, pack_record),
     )
 
     # 6. CONT: 0x01001120..0x0100112A, 0x01001178
@@ -17325,6 +17405,16 @@ def build_esp_file(
                 (0x00023736, 2),
             ],
         ),
+    ] + [
+        make_cont_rec(
+            cfid,
+            cedid,
+            cfull_es,
+            tpl[ctpl_key][3],
+            items=citems,
+            custom_modl=cmodl,
+        )
+        for cfid, cedid, cfull_es, _cfull_en, ctpl_key, cmodl, citems in CONT_DEFS
     ])
     grup_cont = pack_grup_top(b"CONT", cont_recs)
 
@@ -17344,6 +17434,9 @@ def build_esp_file(
         script_name: str | None = None,
         src_term_raw: bytes = term_raw,
     ) -> bytes:
+        if new_fid in EXISTING_TERM_CLUES:
+            _cid, _cit_es, _cit_en, _cun_es, _cun_en = EXISTING_TERM_CLUES[new_fid]
+            entries = list(entries) + [(_cit_es, _cun_es, _cid)]
         is_wall = src_term_raw is term_wall_raw
         base_t = term_raw if is_wall else src_term_raw
         t_subs = bytearray()
@@ -18938,6 +19031,16 @@ def build_esp_file(
                 ),
             ],
         ),
+    ] + [
+        make_custom_term(
+            tfid,
+            tedid,
+            tfull_es,
+            thdr_es,
+            [(it_es, un_es) for (it_es, _it_en, un_es, _un_en) in tentries],
+            src_term_raw=term_raw,
+        )
+        for tfid, tedid, tfull_es, _tfull_en, thdr_es, _thdr_en, tentries in TERM_DEFS
     ])
     grup_term = pack_grup_top(b"TERM", term_recs)
 
@@ -19257,6 +19360,10 @@ def build_esp_file(
             "«Por autoridad del Alto Anciano John Maxson y con el respaldo del Paladín Jefe Rhombus:\r\n"
             "1. Se transfieren al Morador del Refugio 13 las coordenadas verificadas por nuestros exploradores del norte correspondientes a la Base Militar Mariposa.\r\n"
             "2. Se destaca una escuadra de Paladines veteranos de asalto para converger en el perímetro exterior de Mariposa y combatir hombro con hombro junto al Morador del Refugio cuando inicie el ataque contra las Cubas.»",
+        )
+        + b"".join(
+            make_dossier_book(bfid, bedid, bfull_es, bdesc_es)
+            for bfid, bedid, bfull_es, _bfull_en, bdesc_es, _bdesc_en in BOOK_DEFS
         ),
     )
 
@@ -19978,7 +20085,11 @@ def build_esp_file(
         scale_min: float | None = None,
         scale_max: float | None = None,
         initially_unaggressive: bool = False,
+        shrt_name: str | None = None,
     ) -> bytes:
+        is_corpse_npc = new_fid in (0x01001224, 0x01001253, 0x01001254, 0x01001265, 0x01001508)
+        if is_corpse_npc:
+            initially_unaggressive = True
         out = bytearray()
         out.extend(pack_zstr("EDID", edid))
         attach_ai_script = (not initially_unaggressive) and (new_fid not in (0x01001224, 0x01001508, 0x01001207))
@@ -20009,7 +20120,7 @@ def build_esp_file(
                 st_r == "DPLT" and new_fid in (0x01001252, 0x0100125D)
             ):
                 pass
-            elif st_r == "OBND" and new_fid in (0x0100124E, 0x0100150A):
+            elif st_r == "OBND" and new_fid in (0x0100124E, 0x0100150A, 0x01110088):
                 out.extend(pack_sub("OBND", struct.pack("<6h", -27, -27, 0, 27, 27, 120)))
             elif st_r == "SHRT" and not in_obte:
                 pass
@@ -20034,13 +20145,23 @@ def build_esp_file(
                 0x010015B2,
             ):
                 out.extend(pack_sub("VTCK", struct.pack("<I", 0x01001004)))
-            elif st_r == "SNAM" and (preserve_obte or initially_unaggressive or new_fid in (0x0100150A, 0x0100124E, 0x0100156A, 0x01001205, 0x01001206, 0x01001900, 0x01001901)):
+            elif st_r == "SNAM" and (preserve_obte or initially_unaggressive or new_fid in (0x0100150A, 0x0100124E, 0x0100156A, 0x01001205, 0x01001206, 0x01001900, 0x01001901, 0x01110088)):
                 if not wrote_snam:
-                    if new_fid in (0x01001900, 0x01001901):
+                    if is_corpse_npc:
+                        # Static corpse NPCs belong only to PlayerFaction (humans) or no faction (aliens) so they never turn hostile
+                        if new_fid in (0x01001224, 0x01001265, 0x01001508):
+                            out.extend(pack_sub("SNAM", struct.pack("<IB", 0x0001C21C, 0)))
+                        wrote_snam = True
+                    elif new_fid in (0x01001900, 0x01001901):
                         out.extend(pack_sub("SNAM", struct.pack("<IB", 0x0001C21C, 0)))
                         wrote_snam = True
                     elif new_fid == 0x0100125E:
-                        # Dying Super Mutant (Tug) has no faction so nearby Deathclaw and companions treat him as Neutral
+                        # Dying Super Mutant (Tug) belongs to V13TugPacifistFaction (0x01001C5B, Ally to Player/Companions/Wasteland)
+                        out.extend(pack_sub("SNAM", struct.pack("<IB", 0x01001C5B, 0)))
+                        wrote_snam = True
+                    elif new_fid == 0x01110088:
+                        # Phase 4 Pre-War Security Protectron belongs to custom hostile security faction
+                        out.extend(pack_sub("SNAM", struct.pack("<IB", PHASE4_FACT_SECURITY, 0)))
                         wrote_snam = True
                     elif new_fid in (0x0100150A, 0x0100124E):
                         # West Tek Security Robots belong to V13WestTekSecurityFaction (Ally to ZAX 1.2, Hostile to Player)
@@ -20098,7 +20219,20 @@ def build_esp_file(
                     for i_fid, i_cnt in inv_items:
                         out.extend(pack_sub("CNTO", struct.pack("<II", i_fid, i_cnt)))
                     wrote_cnto = True
-                if initially_unaggressive:
+                if is_corpse_npc:
+                    sv_r[0] = 0  # Unaggressive (static corpse must never initiate combat)
+                    sv_r[1] = 0  # Cowardly
+                    if len(sv_r) > 5:
+                        sv_r[5] = 0  # Helps Nobody
+                elif new_fid == 0x0100125E:
+                    sv_r[0] = 0  # Unaggressive (Tug is dying pacifist, never initiates combat)
+                    sv_r[1] = 0  # Cowardly / non-combatant
+                    if len(sv_r) > 5:
+                        sv_r[5] = 0  # Helps Nobody
+                elif new_fid == 0x0100125D:
+                    sv_r[0] = 1  # Aggressive (Caravan Deathclaw attacks Enemies only, never Neutrals/Tug)
+                    sv_r[1] = 4  # Foolhardy
+                elif initially_unaggressive:
                     sv_r[0] = 0  # Unaggressive until combat is triggered via script (prevents premature/friendly fire)
                     sv_r[1] = 4  # Foolhardy (never cowers/flees, fights immediately when in combat)
                     if len(sv_r) > 5:
@@ -20203,57 +20337,95 @@ def build_esp_file(
                     out.extend(pack_zstr("SHRT", "Morfeo"))
                 elif new_fid == 0x010015A1:
                     out.extend(pack_zstr("SHRT", "Padre Lasher"))
+                elif shrt_name is not None:
+                    out.extend(pack_zstr("SHRT", shrt_name))
             elif st_r == "DOFT" and outfit_fid is not None:
                 out.extend(pack_sub("DOFT", struct.pack("<I", outfit_fid)))
                 wrote_doft = True
             else:
                 out.extend(src_npc_raw[sp_r : sp_r + 6 + ss_r])
             sp_r += 6 + ss_r
+        if not wrote_snam and new_fid == 0x01110088:
+            out.extend(pack_sub("SNAM", struct.pack("<IB", PHASE4_FACT_SECURITY, 0)))
         if outfit_fid is not None and not wrote_doft:
             out.extend(pack_sub("DOFT", struct.pack("<I", outfit_fid)))
         comp_r = zlib.compress(bytes(out))
         return pack_record("NPC_", new_fid, struct.pack("<I", len(out)) + comp_r, flags=0x00040000)
 
-    turret_subs = bytearray()
-    turret_subs.extend(pack_zstr("EDID", "NPC_V13_UnityDefenseTurret"))
-    sp_t = 0
-    wrote_snam_t = False
-    while sp_t + 6 <= len(turret_raw):
-        st_t = turret_raw[sp_t : sp_t + 4].decode("ascii", "ignore")
-        ss_t = struct.unpack_from("<H", turret_raw, sp_t + 4)[0]
-        sv_t = bytearray(turret_raw[sp_t + 6 : sp_t + 6 + ss_t])
-        if st_t in ("EDID", "TPLT", "TPTA"):
-            pass
-        elif st_t == "SNAM":
-            if not wrote_snam_t:
-                turret_subs.extend(pack_sub("SNAM", struct.pack("<IB", 0x00058305, 0)))
-                wrote_snam_t = True
-        elif st_t == "AIDT" and ss_t >= 4:
-            sv_t[0] = 1  # Aggressive
-            sv_t[1] = 4  # Foolhardy
-            if ss_t >= 6:
-                sv_t[5] = 2  # Helps Friends and Allies
-            turret_subs.extend(pack_sub("AIDT", bytes(sv_t)))
-        elif st_t == "ACBS" and ss_t >= 4:
-            fl_t = struct.unpack_from("<I", sv_t, 0)[0]
-            fl_t &= ~0x00000008
-            struct.pack_into("<I", sv_t, 0, fl_t)
-            struct.pack_into("<H", sv_t, 6, 12)
-            if ss_t >= 16:
-                struct.pack_into("<H", sv_t, 14, 0)
-            turret_subs.extend(pack_sub("ACBS", bytes(sv_t)))
-        elif st_t == "FULL":
-            turret_subs.extend(pack_zstr("FULL", "Torreta Láser Automatizada de la Unidad"))
-        elif st_t == "SHRT":
-            turret_subs.extend(pack_zstr("SHRT", "Torreta Láser"))
-        else:
-            turret_subs.extend(turret_raw[sp_t : sp_t + 6 + ss_t])
-        sp_t += 6 + ss_t
-    if not wrote_snam_t:
-        turret_subs.extend(pack_sub("SNAM", struct.pack("<IB", 0x00058305, 0)))
-    comp_turret = zlib.compress(bytes(turret_subs))
-    npc_turret_rec = pack_record(
-        "NPC_", 0x0100120C, struct.pack("<I", len(turret_subs)) + comp_turret, flags=0x00040000
+    def make_turret_npc(
+        new_fid: int,
+        edid: str,
+        full_name: str,
+        shrt_name: str,
+        faction_fid: int,
+        level_val: int,
+        hp_val: float | None = None,
+        inv_items: list[tuple[int, int]] | None = None,
+    ) -> bytes:
+        t_subs = bytearray()
+        t_subs.extend(pack_zstr("EDID", edid))
+        sp_t = 0
+        wrote_snam_t = False
+        wrote_cnto_t = False
+        while sp_t + 6 <= len(turret_raw):
+            st_t = turret_raw[sp_t : sp_t + 4].decode("ascii", "ignore")
+            ss_t = struct.unpack_from("<H", turret_raw, sp_t + 4)[0]
+            sv_t = bytearray(turret_raw[sp_t + 6 : sp_t + 6 + ss_t])
+            if st_t in ("EDID", "TPLT", "TPTA") or (inv_items is not None and st_t in ("COCT", "CNTO")):
+                pass
+            elif st_t == "SNAM":
+                if not wrote_snam_t:
+                    t_subs.extend(pack_sub("SNAM", struct.pack("<IB", faction_fid, 0)))
+                    wrote_snam_t = True
+            elif st_t == "AIDT" and ss_t >= 4:
+                if inv_items is not None and not wrote_cnto_t:
+                    t_subs.extend(pack_sub("COCT", struct.pack("<I", len(inv_items))))
+                    for i_fid, i_cnt in inv_items:
+                        t_subs.extend(pack_sub("CNTO", struct.pack("<II", i_fid, i_cnt)))
+                    wrote_cnto_t = True
+                sv_t[0] = 1  # Aggressive
+                sv_t[1] = 4  # Foolhardy
+                if ss_t >= 6:
+                    sv_t[5] = 2  # Helps Friends and Allies
+                t_subs.extend(pack_sub("AIDT", bytes(sv_t)))
+            elif st_t == "PRPS" and hp_val is not None and ss_t >= 8:
+                wrote_hp_t = False
+                for off_p in range(0, ss_t - 7, 8):
+                    if struct.unpack_from("<I", sv_t, off_p)[0] == 0x000002D4:
+                        struct.pack_into("<f", sv_t, off_p + 4, hp_val)
+                        wrote_hp_t = True
+                if not wrote_hp_t:
+                    sv_t.extend(struct.pack("<If", 0x000002D4, hp_val))
+                t_subs.extend(pack_sub("PRPS", bytes(sv_t)))
+            elif st_t == "ACBS" and ss_t >= 4:
+                fl_t = struct.unpack_from("<I", sv_t, 0)[0]
+                fl_t &= ~0x00000008
+                struct.pack_into("<I", sv_t, 0, fl_t)
+                struct.pack_into("<H", sv_t, 6, level_val)
+                if ss_t >= 16:
+                    struct.pack_into("<H", sv_t, 14, 0)
+                t_subs.extend(pack_sub("ACBS", bytes(sv_t)))
+            elif st_t == "FULL":
+                t_subs.extend(pack_zstr("FULL", full_name))
+            elif st_t == "SHRT":
+                t_subs.extend(pack_zstr("SHRT", shrt_name))
+            else:
+                t_subs.extend(turret_raw[sp_t : sp_t + 6 + ss_t])
+            sp_t += 6 + ss_t
+        if not wrote_snam_t:
+            t_subs.extend(pack_sub("SNAM", struct.pack("<IB", faction_fid, 0)))
+        comp_t = zlib.compress(bytes(t_subs))
+        return pack_record(
+            "NPC_", new_fid, struct.pack("<I", len(t_subs)) + comp_t, flags=0x00040000
+        )
+
+    npc_turret_rec = make_turret_npc(
+        0x0100120C,
+        "NPC_V13_UnityDefenseTurret",
+        "Torreta Láser Automatizada de la Unidad",
+        "Torreta Láser",
+        0x00058305,
+        12,
     )
 
     def make_friendly_v13_npc(rdef: dict) -> bytes:
@@ -20928,28 +21100,28 @@ def build_esp_file(
         # Side Quest 5: Puesto Exterior de Lost Hills y El Resplandor — Cabbot, Talus & ZAX-WT01
         make_friendly_v13_npc({
             "npc_fid": 0x0100124C,
-            "tpl_key": "npc_face_cov_m04",
+            "tpl_key": "npc_face_cov_m02",
             "edid": "NPC_V13_InitiateCabbot",
             "full": "Cabbot — Guardián de Entrada de Lost Hills",
             "shrt": "Cabbot",
             "vtyp_fid": 0x01001002,
-            "outfit_fid": 0x000E04A2,
-            "hcl_fid": 0x0019EE62,
-            "mwgt": (0.35, 0.55, 0.10),
+            "outfit_fid": 0x001323A9,
+            "hcl_fid": 0x0019EE67,
+            "mwgt": (0.50, 0.35, 0.15),
             "fmrs_tweak": (139, 1.3),
             "inv_items": [(0x0009983B, 1), (0x000C1897, 36)],
             "stay_at_pos": True,
         }),
         make_friendly_v13_npc({
             "npc_fid": 0x0100124D,
-            "tpl_key": "npc_face_cov_m04",
+            "tpl_key": "npc_face_mm_m01",
             "edid": "NPC_V13_PaladinTalus",
             "full": "Paladín Talus — Custodio de la Hermandad del Acero",
             "shrt": "Paladín Talus",
             "vtyp_fid": 0x01001004,
-            "outfit_fid": 0x000E04A0,
-            "hcl_fid": 0x0019EE5F,
-            "mwgt": (0.05, 0.85, 0.10),
+            "outfit_fid": 0x01001045,
+            "hcl_fid": 0x0019EE5D,
+            "mwgt": (0.00, 0.92, 0.08),
             "fmrs_tweak": (149, 1.4),
             "inv_items": [(0x0009983B, 1), (0x000C1897, 60), (0x00023736, 2)],
             "stay_at_pos": True,
@@ -21162,7 +21334,7 @@ def build_esp_file(
             "Tug — Supermutante Moribundo de las Caravanas",
             10,
             600.0,
-            inv_items=[(0x0100145E, 1), (0x01001C86, 1), (0x0000463F, 1), (0x0001F278, 80)],
+            inv_items=[(0x0100145E, 1), (0x01001C86, 1)],
             outfit_fid=None,
             src_npc_raw=sm_raw,
             initially_unaggressive=True,
@@ -21366,6 +21538,7 @@ def build_esp_file(
             hp_val=150.0,
             inv_items=[(0x000DEDEB, 1), (0x01001512, 1), (0x01001454, 1), (0x0009983B, 1), (0x000C1897, 32), (0x00023742, 2)],
             outfit_fid=0x000E04A0,
+            initially_unaggressive=True,
         ),
         make_enemy_npc(
             0x0100150A,
@@ -21952,7 +22125,70 @@ def build_esp_file(
                 (0x01001C59, 2),  # Ally to Cathedral Worshipers / Laura / Gideon
                 (0x00058305, 1),  # Enemy to Unity Super Mutants / Nightkin
             ],
-        ),
+        )
+        + make_rel_fact(
+            0x01001C5B,
+            "V13TugPacifistFaction",
+            [
+                (0x0001C21C, 2),  # PlayerFaction: Ally (never hostile to Player)
+                (0x00023C01, 2),  # CurrentCompanionFaction: Ally (companions never target Tug)
+                (0x0001CBED, 2),  # RaiderFaction: Ally (Caravan Deathclaw ignores Tug)
+                (0x0001E722, 2),  # DeathclawFaction: Ally
+                (0x00058305, 2),  # SuperMutantFaction: Ally
+                (0x00058304, 2),  # Wildlife/Faction parity with ZAXNonCombatFaction
+                (0x0011EA70, 2),
+                (0x01001C50, 2),
+                (0x01001C51, 2),
+                (0x01001C52, 2),
+                (0x01001C53, 2),
+                (0x01001C54, 2),
+                (0x01001C55, 2),
+                (0x01001C56, 2),
+                (0x01001C57, 2),
+                (0x01001C58, 2),
+                (0x01001C59, 2),
+                (0x01001C5A, 2),
+            ],
+        )
+        + build_phase4_security_faction(pack_zstr, pack_sub, pack_record),
+    )
+
+    p4_npc_tpl_map = {
+        "raider": raider_raw,
+        "feralghoul": feralghoul_raw,
+        "radroach": radroach_raw,
+        "molerat": molerat_raw,
+        "radscorpion": radscorpion_raw,
+        "protectron": tpl["npc_protectron"][3],
+    }
+    p4_npc_recs = b"".join(
+        make_turret_npc(nfid, nedid, nfull_es, nshrt_es, PHASE4_FACT_SECURITY, nlvl, nhp, nitems or None)
+        if narchetype == "turret"
+        else make_enemy_npc(
+            nfid,
+            nedid,
+            nfull_es,
+            level_val=nlvl,
+            hp_val=nhp,
+            inv_items=nitems if nitems else None,
+            outfit_fid=noutfit,
+            src_npc_raw=p4_npc_tpl_map[narchetype],
+            preserve_obte=(narchetype == "protectron"),
+            shrt_name=nshrt_es,
+        )
+        for (
+            nfid,
+            nedid,
+            nfull_es,
+            _nfull_en,
+            nshrt_es,
+            _nshrt_en,
+            narchetype,
+            nlvl,
+            nhp,
+            nitems,
+            noutfit,
+        ) in NPC_DEFS
     )
 
     grup_npc = pack_grup_top(
@@ -22178,6 +22414,7 @@ def build_esp_file(
             inv_items=[(0x000913CA, 1), (0x0001F276, 20), (0x00023736, 1)],
             outfit_fid=0x01001019,
             src_npc_raw=tpl["npc_v81_calvin"][3],
+            initially_unaggressive=True,
         )
         + make_enemy_npc(
             0x01001253,
@@ -22243,7 +22480,8 @@ def build_esp_file(
             initially_unaggressive=True,
         )
         + npc_dead_sewer_mechanic_rec
-        + shady_sands_npc_recs,
+        + shady_sands_npc_recs
+        + p4_npc_recs,
     )
 
     # 11. OTFT: 0x01001010..0x01001019
@@ -22579,6 +22817,23 @@ def build_esp_file(
             0x01001041,
             pack_zstr("EDID", "OutfitV13SammaelScavenger")
             + pack_sub("INAM", struct.pack("<I", 0x00039A66)),
+        )
+        + pack_record(
+            "OTFT",
+            0x01001045,
+            pack_zstr("EDID", "V13PaladinTalusOutfit")
+            + pack_sub(
+                "INAM",
+                struct.pack(
+                    "<6I",
+                    0x00134294,
+                    0x0011D3C3,
+                    0x0011D3C4,
+                    0x0011D3C5,
+                    0x0011D3C6,
+                    0x0011D3C7,
+                ),
+            ),
         ),
     )
 
@@ -23743,6 +23998,30 @@ def build_esp_file(
         )
         g_dial_rec = pack_record("DIAL", gree_dial_fid, g_dial_subs)
 
+        _COMBAT_OR_TELEPORT_TIQS = {
+            (0x01004000, 21), (0x01004000, 22), (0x01004000, 23), (0x01004000, 24),
+            (0x01005000, 28), (0x01007000, 22),
+            (0x01008000, 24), (0x01008000, 26), (0x01008000, 27), (0x01008000, 28),
+            (0x01010000, 16), (0x01010000, 17), (0x01010000, 18), (0x01010000, 21),
+            (0x01011000, 16), (0x01011000, 17), (0x01011000, 18), (0x01011000, 21),
+            (0x01012000, 16), (0x01012000, 17), (0x01012000, 18), (0x01012000, 21),
+            (0x010D1000, 16), (0x010D1000, 17), (0x010D1000, 18), (0x010D1000, 21),
+            (0x01018000, 26), (0x01018000, 27), (0x01018000, 28),
+            (0x01019000, 22), (0x01019000, 23), (0x01019000, 24), (0x01019000, 25), (0x01019000, 26), (0x01019000, 27), (0x01019000, 28),
+            (0x0101A000, 25), (0x0101A000, 26), (0x0101A000, 27), (0x0101A000, 28),
+            (0x0101D000, 30),
+            (0x010D2000, 26), (0x010D2000, 27), (0x010D2000, 28),
+            (0x010D4000, 26), (0x010D4000, 27), (0x010D4000, 28),
+        }
+        _JACOREN_PH0_DEFAULT_STAGE = {
+            0x01004100: 20, 0x01006100: 20, 0x01007100: 20, 0x01008100: 20,
+            0x01006101: 40, 0x01007101: 40,
+        }
+
+        def _pack_tiqs_sub(stg_val: int, end_only: bool = False) -> bytes:
+            b_val = 0xFFFF if (end_only or (qust_fid, stg_val) in _COMBAT_OR_TELEPORT_TIQS) else stg_val
+            return pack_sub("TIQS", struct.pack("<HH", b_val, stg_val))
+
         g_info_recs = bytearray()
         for gdef in gree_infos:
             enam_val = gdef.get("enam_flags", 0x00000000)
@@ -23766,7 +24045,7 @@ def build_esp_file(
             if gdef["intv_phase"] is not None:
                 isubs.extend(pack_sub("INTV", struct.pack("<I", gdef["intv_phase"])))
             if gdef["tiqs_stage"] is not None:
-                isubs.extend(pack_sub("TIQS", struct.pack("<HH", 0xFFFF, gdef["tiqs_stage"])))
+                isubs.extend(_pack_tiqs_sub(gdef["tiqs_stage"]))
             isubs.extend(pack_zstr("NAM0", gdef["nam0_phase"]))
             isubs.extend(pack_sub("INAM", struct.pack("<I", 1)))
             g_info_recs.extend(pack_record("INFO", gdef["info_fid"], bytes(isubs)))
@@ -23867,7 +24146,7 @@ def build_esp_file(
                 scen_subs.extend(pack_zstr("NAM0", ph_name))
                 scen_subs.extend(pack_sub("NEXT", b""))
                 scen_subs.extend(pack_sub("NEXT", b""))
-                scen_subs.extend(pack_sub("WNAM", struct.pack("<I", 450)))
+                scen_subs.extend(pack_sub("WNAM", struct.pack("<I", 45)))
                 scen_subs.extend(pack_sub("HNAM", b""))
 
             act_alid = sdef.get("actor_alias_id", 0)
@@ -23902,18 +24181,25 @@ def build_esp_file(
                 scen_subs.extend(pack_sub("ANAM", b""))
 
                 for opt in opts:
+                    eff_tiqs = opt.get("tiqs_stage")
+                    if eff_tiqs is None and ph_idx == 0 and scen_fid in _JACOREN_PH0_DEFAULT_STAGE:
+                        eff_tiqs = _JACOREN_PH0_DEFAULT_STAGE[scen_fid]
                     p_stage_val = opt.get("p_tiqs_stage")
                     if (
                         p_stage_val is not None
-                        and p_stage_val == opt.get("tiqs_stage")
+                        and p_stage_val == eff_tiqs
                         and not opt.get("force_p_tiqs")
                     ):
                         p_stage_val = None
-                    p_tiqs_bytes = (
-                        pack_sub("TIQS", struct.pack("<HH", 0xFFFF, p_stage_val))
-                        if p_stage_val is not None
-                        else b""
-                    )
+                    if (
+                        p_stage_val is None
+                        and eff_tiqs is not None
+                        and (qust_fid, eff_tiqs) not in _COMBAT_OR_TELEPORT_TIQS
+                        and "n_fail_info" not in opt
+                        and "loop_phase" not in opt
+                    ):
+                        p_stage_val = eff_tiqs
+                    p_tiqs_bytes = _pack_tiqs_sub(p_stage_val) if p_stage_val is not None else b""
                     if "p_info_f" in opt:
                         pm_isubs = (
                             pack_sub("ENAM", struct.pack("<I", 0))
@@ -24004,16 +24290,12 @@ def build_esp_file(
                         n_isubs.extend(pack_sub("TSCE", struct.pack("<I", scen_fid)))
                         if l_idx > 0:
                             n_isubs.extend(pack_sub("INTV", struct.pack("<I", l_idx)))
-                        if opt.get("tiqs_stage") is not None:
-                            n_isubs.extend(
-                                pack_sub("TIQS", struct.pack("<HH", 0xFFFF, opt["tiqs_stage"]))
-                            )
+                        if eff_tiqs is not None:
+                            n_isubs.extend(_pack_tiqs_sub(eff_tiqs))
                         n_isubs.extend(pack_zstr("NAM0", l_name))
                     else:
-                        if opt.get("tiqs_stage") is not None:
-                            n_isubs.extend(
-                                pack_sub("TIQS", struct.pack("<HH", 0xFFFF, opt["tiqs_stage"]))
-                            )
+                        if eff_tiqs is not None:
+                            n_isubs.extend(_pack_tiqs_sub(eff_tiqs))
                         n_isubs.extend(pack_sub("NAM0", b"\x00"))
                     n_isubs.extend(pack_sub("INAM", struct.pack("<I", 1)))
                     n_info_rec = pack_record("INFO", opt["n_info"], bytes(n_isubs))
@@ -24029,19 +24311,11 @@ def build_esp_file(
                             if fl_idx > 0:
                                 nf_isubs.extend(pack_sub("INTV", struct.pack("<I", fl_idx)))
                             if "n_fail_tiqs_stage" in opt:
-                                nf_isubs.extend(
-                                    pack_sub(
-                                        "TIQS", struct.pack("<HH", 0xFFFF, opt["n_fail_tiqs_stage"])
-                                    )
-                                )
+                                nf_isubs.extend(_pack_tiqs_sub(opt["n_fail_tiqs_stage"], end_only=True))
                             nf_isubs.extend(pack_zstr("NAM0", fl_name))
                         else:
                             if "n_fail_tiqs_stage" in opt:
-                                nf_isubs.extend(
-                                    pack_sub(
-                                        "TIQS", struct.pack("<HH", 0xFFFF, opt["n_fail_tiqs_stage"])
-                                    )
-                                )
+                                nf_isubs.extend(_pack_tiqs_sub(opt["n_fail_tiqs_stage"], end_only=True))
                             nf_isubs.extend(pack_sub("NAM0", b"\x00"))
                         nf_isubs.extend(pack_sub("INAM", struct.pack("<I", 1)))
                         nf_info_rec = pack_record("INFO", opt["n_fail_info"], bytes(nf_isubs))
@@ -24419,6 +24693,9 @@ def build_esp_file(
             (15, "Alias_TheresaV13", 0x01002153),
             (16, "Alias_WatershedTarget", 0x01002907),
             (17, "Alias_WatershedExitDoor", 0x01002901),
+            (18, "Alias_GarretSceneSpeaker", 0x01002E12),
+            (19, "Alias_EzequielSceneSpeaker", 0x01002F18),
+            (20, "Alias_HarrySceneSpeaker", 0x01002A11),
         ],
         v13_exp_door_fid=0x01002142,
         dungeon_cell_fid=0x01002A00,
@@ -25965,6 +26242,11 @@ def build_esp_file(
                 "Has eliminado a Gizmo y a su guardaespaldas Izo en el Casino para recuperar las pruebas.",
             ),
             (
+                29,
+                0,
+                "Has recuperado la Urna funeraria de la esposa de Neal. Devuélvesela a Neal en La Espumadera o termina de conseguir la confesión de Gizmo en el Casino del Oeste.",
+            ),
+            (
                 30,
                 0,
                 "Ya tienes la Urna de Neal y la Cinta de Confesión de Gizmo. Regresa con Neal a La Espumadera.",
@@ -25979,6 +26261,7 @@ def build_esp_file(
             (15, "Habla con Neal en La Espumadera (Junktown)", 0),
             (20, "Recupera la Urna de Neal de Vinnie (Los Cráneos)", 9),
             (21, "Consigue la confesión de Gizmo en el Casino del Oeste", 1),
+            (22, "Devuelve la Urna de Neal a La Espumadera (Junktown)", 0),
             (30, "Entrega las pruebas y la urna a Neal en La Espumadera", 0),
         ],
         aliases_list=[
@@ -26325,6 +26608,99 @@ def build_esp_file(
         surface_dungeon_door_fid=0x0100352D,
     )
 
+    def build_west_tek_zax_qust_record() -> bytes:
+        wq_fid = 0x0101F000
+        wq_subs = bytearray()
+        wq_subs.extend(pack_zstr("EDID", "V13SideQuestWestTekZAX"))
+        wq_subs.extend(pack_sub("VMAD", build_simple_vmad("V13SideQuestWestTekZAXScript")))
+        wq_subs.extend(pack_zstr("FULL", "Misión Secundaria: El Legado de West Tek y la IA ZAX 1.2"))
+        dnam_b = bytearray.fromhex("110046000000000007000000")
+        wq_subs.extend(pack_sub("DNAM", bytes(dnam_b)))
+        wq_subs.extend(pack_sub("XNAM", bytes.fromhex("588d1700")))
+        wq_subs.extend(pack_sub("NEXT", b""))
+
+        wq_subs.extend(pack_sub("INDX", struct.pack("<HBB", 10, 2, 0)))
+        wq_subs.extend(pack_sub("QSDT", b"\x00"))
+        for stg_id, qsdt_fl, cnam_txt in [
+            (
+                20,
+                0,
+                "Has detectado los sistemas inactivos de la supercomputadora prebélica ZAX 1.2 en las instalaciones de West Tek. Repara el Generador Auxiliar en su consola del ala norte para restaurar el suministro.",
+            ),
+            (
+                25,
+                0,
+                "El Generador Auxiliar de West Tek está operativo. Activa el módulo de voz de ZAX 1.2 o su Consola Maestra para hablar con la IA y descarga los registros históricos del Capitán Maxson y el VEF en Virología.",
+            ),
+            (
+                30,
+                0,
+                "Has dialogado con ZAX 1.2 sobre el Proyecto VEF y 2077. Rétale al ajedrez en su Consola Maestra o ejecuta una anulación de seguridad (Tarjeta de Allen, Ciencia o INT 7+) para desbloquear el Arcón Experimental.",
+            ),
+            (
+                35,
+                0,
+                "Los protocolos de seguridad de ZAX 1.2 han quedado anulados. Abre y recoge el arsenal experimental de plasma del Arcón Acorazado de Alta Seguridad.",
+            ),
+            (
+                40,
+                1,
+                "Has restaurado el Generador Auxiliar de West Tek, interrogado a ZAX 1.2 sobre el Proyecto VEF, obtenido los registros del éxodo del Capitán Roger Maxson y desbloqueado el Arcón Acorazado Experimental.",
+            ),
+        ]:
+            wq_subs.extend(pack_sub("INDX", struct.pack("<HBB", stg_id, 0, 0)))
+            wq_subs.extend(pack_sub("QSDT", struct.pack("<B", qsdt_fl)))
+            wq_subs.extend(pack_zstr("CNAM", cnam_txt))
+
+        for obj_id, obj_txt, obj_alias in [
+            (20, "Restaura la energía en la consola del Generador Auxiliar (ala norte)", 0),
+            (25, "Habla con la supercomputadora ZAX 1.2 sobre el Proyecto VEF y 2077", 1),
+            (26, "(Opcional) Descarga los registros históricos de Roger Maxson y el VEF en Virología", 2),
+            (30, "Vence a ZAX 1.2 al ajedrez o anula la seguridad en su Consola Maestra", 3),
+            (35, "Abre el Arcón Acorazado de Alta Seguridad de West Tek", 4),
+        ]:
+            wq_subs.extend(pack_sub("QOBJ", struct.pack("<H", obj_id)))
+            wq_subs.extend(pack_sub("FNAM", struct.pack("<I", 0)))
+            wq_subs.extend(pack_zstr("NNAM", obj_txt))
+            wq_subs.extend(pack_sub("QSTA", struct.pack("<III", 6, 0, 0)))
+            wq_subs.extend(pack_sub("CTDA", make_ctda_player_inworldspace(0x0000003C, 1.0)))
+            wq_subs.extend(pack_sub("QSTA", struct.pack("<III", 7, 0, 0)))
+            wq_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002000, 1.0)))
+            wq_subs.extend(pack_sub("QSTA", struct.pack("<III", 8, 0, 0)))
+            wq_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002100, 1.0)))
+            wq_subs.extend(pack_sub("QSTA", struct.pack("<III", 9, 0, 0)))
+            wq_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002200, 1.0)))
+            wq_subs.extend(pack_sub("QSTA", struct.pack("<III", 5, 0, 0)))
+            wq_subs.extend(pack_sub("CTDA", make_ctda_player_inworldspace(0x01003400, 1.0)))
+            wq_subs.extend(pack_sub("QSTA", struct.pack("<III", obj_alias, 0, 0)))
+            wq_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002800, 1.0)))
+
+        wt_aliases = [
+            (0, "Alias_WT_AuxGenConsole", 0x01002830),
+            (1, "Alias_WT_ZAXSpeaker", 0x01002815),
+            (2, "Alias_WT_VirologyTerm", 0x01002831),
+            (3, "Alias_WT_ZAXMasterConsole", 0x01002832),
+            (4, "Alias_WT_HighSecVault", 0x01002835),
+            (5, "Alias_WT_CraterHatchDoor", 0x01003601),
+            (6, "Alias_WT_MnemosyneExtDoor", 0x01003005),
+            (7, "Alias_WT_MnemosyneV13Door", 0x01002003),
+            (8, "Alias_WT_V13ExpeditionDoor", 0x01002101),
+            (9, "Alias_WT_DungeonExitDoor", 0x01002206),
+            (10, "Alias_WT_BrokenGen", 0x01002820),
+            (11, "Alias_WT_RunningGen", 0x01002823),
+        ]
+        wq_subs.extend(pack_sub("ANAM", struct.pack("<I", 12)))
+        for al_idx, al_name, al_refr in wt_aliases:
+            wq_subs.extend(pack_sub("ALST", struct.pack("<I", al_idx)))
+            wq_subs.extend(pack_zstr("ALID", al_name))
+            wq_subs.extend(pack_sub("FNAM", struct.pack("<I", 0x0000529A)))
+            wq_subs.extend(pack_sub("ALFR", struct.pack("<I", al_refr)))
+            wq_subs.extend(pack_sub("VTCK", struct.pack("<I", 0)))
+            wq_subs.extend(pack_sub("ALED", b""))
+        return pack_record("QUST", wq_fid, bytes(wq_subs))
+
+    west_tek_zax_qust_block = build_west_tek_zax_qust_record()
+
     grup_qust = pack_grup_top(
         b"QUST",
         act1_qust_block
@@ -26354,6 +26730,7 @@ def build_esp_file(
         + adytum_war_qust_block
         + adytum_forge_qust_block
         + followers_spy_qust_block
+        + west_tek_zax_qust_block
         + build_act_qust_and_children(
             qust_fid=0x010D5000,
             qust_edid="V13MutantInvasionQuest",
@@ -26921,7 +27298,10 @@ def build_esp_file(
                         else:
                             clean_s.extend(gpay_c[sp_r : sp_r + 6 + ss_r])
                     else:
-                        clean_s.extend(gpay_c[sp_r : sp_r + 6 + ss_r])
+                        if ss_r == 4 and struct.unpack("<I", sv_r)[0] == 0x0011B354:
+                            pass
+                        else:
+                            clean_s.extend(gpay_c[sp_r : sp_r + 6 + ss_r])
                 elif st_r == "DATA" and ss_r == 24:
                     if rfid_c == 0x000C8BCA:
                         clean_s.extend(
@@ -28057,7 +28437,7 @@ def build_esp_file(
             0x01002589,
             pack_sub("NAME", struct.pack("<I", 0x01001224))
             + pack_sub("DATA", struct.pack("<6f", 5710.0, -5365.0, -511.0, 0.0, 0.0, 2.20)),
-            flags=0x00000400,
+            flags=0x00020400,  # Starts Dead (0x00020000) | Persistent (0x00000400)
         )
     )
     pers_2500.extend(
@@ -30818,6 +31198,9 @@ def build_esp_file(
         location_fid=0x0100330E,
     )
 
+    # Phase 4 Free-Exploration POIs & 6 Short Instanced Interiors
+    _p4_ext_refs, _p4_interiors, _p4_excl_zones = generate_phase4_exploration_pois()
+
     # Dynamic hierarchical grouping by Block (low % 10) and Sub-Block ((low // 10) % 10)
     interior_cells_blocks = [
         (0x01002000, cell_2000_block),
@@ -30835,6 +31218,25 @@ def build_esp_file(
         (0x01002E00, cell_2e00_block),
         (0x01002F00, cell_2f00_block),
     ]
+    for _idx_p4, _p4_tgt in enumerate(_p4_interiors):
+        _p4_pers_b = build_phase4_interior_pers_records(_p4_tgt, pack_sub, pack_record)
+        _p4_cell_blk = build_cloned_interior_cell(
+            cell_fid=_p4_tgt.cell_fid,
+            cell_edid=_p4_tgt.edid,
+            cell_full=_p4_tgt.full_es,
+            src_cell_raw=tpl[f"{_p4_tgt.src_cell_key}_cell"][3],
+            src_g6_raw=tpl[f"{_p4_tgt.src_cell_key}_g6"],
+            strip_ref_fids=set(_p4_tgt.strip_ref_fids),
+            strip_base_fids=set(_p4_tgt.strip_base_fids),
+            ref_base_replacements={},
+            navm_map=dict(_p4_tgt.navm_map),
+            door_nav_replacements=[(_p4_tgt.orig_door_rfid, _p4_tgt.int_door_fid)],
+            pers_records=_p4_pers_b,
+            temp_start_fid=PHASE4_INT_TEMP_BASE + _idx_p4 * 0x2000,
+            custom_temp_props=[],
+            location_fid=_p4_tgt.lctn_fid,
+        )
+        interior_cells_blocks.append((_p4_tgt.cell_fid, _p4_cell_blk))
     blocks_map: dict[int, dict[int, bytearray]] = {}
     for c_fid, c_payload in interior_cells_blocks:
         low_id = c_fid & 0x00FFFFFF
@@ -30888,6 +31290,9 @@ def build_esp_file(
         (0x0100330C, "V13MnemosyneArchiveLocation", "Archivo Mnemosyne de Vault-Tec", 0x00002CF0, 0x01003009),
         (0x0100330D, "V13WestTekFacilityLocation", "El Resplandor — Complejo de Investigación West Tek", 0x01003300, 0x0100341F),
         (0x0100330E, "V13MalteseFalconLocation", "El Eje — El Halcón Maltés (Subsuelo)", 0x01003300, 0x0100341D),
+    ] + [
+        (_p4_tgt.lctn_fid, _p4_tgt.lctn_edid, _p4_tgt.full_es, 0x01003300, _p4_tgt.map_marker_fid)
+        for _p4_tgt in _p4_interiors
     ]:
         l_subs = (
             pack_zstr("EDID", lctn_edid)
@@ -31166,6 +31571,25 @@ def build_esp_file(
     )
     grup_clmt = pack_grup_top(b"CLMT", clmt_v13_rec)
 
+    # Native Worldspace Border Region (REGN 0x010033FE, flags=0x40 = Border Region, identical to Fallout4.esm Border 0x00049BE0)
+    _b_lim = BORDER_LIMIT  # 39200.0
+    _b_half = _b_lim * 0.5
+    _border_poly_pts = [
+        (-_b_lim, _b_lim), (-_b_half, _b_lim), (0.0, _b_lim), (_b_half, _b_lim),
+        (_b_lim, _b_lim), (_b_lim, _b_half), (_b_lim, 0.0), (_b_lim, -_b_half),
+        (_b_lim, -_b_lim), (_b_half, -_b_lim), (0.0, -_b_lim), (-_b_half, -_b_lim),
+        (-_b_lim, -_b_lim), (-_b_lim, -_b_half), (-_b_lim, 0.0), (-_b_lim, _b_half),
+    ]
+    regn_v13_subs = (
+        pack_zstr("EDID", "V13SouthernCaliforniaBorder")
+        + pack_sub("RCLR", struct.pack("<BBBB", 0x62, 0x73, 0x73, 0x00))
+        + pack_sub("WNAM", struct.pack("<I", 0x01003400))
+        + pack_sub("RPLI", struct.pack("<I", 0))
+        + pack_sub("RPLD", b"".join(struct.pack("<ff", px, py) for px, py in _border_poly_pts))
+    )
+    regn_v13_rec = pack_record("REGN", BORDER_REGN_FID, regn_v13_subs, flags=0x00000040, fver=128, v2=8)
+    grup_regn = pack_grup_top(b"REGN", regn_v13_rec)
+
     wrld_v13_subs = (
         pack_zstr("EDID", "V13SouthernCaliforniaWorld")
         + pack_zstr("FULL", "Sur de California (2161)")
@@ -31262,7 +31686,7 @@ def build_esp_file(
         (0x01003519, (-31000.0, 30820.0, 280.0, 0.0, 0.0, 0.0)),    # Entrada Exterior de Base Militar Mariposa
         (0x0100351A, (-19500.0, -31860.0, 40.0, 0.0, 0.0, 0.0)),    # Entrada Exterior de La Catedral (Boneyard)
         (0x0100351B, (-18000.0, 33360.0, 320.0, 0.0, 0.0, 0.0)),    # Entrada Exterior del Puente Temporal (2287)
-        (0x0100351C, (7500.0, 5540.0, 80.0, 0.0, 0.0, 0.0)),        # Plaza de Junktown (Ciudad Chatarra)
+        (0x0100351C, (7500.0, 5500.0, 80.0, 0.0, 0.0, 0.0)),        # Plaza de Junktown (Ciudad Chatarra)
         (0x0100351D, (-3500.0, -13460.0, 80.0, 0.0, 0.0, 0.0)),     # Plaza Mercantil de El Eje (The Hub)
         (0x0100351E, (21500.0, 18320.0, 200.0, 0.0, 0.0, 0.0)),     # Puesto del Paso Oriental (Diana y Gwen)
         (0x0100351F, (31500.0, -33850.0, 120.0, 0.0, 0.0, 0.0)),    # El Resplandor (The Glow) — Cráter Nuclear Sureste de West Tek
@@ -31446,7 +31870,9 @@ def build_esp_file(
     # Build-time safety guard: ensure all 44 new creatures stay >= 4,500 units from peaceful hubs & encounters and inland
     _protected_hub_xy = [
         (-7000.0, 33000.0), (-6400.0, 32940.0), (-18000.0, 33500.0), (6500.0, 23500.0),
-        (7500.0, 5500.0), (-3500.0, -13500.0), (-3500.0, -11400.0), (-5400.0, -11800.0),
+        (7500.0, 5500.0), (5950.0, 3650.0), (9150.0, 3650.0), (8980.0, 5750.0),
+        (5750.0, 5850.0), (7550.0, 7450.0),
+        (-3500.0, -13500.0), (-3500.0, -11400.0), (-5400.0, -11800.0),
         (-5400.0, -15450.0), (-3500.0, -15750.0), (-1650.0, -13000.0), (-1650.0, -14500.0),
         (2800.0, -13500.0), (21500.0, 18500.0),
         (-24500.0, -7500.0), (-5600.0, -32200.0), (-19500.0, -31500.0), (33500.0, 13500.0),
@@ -31485,11 +31911,11 @@ def build_esp_file(
         (0x010035B1, 0x01001235, (7060.0, 22440.0, 160.0), 4.10),      # Brahmán de Shady Sands 2 (Corral SE ampliado)
         (0x010035B2, 0x01001235, (7020.0, 22280.0, 160.0), 5.50),      # Brahmán de Shady Sands 3 (Corral SE ampliado)
         (0x010035B3, 0x01001236, (6700.0, 23500.0, 160.0), 3.141593),  # Albóndiga (Dogmeat) — Perro Compañero en la Plaza Central de Shady Sands
-        # Side Quest 2: Junktown (7500, 5500, Z=80) + Guarida de Kenji y los Skulz (-5460, 12880, Z=86 — a > 15.000 uds al NO)
-        (0x010035C0, 0x01001240, (7750.0, 5520.0, 80.0), 3.926991),   # Killian Darkwater — Alcalde de Junktown (Almacén Darkwater E, despejado)
-        (0x010035C1, 0x01001241, (7210.0, 5520.0, 80.0), 1.570796),   # Lars — Capitán de la Guardia de Junktown (Plaza frente al Cuartel O, despejado)
-        (0x010035C2, 0x01001242, (7500.0, 5980.0, 80.0), 3.141593),   # Tycho — Ranger del Desierto (Plaza Norte frente a Posada Crash House)
-        (0x010035C3, 0x01001243, (7640.0, 5960.0, 80.0), 3.80),       # Albóndiga (Dogmeat) — Perro de Junktown
+        # Side Quest 2: Junktown Ampliado en 5 Distritos (4750..10250 x 2950..8150, Z=80) + Guarida de Kenji y los Skulz (-5460, 12880, Z=86)
+        (0x010035C0, 0x01001240, (8980.0, 5750.0, 80.0), 4.712389),   # Killian Darkwater — Distrito 3 Este (Almacén General Darkwater)
+        (0x010035C1, 0x01001241, (5950.0, 3650.0, 80.0), 0.785398),   # Lars — Distrito 1 SO (Cuartel de la Guardia de Junktown)
+        (0x010035C2, 0x01001242, (5750.0, 5850.0, 80.0), 1.570796),   # Tycho — Distrito 4 Oeste (Posada Crash House)
+        (0x010035C3, 0x01001243, (5890.0, 5830.0, 80.0), 2.20),       # Albóndiga (Dogmeat) — Junto a Tycho en Distrito 4 Oeste
         (0x010035C4, 0x01001244, (-5460.0, 12880.0, 86.0), 3.141593),  # Kenji — Sicario de Gizmo (Guarida de los Skulz en -5460, 12880)
         (0x010035C5, 0x010015B0, (-5300.0, 12880.0, 86.0), 3.141593),  # Matón de los Skulz escolta
         # Side Quest 3: El Eje / The Hub Ampliado en 6 Distritos (-3500, -13500, Z=80) + Complejo de la Granja de Irwin (-18500, 6500, Z=80 — a 25.000 uds al NO)
@@ -31511,7 +31937,7 @@ def build_esp_file(
         # Side Quest Lost Hills PA (Vía B): Ciudad Vieja Este en El Hub (2800, -13500, Z=80) — Iniciado Lorenzo y captores
         (0x01003610, 0x01001507, (2940.0, -13500.0, 102.0), 4.712389),  # Iniciado Lorenzo (Hermandad del Acero, interior cabaña Z=102.0)
         (0x01003611, 0x0100150B, (2480.0, -13400.0, 86.0), 4.712389),   # Mercenario Captor de Ciudad Vieja 1 (porta la Llave 0x01001513)
-        (0x01003612, 0x0100150B, (2480.0, -13600.0, 86.0), 4.712389),   # Mercenario Captor de Ciudad Vieja 2
+        (0x01003612, 0x010015B0, (2480.0, -13600.0, 86.0), 4.712389),   # Mercenario Captor de Ciudad Vieja 2
         # Side Quest 6: El Boneyard Ampliado en 7 Recintos (-5600, -32200, Z=40) + Nido Industrial de la Madre Sanguinario (8500, -28000, Z=40)
         (0x010035D4, 0x0100124F, (-2600.0, -30350.0, 40.0), 3.141593),   # Gabriel — Líder de los Contrabandistas (Gun Runners, Distrito 4 NE)
         (0x010035D5, 0x01001250, (-5600.0, -30980.0, 40.0), 3.141593),   # Smitty — Maestro Armero de Adytum (Forja Distrito 3A)
@@ -31522,8 +31948,8 @@ def build_esp_file(
         (0x010035D9, 0x01001256, (26340.0, 33420.0, 206.0), 3.141593), # Escolta Secuestrador Khan 1
         (0x010035DA, 0x01001256, (26660.0, 33420.0, 206.0), 3.141593), # Escolta Secuestrador Khan 2
         # Side Quest 8 (Bloque C): Ciudad Chatarra — Neal, Doc Morbid + Distrito del Casino de Gizmo e Izo (-4000, 2000, Z=80) + Campamento SE de Vinnie (-2880, 1580, Z=80)
-        (0x010035DC, 0x01001259, (7240.0, 6020.0, 80.0), 3.141593),    # Neal — Barman de La Espumadera (Skum Pitt, Norte de Junktown)
-        (0x010035DD, 0x0100125B, (8120.0, 4880.0, 80.0), 0.0),         # Doc Morbid — Médico y Cirujano de Junktown (Clínica SE despejada de la Puerta Sur)
+        (0x010035DC, 0x01001259, (7550.0, 7450.0, 80.0), 3.141593),    # Neal — Distrito 5 Norte (Taberna La Espumadera)
+        (0x010035DD, 0x0100125B, (9150.0, 3650.0, 80.0), 5.497787),    # Doc Morbid — Distrito 2 SE (Clínica de Junktown)
         (0x010035DE, 0x01001257, (-4160.0, 2260.0, 86.0), 3.141593),   # Gizmo — Jefe Mafioso del Casino de Junktown (-4160, 2260)
         (0x010035DF, 0x01001258, (-4300.0, 2260.0, 86.0), 3.141593),   # Izo — Guardaespaldas de Gizmo (-4300, 2260)
         (0x010035EC, 0x0100125A, (-2880.0, 1580.0, 86.0), 4.712389),     # Vinnie — Líder de la Banda de Los Cráneos (-2880, 1580)
@@ -31696,7 +32122,7 @@ def build_esp_file(
             "REFR",
             0x010035E5,
             pack_sub("NAME", struct.pack("<I", 0x0100117F))
-            + pack_sub("DATA", struct.pack("<6f", 8220.0, 4820.0, 80.0, 0.0, 0.0, 0.0)),
+            + pack_sub("DATA", struct.pack("<6f", 9360.0, 3720.0, 80.0, 0.0, 0.0, 0.0)),
             flags=0x00000400,
         )
     )
@@ -31733,7 +32159,7 @@ def build_esp_file(
     )
     # Persistent Merchant Vendor Chests (0x010035E0..0x010035E4) for Exterior Traders (Killian, Butch, Dr. Razlo, Smitty & Gabriel)
     for vc_fid, vc_base, (vcx, vcy, vcz) in [
-        (0x010035E0, 0x01001C60, (7820.0, 5580.0, -350.0)),    # Killian Darkwater (Junktown)
+        (0x010035E0, 0x01001C60, (9180.0, 5750.0, -350.0)),    # Killian Darkwater (Junktown Distrito 3 Este)
         (0x010035E1, 0x01001C61, (-1650.0, -13000.0, -350.0)),  # Butch Harris (El Eje / The Hub — Distrito Este)
         (0x010035E2, 0x01001C62, (6820.0, 23520.0, -350.0)),    # Dr. Razlo (Shady Sands)
         (0x010035E3, 0x01001C63, (-5600.0, -30980.0, -350.0)),   # Smitty (Adytum / El Boneyard)
@@ -31779,15 +32205,15 @@ def build_esp_file(
         # Encuentro Especial 3 (Noroeste — -20000.0, 19500.0, 160.0): "El Platillo Volante Estrellado" (Alien Ship, 0x01003540..0x01003548)
         ("REFR", 0x01003540, 0x010011A8, (-19920.0, 19580.0, 192.0, 0.22, -0.18, 0.65), 0x00000400),     # ActiV13AlienSaucer (Vehicles\UFO\UFO_01.nif estrellado en la arena)
         ("REFR", 0x01003541, 0x0008ADFA, (-19920.0, 19580.0, 316.0, 0.0, 0.0, 0.0), 0x00000400),        # Baliza luminosa del reactor del Platillo Volante
-        ("ACHR", 0x01003542, 0x01001253, (-20480.0, 19560.0, 162.0, 0.0, 0.0, 0.7854), 0x00000400),        # NPC_V13_AlienCorpse1 (Portador del Bláster Alienígena 0x0100110F)
-        ("ACHR", 0x01003543, 0x01001254, (-20260.0, 19060.0, 162.0, 0.0, 0.0, 1.9199), 0x00000400),        # NPC_V13_AlienCorpse2 (Portador del Cuadro de Terciopelo de «El Rey» Elvis 0x01001458)
+        ("ACHR", 0x01003542, 0x01001253, (-20480.0, 19560.0, 162.0, 0.0, 0.0, 0.7854), 0x00020400),        # NPC_V13_AlienCorpse1 (Portador del Bláster Alienígena 0x0100110F; Starts Dead | Persistent)
+        ("ACHR", 0x01003543, 0x01001254, (-20260.0, 19060.0, 162.0, 0.0, 0.0, 1.9199), 0x00020400),        # NPC_V13_AlienCorpse2 (Portador del Cuadro de Terciopelo de «El Rey» Elvis 0x01001458; Starts Dead | Persistent)
         ("REFR", 0x01003544, 0x010011AA, (-20450.0, 19240.0, 160.0, 0.0, 0.0, 0.0), 0x00000400),        # TermV13AlienShipDesk (Terminal de Prospección Aeroespacial a Z=160.0)
         ("REFR", 0x01003545, 0x01001C81, (-20415.0, 19236.0, 216.5, 0.0, 0.0, 0.25), 0x00000400),       # BookV13AlienShipArea51Doc (Expediente Área 51 sobre el escritorio a Z=160+56.5)
         ("REFR", 0x01003546, 0x0001F453, (-20440.0, 19240.0, 160.0, 0.0, 0.0, 1.570796), 0x00000400),   # FederalistDesk01_Prewar soportando el terminal y expediente
         ("REFR", 0x01003547, 0x01001458, (-20235.0, 19085.0, 164.0, 0.0, 0.0, 0.85), 0x00000400),        # MiscV13FuzzyPaintingElvis (Cuadro de Terciopelo de Elvis)
         ("REFR", 0x01003548, 0x0100110F, (-20505.0, 19585.0, 164.0, 0.0, 0.0, 1.25), 0x00000400),        # WeapV13AlienBlaster (Bláster Alienígena)
         # Encuentro Especial 4 (Sureste — 20000.0, -33500.0, 160.0): "La Huella Gigante de Godzilla" (Giant Footprint, 0x01003560..0x01003564)
-        ("ACHR", 0x01003560, 0x01001265, (20000.0, -33500.0, 162.2, 0.0, 0.0, 1.570796), 0x00000400),  # NPC_V13_FootprintVictim (Viajero aplastado en el fondo de la Huella Gigante con el Stealth Boy)
+        ("ACHR", 0x01003560, 0x01001265, (20000.0, -33500.0, 162.2, 0.0, 0.0, 1.570796), 0x00020400),  # NPC_V13_FootprintVictim (Viajero aplastado en el fondo de la Huella Gigante con el Stealth Boy; Starts Dead | Persistent)
         ("REFR", 0x01003561, 0x010011AF, (20000.0, -33500.0, 160.0, 0.0, 0.0, 0.0), 0x00000400),       # ActiV13GiantFootprint (Malla 3D estática de la Huella Gigante de Tres Dedos asentada en Z=160)
         ("REFR", 0x01003562, 0x010011B0, (19370.0, -33960.0, 160.0, 0.0, 0.0, 0.0), 0x00000400),       # TermV13GiantFootprintDesk (Terminal de Prospección Paleontológica al SO de la huella a Z=160.0)
         ("REFR", 0x01003563, 0x01001C8A, (19405.0, -33964.0, 216.5, 0.0, 0.0, 0.25), 0x00000400),      # BookV13GiantFootprintDoc (Diario sobre el escritorio al SO de la huella a Z=160+56.5)
@@ -31816,6 +32242,89 @@ def build_esp_file(
             )
         )
 
+    # Pre-compute Phase 2 Civil Engineering & Phase 3 Horizon Landmarks so Full-LOD landmarks live in GRUP Type 8
+    _ext_actor_xy: list[tuple[float, float]] = (
+        [(ecx, ecy) for _, _, (ecx, ecy), _ in v13_exterior_creatures]
+        + [(sax, say) for _, _, (sax, say, saz), _ in shady_sands_pers_actors if saz > -1000.0]
+        + [(_p4r.wx, _p4r.wy) for _p4r in _p4_ext_refs if _p4r.is_achr]
+        + [
+            (-31260.0, 16640.0),
+            (-20480.0, 19560.0),
+            (-20260.0, 19060.0),
+            (20000.0, -33500.0),
+            (5500.0, -4780.0),
+        ]
+    )
+    _civ_pieces, _bridge_nav_specs, _civ_navm_cuts, _civ_excl_zones = generate_phase2_civil_engineering(_ext_actor_xy)
+    _hor_pieces, _hor_navm_cuts, _hor_excl_zones = generate_phase3_horizon_infrastructure(_ext_actor_xy, _civ_pieces)
+    next_hor_ref_fid = HORIZON_REF_FID_BASE
+    for _hp in _hor_pieces:
+        if not _hp.is_full_lod:
+            continue
+        _hp_subs = pack_sub("NAME", struct.pack("<I", _hp.base_fid))
+        if _hp.xmsp_fid is not None:
+            _hp_subs += pack_sub("XMSP", struct.pack("<I", _hp.xmsp_fid))
+        if _hp.xbsd_bytes is not None:
+            _hp_subs += pack_sub("XBSD", _hp.xbsd_bytes)
+        if _hp.scale is not None:
+            _hp_subs += pack_sub("XSCL", struct.pack("<f", _hp.scale))
+        _hp_subs += pack_sub("DATA", struct.pack("<6f", _hp.wx, _hp.wy, _hp.wz, _hp.rx, _hp.ry, _hp.rz))
+        v13_wrld_pers_refs.extend(pack_record("REFR", next_hor_ref_fid, _hp_subs, flags=0x00010400))
+        next_hor_ref_fid += 1
+
+    # Emit Phase 4 Persistent References (XTEL Load Doors, FT Markers, Discoverable MapMarkers & Exterior Defenders)
+    for _p4r in _p4_ext_refs:
+        if not (_p4r.is_persistent or _p4r.is_achr):
+            continue
+        if _p4r.is_achr:
+            v13_wrld_pers_refs.extend(
+                pack_record(
+                    "ACHR",
+                    _p4r.fid,
+                    pack_sub("NAME", struct.pack("<I", _p4r.base_fid))
+                    + pack_sub("DATA", struct.pack("<6f", _p4r.wx, _p4r.wy, _p4r.wz, _p4r.rx, _p4r.ry, _p4r.rz)),
+                    flags=0x00000400,
+                )
+            )
+        elif _p4r.xtel is not None:
+            v13_wrld_pers_refs.extend(
+                pack_record(
+                    "REFR",
+                    _p4r.fid,
+                    pack_sub("NAME", struct.pack("<I", _p4r.base_fid))
+                    + pack_sub("XTEL", struct.pack("<I6fII", *_p4r.xtel, 0, 0))
+                    + pack_sub("DATA", struct.pack("<6f", _p4r.wx, _p4r.wy, _p4r.wz, _p4r.rx, _p4r.ry, _p4r.rz)),
+                    flags=0x00000400,
+                )
+            )
+        elif _p4r.xmrk is not None:
+            _m_full, _m_fnam, _m_icon, _m_xrds, _m_ft_fid = _p4r.xmrk
+            v13_wrld_pers_refs.extend(
+                pack_record(
+                    "REFR",
+                    _p4r.fid,
+                    pack_sub("NAME", struct.pack("<I", 0x00000010))
+                    + pack_sub("XMRK", b"")
+                    + pack_sub("FNAM", bytes([_m_fnam]))
+                    + pack_zstr("FULL", _m_full)
+                    + pack_sub("TNAM", struct.pack("<H", _m_icon))
+                    + pack_sub("XRDS", struct.pack("<f", _m_xrds))
+                    + pack_sub("XLKR", struct.pack("<II", 0, _m_ft_fid))
+                    + pack_sub("DATA", struct.pack("<6f", _p4r.wx, _p4r.wy, _p4r.wz, _p4r.rx, _p4r.ry, _p4r.rz)),
+                    flags=0x00000400,
+                )
+            )
+        else:
+            v13_wrld_pers_refs.extend(
+                pack_record(
+                    "REFR",
+                    _p4r.fid,
+                    pack_sub("NAME", struct.pack("<I", _p4r.base_fid))
+                    + pack_sub("DATA", struct.pack("<6f", _p4r.wx, _p4r.wy, _p4r.wz, _p4r.rx, _p4r.ry, _p4r.rz)),
+                    flags=0x00000400,
+                )
+            )
+
     w_v13_g8 = (
         b"GRUP"
         + struct.pack("<IIIII", 24 + len(v13_wrld_pers_refs), 0x01003401, 8, 0, 0)
@@ -31827,13 +32336,14 @@ def build_esp_file(
         + w_v13_g8
     )
 
-    # Build 3D Exterior Scenery & Architecture across all 400 Exterior Cells (cx, cy in CELL_MIN..CELL_MAX)
+    # Build 3D Exterior Scenery & Architecture across all 400 playable + 176 visual skirt Exterior Cells (cx, cy in SKIRT_CELL_MIN..SKIRT_CELL_MAX)
     ext_cell_temp_refs: dict[tuple[int, int], bytearray] = {
         (cx, cy): bytearray()
-        for cy in range(CELL_MIN, CELL_MAX + 1)
-        for cx in range(CELL_MIN, CELL_MAX + 1)
+        for cy in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1)
+        for cx in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1)
     }
     next_ext_ref_fid = 0x010B0000
+    next_skirt_ref_fid = 0x010C5000
     _in_bunker_build = False
     # Concrete bunker surface doors (Lost Hills, Mariposa & Cathedral now use custom 3D monuments 0x01001D00..1D02)
     _surface_bunker_door_xy = (
@@ -31865,6 +32375,7 @@ def build_esp_file(
         0x000E97CC: (-258.0, 258.0, -44.0, 44.0),       # CovWall01 (Havok-solid Covenant perimeter wall)
         0x000E97EC: (-44.0, 44.0, -44.0, 44.0),         # CovWallEndcap02 (Havok-solid Covenant corner pillar)
         0x0021C948: (-112.0, 112.0, -40.0, 40.0),       # BOSBarricadeBase01Military (corral & barricade fences)
+        0x001ED581: (-360.0, 360.0, -70.0, 30.0),       # RoadSCJunkWall02 (Junktown scrap perimeter wall)
         # Custom 3D Monuments (0x01001D00..0x01001D09; gate arches 1D04 & 1D08 cut only their flanking towers below)
         0x01001D00: (-870.0, 870.0, 48.0, 1255.0),      # StatV13CathedralMonument nave (portal walkway Y<=48 stays NavMeshed)
         0x01001D01: (-640.0, 640.0, 48.0, 860.0),       # StatV13LostHillsSurfaceBunker main shell (doorway Y<=48 stays NavMeshed)
@@ -31906,10 +32417,11 @@ def build_esp_file(
         rz: float = 0.0,
         scale: float | None = None,
     ) -> None:
-        nonlocal next_ext_ref_fid
-        cx = max(CELL_MIN, min(CELL_MAX, int(math.floor(wx / 4096.0))))
-        cy = max(CELL_MIN, min(CELL_MAX, int(math.floor(wy / 4096.0))))
-        if not _in_bunker_build:
+        nonlocal next_ext_ref_fid, next_skirt_ref_fid
+        cx = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(wx / 4096.0))))
+        cy = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(wy / 4096.0))))
+        is_play_cell = is_playable_ext_cell(cx, cy)
+        if not _in_bunker_build and is_play_cell:
             for _bdx, _bdy in _surface_bunker_door_xy:
                 if (_bdx - 420.0) <= wx <= (_bdx + 540.0) and (_bdy + 20.0) <= wy <= (_bdy + 780.0):
                     r_subs_retired = (
@@ -31926,7 +32438,7 @@ def build_esp_file(
                 wz = -3000.0
             else:
                 wz = round(global_california_height(wx, wy) / 8.0) * 8.0
-        if wz > -1000.0:
+        if wz > -1000.0 and is_play_cell:
             _scl = scale if scale is not None else 1.0
             if base_fid in _solid_building_local_boxes:
                 _b_dx0, _b_dx1, _b_dy0, _b_dy1 = _solid_building_local_boxes[base_fid]
@@ -31954,8 +32466,12 @@ def build_esp_file(
         if scale is not None:
             r_subs.extend(pack_sub("XSCL", struct.pack("<f", scale)))
         r_subs.extend(pack_sub("DATA", struct.pack("<6f", wx, wy, wz, rx, ry, rz)))
-        ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_ext_ref_fid, bytes(r_subs)))
-        next_ext_ref_fid += 1
+        if is_play_cell:
+            ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_ext_ref_fid, bytes(r_subs)))
+            next_ext_ref_fid += 1
+        else:
+            ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_skirt_ref_fid, bytes(r_subs)))
+            next_skirt_ref_fid += 1
 
     def add_surface_bunker_entrance(
         door_x: float,
@@ -32527,27 +33043,40 @@ def build_esp_file(
     add_surface_bunker_entrance(33500.0, 13580.0, 240.0, sign_stat_fid=0x0100111F, with_cliff_backdrop=False)
     add_ext_scenery_ref(0x001F97BE, 32850.0, 13250.0, 250.0, 0.0, 0.0, 1.570796)     # Khan Raider Shack
     add_furnished_wasteland_cabin(32350.0, 13950.0, 240.0, rz=3.141593)              # Furnished Khan Outpost Cabin
-    add_ext_scenery_ref(0x001F97BE, 32850.0, 14350.0, 250.0, 0.0, 0.0, 3.141593)     # Khan Raider North Shack
+    add_ext_scenery_ref(0x001F97BE, 32950.0, 14620.0, 250.0, 0.0, 0.0, 3.141593)     # Khan Raider North Shack
     add_ext_scenery_ref(0x0021C948, 33180.0, 13180.0, 240.0, 0.0, 0.0, 0.3)          # Raider barricade
     add_ext_scenery_ref(0x0021C948, 33820.0, 13180.0, 240.0, 0.0, 0.0, 5.98)         # Raider barricade
 
-    # 3B. Junktown Ampliado (Ciudad Chatarra en +7500, +5500, +80 con Portón de Chatarra 0x01001D08),
-    #     Guarida de Kenji y los Skulz (-5500, +13000, +80) & Distrito del Casino de Gizmo (-4000, +2000, +80)
-    add_ext_scenery_ref(0x01001D08, 7500.0, 4420.0, 80.0, 0.0, 0.0, 0.0)             # StatV13JunktownScrapGate (Portón Monumental de Chatarra y Coches Apilados)
-    add_furnished_red_rocket_station(8380.0, 5500.0, 80.0, rz=4.712389)              # Almacén General Darkwater / Estación de Junktown (Lado Este)
-    add_furnished_wasteland_cabin(6660.0, 5720.0, 80.0, rz=3.141593)                 # Cuartel de la Guardia de Junktown (Capitán Lars, Lado Oeste)
-    add_furnished_wasteland_cabin(7500.0, 6680.0, 80.0, rz=4.712389)                 # Posada Crash House / Puesto de Tycho (Lado Norte)
-    add_furnished_roadside_diner(6480.0, 6480.0, 80.0, rz=1.570796)                  # Taberna «La Espumadera» (Skum Pitt de Neal, NO de Junktown)
-    add_ext_scenery_ref(0x002041B7, 6520.0, 4620.0, 80.0, 0.0, 0.0, 0.20)            # Muralla SO de autobús escolar de Junktown
-    add_ext_scenery_ref(0x002041B7, 8580.0, 6280.0, 80.0, 0.0, 0.0, 1.65)            # Muralla NE de autobús escolar de Junktown
-    add_ext_scenery_ref(0x0001F453, 7920.0, 5700.0, 80.0, 0.0, 0.0, 1.570796)        # Mostrador exterior de Killian Darkwater
-    add_ext_scenery_ref(0x01001197, 7910.0, 5700.0, 80.0, 0.0, 0.0, 0.0)             # Terminal del Almacén Darkwater (0x01001197 a Z=80.0)
-    add_ext_scenery_ref(0x0100114A, 7950.0, 5696.0, 136.5, 0.0, 0.0, 0.3)            # Acta de Arresto contra Gizmo (0x0100114A sobre la mesa)
-    add_ext_scenery_ref(0x0001F453, 7240.0, 6160.0, 80.0, 0.0, 0.0, 1.570796)        # Barra exterior de Neal frente a La Espumadera
-    add_ext_scenery_ref(0x001F97BE, 8280.0, 4640.0, 90.0, 0.0, 0.0, 0.0)             # Clínica y Laboratorio SE de Doc Morbid (despejada del Portón Sur)
-    add_ext_scenery_ref(0x00048281, 7480.0, 5660.0, 80.0, 0.0, 0.0, 0.0)             # Bidón de fuego central de la amplia plaza de Junktown
-    add_ext_scenery_ref(0x0008ADFA, 7480.0, 5660.0, 178.0, 0.0, 0.0, 0.0)
-    add_ext_scenery_ref(0x000560DC, 7500.0, 5660.0, 260.0, 0.0, 0.0, 0.0)
+    # 3B. Junktown Ampliado en 5 Distritos (4750..10250 x 2950..8150, Z=80 con >= 2.100 uds entre los 5 NPCs),
+    #     Guarida de Kenji (-5500, +13000, +80) & Distrito del Casino de Gizmo (-4000, +2000, +80)
+    add_ext_scenery_ref(0x01001D08, 7500.0, 2960.0, 80.0, 0.0, 0.0, 0.0)             # StatV13JunktownScrapGate (Puerta Sur hacia la Plaza)
+    add_ext_scenery_ref(0x002041B7, 6200.0, 2980.0, 80.0, 0.0, 0.0, 0.08)            # Muralla SO de autobús escolar de Junktown
+    add_ext_scenery_ref(0x002041B7, 8800.0, 2980.0, 80.0, 0.0, 0.0, 6.20)            # Muralla SE de autobús escolar de Junktown
+    for jw_x, jw_y, jw_rz in [
+        (4760.0, 3900.0, 1.570796), (4760.0, 4800.0, 1.570796), (4760.0, 6700.0, 1.570796),
+        (10240.0, 3900.0, 1.570796), (10240.0, 4800.0, 1.570796), (10240.0, 6700.0, 1.570796),
+        (5600.0, 8180.0, 0.0), (6450.0, 8180.0, 0.0), (8850.0, 8180.0, 0.0), (9650.0, 8180.0, 0.0),
+    ]:
+        add_ext_scenery_ref(0x001ED581, jw_x, jw_y, 80.0, 0.0, 0.0, jw_rz)          # Muros perimetrales de ciudad (abiertos en rutas Norte/Sur/Este)
+    # Distrito 1 SO: Cuartel de la Guardia de Junktown (Capitán Lars en 5950, 3650)
+    add_furnished_wasteland_cabin(5380.0, 3450.0, 80.0, rz=3.141593)
+    add_ext_scenery_ref(0x0021C948, 6360.0, 3360.0, 80.0, 0.0, 0.0, 0.35)
+    # Distrito 2 SE: Clínica y Laboratorio de Doc Morbid (9150, 3650 + Arcón 9360, 3720)
+    add_ext_scenery_ref(0x001F97BE, 9580.0, 3420.0, 90.0, 0.0, 0.0, 3.141593)
+    # Distrito 3 Este: Almacén General Darkwater (Killian en 8980, 5750)
+    add_furnished_red_rocket_station(9680.0, 5750.0, 80.0, rz=4.712389)
+    add_ext_scenery_ref(0x0001F453, 9200.0, 5920.0, 80.0, 0.0, 0.0, 1.570796)        # Mostrador exterior de Killian Darkwater
+    add_ext_scenery_ref(0x01001197, 9190.0, 5920.0, 80.0, 0.0, 0.0, 0.0)             # Terminal del Almacén Darkwater
+    add_ext_scenery_ref(0x0100114A, 9210.0, 5916.0, 136.5, 0.0, 0.0, 0.3)            # Acta de Arresto contra Gizmo sobre la mesa
+    # Distrito 4 Oeste: Posada Crash House (Tycho en 5750, 5850 + Dogmeat 5890, 5830)
+    add_furnished_wasteland_cabin(5160.0, 5850.0, 80.0, rz=3.141593)
+    # Distrito 5 Norte: Taberna «La Espumadera» / Skum Pitt (Neal en 7550, 7450)
+    add_furnished_roadside_diner(7920.0, 7700.0, 80.0, rz=0.0)
+    add_ext_scenery_ref(0x0001F453, 7620.0, 7620.0, 80.0, 0.0, 0.0, 0.0)             # Barra exterior de Neal frente a La Espumadera
+    # Plaza Central Despejada de Junktown (7500, 5500)
+    add_ext_scenery_ref(0x00048281, 7460.0, 5360.0, 80.0, 0.0, 0.0, 0.0)             # Bidón de fuego central de la plaza de Junktown
+    add_ext_scenery_ref(0x0008ADFA, 7460.0, 5360.0, 178.0, 0.0, 0.0, 0.0)
+    add_ext_scenery_ref(0x000560DC, 7500.0, 5360.0, 260.0, 0.0, 0.0, 0.0)
     # Distrito del Casino de Gizmo (-4000, 2000, 80), Hoguera SE de Vinnie (-2880, 1580, 80) & Guarida de Kenji (-5500, 13000, 80)
     add_ext_scenery_ref(0x0001F453, -4160.0, 2380.0, 80.0, 0.0, 0.0, 1.570796)       # Escritorio Ejecutivo de Gizmo en el Casino
     add_furnished_roadside_diner(-4000.0, 2780.0, 80.0, rz=1.570796)                 # Casino «Gizmo's»
@@ -32674,8 +33203,8 @@ def build_esp_file(
     add_furnished_super_duper_mart(24850.0, -3250.0, 0.0, rz=0.0)                   # Necropolis Super Duper Mart
     add_furnished_roadside_diner(32650.0, -3250.0, 0.0, rz=4.712389)                # Necropolis Roadside Diner
     necro_city_buildings = [
-        (0x0001A117, 25250.0, -950.0, 0.0, 1.570796),    # BldgBrick4Story6x2FreeComEntA (4-Story Commercial Block NW)
-        (0x00107E42, 25580.0, -950.0, 220.0, 1.570796),  # SignPharmacy01 on Commercial Block
+        (0x0001A117, 25250.0, -350.0, 0.0, 1.570796),    # BldgBrick4Story6x2FreeComEntA (4-Story Commercial Block NW)
+        (0x00107E42, 25580.0, -350.0, 220.0, 1.570796),  # SignPharmacy01 on Commercial Block
         (0x00001B3D, 33850.0, -1550.0, 0.0, 4.712389),   # BldgBrick7Story3x5FreeComEntA (7-Story Hotel Block NE — Motel Necrópolis)
         (0x00115C0A, 33320.0, -1550.0, 260.0, 4.712389), # SignHotelRexford on Hotel Block
         (0x00004B3B, 28250.0, -11850.0, 0.0, 0.0),       # BldgBrickLgWht2Story2x2ComGarageA (2-Story Brick Garage S)
@@ -32720,10 +33249,13 @@ def build_esp_file(
     add_ext_scenery_ref(0x00193508, 31500.0, -29550.0, 120.0, 0.0, 0.0, 0.0)        # Cúpula Blindada Norte de Investigación West Tek (fuera del cráter)
     add_ext_scenery_ref(0x0001A117, 29550.0, -31500.0, 120.0, 0.0, 0.0, 1.570796)   # Ala Oeste de Laboratorios Biológicos de West Tek
     add_ext_scenery_ref(0x0000466D, 33350.0, -31500.0, 120.0, 0.0, 0.0, 4.712389)   # Centro Este de Seguridad ZAX
-    add_ext_scenery_ref(0x001F9795, 33100.0, -32850.0, 120.0, 0.0, 0.0, 0.0)        # Barracón Militar SE de Descontaminación
+    add_ext_scenery_ref(0x001F9795, 33550.0, -33150.0, 120.0, 0.0, 0.0, 0.0)        # Barracón Militar SE de Descontaminación
     add_ext_scenery_ref(0x00118EEF, 31040.0, -33560.0, 120.0, 0.0, 0.0, 0.4)        # Bidón radiactivo Oeste de acceso a West Tek
     add_ext_scenery_ref(0x00118EF0, 31960.0, -33560.0, 120.0, 0.0, 0.0, 1.9)        # Bidón radiactivo Este de acceso a West Tek
     add_ext_scenery_ref(0x000560DC, 31500.0, -31500.0, 320.0, 0.0, 0.0, 0.0)
+    for wt_sx in (30988.0, 31244.0, 31500.0, 31756.0, 32012.0):
+        for wt_sy in (-34176.0, -33920.0, -33664.0, -33408.0):
+            add_ext_scenery_ref(0x00067A4B, wt_sx, wt_sy, 118.0, 0.0, 0.0, 0.0)
 
     # 6. Base Militar de Mariposa — Fachada Acorazada Monumental en el Extremo Noroeste (-31000, +31020, +280, NIF 0x01001D02)
     add_ext_scenery_ref(0x01001D02, -31000.0, 31020.0, 280.0, 0.0, 0.0, 0.0)        # StatV13MariposaBunkerFacade (Búnker Militar Pesado de Cubas VEF)
@@ -32745,9 +33277,9 @@ def build_esp_file(
     #    Adytum / Gun Runners / Seguidores (-4500, -31500, +40) & Nido de la Madre Sanguinario (+8500, -28000, +40)
     #    (El edificio intacto y el cráter nuclear son persistentes: 0x01009960..0x01009973)
     add_furnished_super_duper_mart(-21550.0, -31650.0, 40.0, rz=0.0)                # Super Duper Mart del Boneyard Oeste
-    add_ext_scenery_ref(0x0001A117, -17450.0, -31650.0, 40.0, 0.0, 0.0, 4.712389)   # Bloque Comercial de 4 Plantas del Boneyard
-    add_ext_scenery_ref(0x00107E42, -17780.0, -31650.0, 260.0, 0.0, 0.0, 4.712389)  # SignPharmacy01
-    add_ext_scenery_ref(0x00001B3D, -17550.0, -29950.0, 40.0, 0.0, 0.0, 3.141593)   # Rascacielos de 7 Plantas del Boneyard
+    add_ext_scenery_ref(0x0001A117, -18150.0, -32750.0, 40.0, 0.0, 0.0, 4.712389)   # Bloque Comercial de 4 Plantas del Boneyard
+    add_ext_scenery_ref(0x00107E42, -18480.0, -32750.0, 260.0, 0.0, 0.0, 4.712389)  # SignPharmacy01
+    add_ext_scenery_ref(0x00001B3D, -18100.0, -29550.0, 40.0, 0.0, 0.0, 3.141593)   # Rascacielos de 7 Plantas del Boneyard
     add_ext_scenery_ref(0x00004B3B, -21350.0, -30050.0, 40.0, 0.0, 0.0, 1.570796)   # Garaje de Ladrillo de 2 Plantas
     # 7B. Distrito Ampliado de El Boneyard en 7 Recintos Diferenciados (-5600, -32200, 40)
     # --- Recinto Central de Llegada (-5600, -32200, Z=40) ---
@@ -32851,15 +33383,15 @@ def build_esp_file(
     add_furnished_wasteland_cabin(-500.0, 28880.0, 240.0, rz=4.712389)
     add_ext_loot_container_ref(0x0100154A, -380.0, 28620.0, 240.0, rz=0.0, lock_level=25)
     add_ext_loot_container_ref(0x0100154C, -500.0, 28660.0, 240.0, rz=0.4)
-    add_ext_scenery_ref(0x000E6939, -180.0, 28180.0, 268.0, 0.0, 0.0, 0.0)
-    add_ext_scenery_ref(0x001932C9, 120.0, 28480.0, 240.0, 0.0, 0.0, 0.0)
+    add_ext_scenery_ref(0x000E6939, -980.0, 28120.0, 268.0, 0.0, 0.0, 0.0)
+    add_ext_scenery_ref(0x001932C9, 360.0, 28480.0, 240.0, 0.0, 0.0, 0.0)
     add_ext_scenery_ref(0x00048281, -500.0, 28340.0, 240.0, 0.0, 0.0, 0.0)
     add_ext_scenery_ref(0x0008ADFA, -500.0, 28340.0, 338.0, 0.0, 0.0, 0.0)
     # B) Estación de Servicio y Talleres del Valle Central (14000.0, 5200.0, 80.0 — entre Junktown y el Concesionario de Bob)
     add_furnished_red_rocket_station(13680.0, 5200.0, 80.0, rz=0.0)
     add_ext_loot_container_ref(0x0100154B, 14000.0, 4920.0, 80.0, rz=0.0, lock_level=50)
     add_ext_loot_container_ref(0x0100154E, 14260.0, 5140.0, 80.0, rz=0.9)
-    add_ext_scenery_ref(0x00004B3B, 14520.0, 5200.0, 80.0, 0.0, 0.0, 4.712389)
+    add_ext_scenery_ref(0x00004B3B, 14820.0, 5200.0, 80.0, 0.0, 0.0, 4.712389)
     # C) Diner de la Autopista Occidental (-22500.0, 1200.0, 120.0 — entre la Granja de Irwin y Lost Hills)
     add_furnished_roadside_diner(-22220.0, 1200.0, 120.0, rz=1.570796)
     add_furnished_wasteland_cabin(-22920.0, 1250.0, 120.0, rz=0.0)
@@ -32867,8 +33399,8 @@ def build_esp_file(
     add_ext_loot_container_ref(0x0100154D, -23140.0, 1400.0, 120.0, rz=1.1)
     # D) Suburbio en Ruinas del Este de Los Ángeles (1800.0, -29800.0, 40.0 — entre Adytum y el Nido Sanguinario)
     add_ext_scenery_ref(0x00237CA7, 1800.0, -29320.0, 64.0, 0.0, 0.0, 0.0)
-    add_ext_scenery_ref(0x000E6939, 1180.0, -29880.0, 68.0, 0.0, 0.0, 1.570796)
-    add_ext_scenery_ref(0x000E693A, 2420.0, -29880.0, 68.0, 0.0, 0.0, 4.712389)
+    add_ext_scenery_ref(0x000E6939, 760.0, -29880.0, 68.0, 0.0, 0.0, 1.570796)
+    add_ext_scenery_ref(0x000E693A, 2860.0, -29880.0, 68.0, 0.0, 0.0, 4.712389)
     add_ext_loot_container_ref(0x0100154A, 1800.0, -30020.0, 40.0, rz=0.3, lock_level=25)
     add_ext_loot_container_ref(0x0100154F, 1580.0, -29920.0, 40.0, rz=1.4)
     # D2) 16 Nuevos Asentamientos Menores, Casas Visitables, Diners y Estaciones Red Rocket del Yermo (Cajas Fuertes + Suministros)
@@ -32920,8 +33452,8 @@ def build_esp_file(
     add_ext_scenery_ref(0x0020A6F2, -31840.0, 16820.0, 160.0, 0.0, 0.0, 0.8)
     add_ext_scenery_ref(0x0020A6F3, -31140.0, 16840.0, 160.0, 0.0, 0.0, 2.3)
     add_ext_scenery_ref(0x0020A6F2, -31120.0, 16160.0, 160.0, 0.0, 0.0, 4.1)
-    add_ext_scenery_ref(0x000F40EF, -31680.0, 16740.0, 160.0, 0.0, 0.0, 1.2)
-    add_ext_scenery_ref(0x000F40F1, -31280.0, 16280.0, 160.0, 0.0, 0.0, 3.4)
+    add_ext_scenery_ref(0x000F40EF, -31520.0, 16860.0, 160.0, 0.0, 0.0, 1.2)
+    add_ext_scenery_ref(0x000F40F1, -31460.0, 16140.0, 160.0, 0.0, 0.0, 3.4)
     add_ext_scenery_ref(0x0018B9CD, -31610.0, 16420.0, 160.0, 0.0, 0.0, 0.6)
     add_ext_scenery_ref(0x00048281, -31980.0, 16340.0, 160.0, 0.0, 0.0, 0.0)
     add_ext_scenery_ref(0x0008ADFA, -31980.0, 16340.0, 258.0, 0.0, 0.0, 0.0)
@@ -32976,33 +33508,11 @@ def build_esp_file(
     add_ext_scenery_ref(0x000DF45A, -30840.0, 2560.0, None, 0.0, 0.0, 5.10)         # Enc 5: Banco frente a la brisa del Pacífico
 
     # 8. Pre-War Highway Telephone Poles, Wrecked Cars, Desert Boulders & Dead Trees across 20x20 Southern California
-    _road_corridor_segments: list[tuple[float, float, float, float]] = [
-        # Northern Sierra & Mojave Pass: Temporal Bridge -> Vault 13 -> Shady Sands -> Diana -> Vault 15
-        (-18000.0, 33500.0, -7000.0, 33000.0),
-        (-7000.0, 33000.0, -500.0, 28500.0),
-        (-500.0, 28500.0, 6500.0, 23500.0),
-        (6500.0, 23500.0, 21500.0, 18500.0),
-        (21500.0, 18500.0, 33500.0, 13500.0),
-        # Central Valley Highway: Shady Sands -> Junktown -> Bob's -> Necropolis
-        (6500.0, 23500.0, 7500.0, 5500.0),
-        (7500.0, 5500.0, 20500.0, 5000.0),
-        (20500.0, 5000.0, 29000.0, -2000.0),
-        # Merchant Crossroads: Junktown -> El Eje -> Adytum -> La Catedral
-        (7500.0, 5500.0, -3500.0, -13500.0),
-        (-3500.0, -13500.0, -5600.0, -32200.0),
-        (-5600.0, -32200.0, -19500.0, -31500.0),
-        # Western Military Highway: Mariposa -> Western Diner -> Lost Hills -> La Catedral & Lost Hills -> El Eje
-        (-31000.0, 31000.0, -22500.0, 1200.0),
-        (-22500.0, 1200.0, -24500.0, -7500.0),
-        (-24500.0, -7500.0, -19500.0, -31500.0),
-        (-24500.0, -7500.0, -3500.0, -13500.0),
-        # Eastern & SE Routes: El Eje -> Necropolis & El Eje -> Nuka-Cola Wreck -> El Resplandor (SE)
-        (-3500.0, -13500.0, 28000.0, -8000.0),
-        (-3500.0, -13500.0, 10500.0, -15500.0),
-        (10500.0, -15500.0, 31500.0, -31500.0),
-    ]
+    _road_corridor_segments: list[tuple[float, float, float, float]] = list(HIGHWAY_CORRIDORS)
 
-    # Exclusion zones around all 30 Location Plateaus + Necropolis Urban Basin + Arroyo Camp & SW Sunset Corridor
+    # Phase 2 Civil Engineering & Phase 3 Horizon geometry/exclusions were pre-computed above w_v13_g8
+
+    # Exclusion zones around all 30 Location Plateaus + Necropolis Urban Basin + Arroyo Camp, Sunset Corridor & Phase 2 Civil Engineering
     bunker_clear_zones: list[tuple[float, float, float]] = [
         (px_pl, py_pl, rf_pl + 220.0)
         for (px_pl, py_pl, _pz_pl, rf_pl, _rb_pl) in LOCATION_PLATEAUS
@@ -33013,28 +33523,126 @@ def build_esp_file(
         (-7550.0, 32200.0, 380.0),   # SW sunset walk corridor segment 2
         (-7950.0, 31900.0, 380.0),   # SW sunset walk corridor segment 3
     ]
+    bunker_clear_zones.extend(_civ_excl_zones)
+    bunker_clear_zones.extend(_hor_excl_zones)
+    bunker_clear_zones.extend(_p4_excl_zones)
     _nx0_clr, _nx1_clr, _ny0_clr, _ny1_clr = NECROPOLIS_BASIN_BOUNDS
+
+    # Unified 2D spatial-hash collision guard (512u grid) over Base Buildings, Phase 2, Phase 3, Phase 4 & placed boulders
+    _SH_CELL = 512.0
+    _obstacle_hash: dict[tuple[int, int], list[tuple[float, float, float, float, float, float, float, float]]] = {}
+    _boulder_hash: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
+    _LARGE_BOULDER_FIDS = {0x000FDB9A, 0x0020A6F2, 0x0020A6F3, 0x0020A6F4, 0x000969CA}
+
+    def _hash_oriented_box(
+        cx_b: float, cy_b: float, rz_b: float, lx0: float, lx1: float, ly0: float, ly1: float
+    ) -> None:
+        c_b, s_b = math.cos(rz_b), math.sin(rz_b)
+        xs_b: list[float] = []
+        ys_b: list[float] = []
+        for lx_c in (lx0, lx1):
+            for ly_c in (ly0, ly1):
+                xs_b.append(cx_b + lx_c * c_b + ly_c * s_b)
+                ys_b.append(cy_b - lx_c * s_b + ly_c * c_b)
+        gx0 = int(math.floor(min(xs_b) / _SH_CELL))
+        gx1 = int(math.floor(max(xs_b) / _SH_CELL))
+        gy0 = int(math.floor(min(ys_b) / _SH_CELL))
+        gy1 = int(math.floor(max(ys_b) / _SH_CELL))
+        rec = (cx_b, cy_b, c_b, s_b, lx0, lx1, ly0, ly1)
+        for gx_h in range(gx0, gx1 + 1):
+            for gy_h in range(gy0, gy1 + 1):
+                _obstacle_hash.setdefault((gx_h, gy_h), []).append(rec)
+
+    def _hash_boulder_circle(bx_c: float, by_c: float, br_c: float) -> None:
+        gx0 = int(math.floor((bx_c - br_c) / _SH_CELL))
+        gx1 = int(math.floor((bx_c + br_c) / _SH_CELL))
+        gy0 = int(math.floor((by_c - br_c) / _SH_CELL))
+        gy1 = int(math.floor((by_c + br_c) / _SH_CELL))
+        rec = (bx_c, by_c, br_c)
+        for gx_h in range(gx0, gx1 + 1):
+            for gy_h in range(gy0, gy1 + 1):
+                _boulder_hash.setdefault((gx_h, gy_h), []).append(rec)
+
+    for _bx0, _bx1, _by0, _by1 in _solid_building_navm_cut_boxes:
+        _hash_oriented_box(
+            0.5 * (_bx0 + _bx1), 0.5 * (_by0 + _by1), 0.0,
+            -0.5 * (_bx1 - _bx0) - 80.0, 0.5 * (_bx1 - _bx0) + 80.0,
+            -0.5 * (_by1 - _by0) - 80.0, 0.5 * (_by1 - _by0) + 80.0,
+        )
+    for _cp_h in _civ_pieces:
+        if _cp_h.category == "road" and _cp_h.base_fid in (0x000217F8, 0x000219A6, 0x00021D94, 0x00021D93, 0x000217FB, 0x000217F9, 0x00021C2B, 0x00021C24, 0x00021C26):
+            _hash_oriented_box(_cp_h.wx, _cp_h.wy, _cp_h.rz, -520.0, 520.0, -400.0, 400.0)
+        elif _cp_h.category == "viaduct" or _cp_h.base_fid in (0x00107993, 0x001DF4BD):
+            _hash_oriented_box(_cp_h.wx, _cp_h.wy, 0.0, -900.0, 900.0, -900.0, 900.0)
+        else:
+            _hash_oriented_box(_cp_h.wx, _cp_h.wy, 0.0, -480.0, 480.0, -480.0, 480.0)
+    for _hp_h in _hor_pieces:
+        if _hp_h.base_fid in (0x00240C27, 0x00240C24):  # BNDS_TOWER_SPLINE, BNDS_WIRE_SPLINE
+            continue
+        _hr_h = 620.0 if _hp_h.category in ("powerline", "billboard", "gantry", "biome_cliff") else 420.0
+        _hash_oriented_box(_hp_h.wx, _hp_h.wy, 0.0, -_hr_h, _hr_h, -_hr_h, _hr_h)
+        if _hp_h.category == "biome_cliff":
+            _hash_boulder_circle(_hp_h.wx, _hp_h.wy, 950.0)
+    for _p4_h in _p4_ext_refs:
+        if _p4_h.is_achr or _p4_h.category not in ("building", "suitcase", "door"):
+            continue
+        _hash_oriented_box(_p4_h.wx, _p4_h.wy, 0.0, -260.0, 260.0, -260.0, 260.0)
+
+    def _is_clear_of_obstacles(wx_pt: float, wy_pt: float, radius: float = 0.0) -> bool:
+        gx0 = int(math.floor((wx_pt - radius) / _SH_CELL))
+        gx1 = int(math.floor((wx_pt + radius) / _SH_CELL))
+        gy0 = int(math.floor((wy_pt - radius) / _SH_CELL))
+        gy1 = int(math.floor((wy_pt + radius) / _SH_CELL))
+        for gx_h in range(gx0, gx1 + 1):
+            for gy_h in range(gy0, gy1 + 1):
+                for cx_b, cy_b, c_b, s_b, lx0, lx1, ly0, ly1 in _obstacle_hash.get((gx_h, gy_h), ()):
+                    dx_b = wx_pt - cx_b
+                    dy_b = wy_pt - cy_b
+                    lx_p = dx_b * c_b - dy_b * s_b
+                    ly_p = dx_b * s_b + dy_b * c_b
+                    if (lx0 - radius) < lx_p < (lx1 + radius) and (ly0 - radius) < ly_p < (ly1 + radius):
+                        return False
+        return True
+
+    def _is_clear_of_boulders(wx_pt: float, wy_pt: float, tree_or_shrub: bool = True) -> bool:
+        min_floor = 320.0 if tree_or_shrub else 240.0
+        extra = 90.0 if tree_or_shrub else 40.0
+        gx0 = int(math.floor((wx_pt - 450.0) / _SH_CELL))
+        gx1 = int(math.floor((wx_pt + 450.0) / _SH_CELL))
+        gy0 = int(math.floor((wy_pt - 450.0) / _SH_CELL))
+        gy1 = int(math.floor((wy_pt + 450.0) / _SH_CELL))
+        for gx_h in range(gx0, gx1 + 1):
+            for gy_h in range(gy0, gy1 + 1):
+                for bx_c, by_c, br_c in _boulder_hash.get((gx_h, gy_h), ()):
+                    if math.hypot(wx_pt - bx_c, wy_pt - by_c) < max(min_floor, br_c + extra):
+                        return False
+        return True
 
     def _is_clear_of_bunkers(wx_pt: float, wy_pt: float) -> bool:
         if wx_pt < _coastline_x(wy_pt) + 350.0:
             return False
         if (_nx0_clr - 300.0) <= wx_pt <= (_nx1_clr + 300.0) and (_ny0_clr - 300.0) <= wy_pt <= (_ny1_clr + 300.0):
             return False
+        if 4300.0 <= wx_pt <= 10700.0 and 2500.0 <= wy_pt <= 8600.0:
+            return False
         for bx_c, by_c, br_c in bunker_clear_zones:
             if math.hypot(wx_pt - bx_c, wy_pt - by_c) < br_c:
                 return False
         return True
 
-    highway_pole_waypoints: list[tuple[float, float]] = []
+    highway_pole_waypoints: list[tuple[float, float, float, float, float]] = []
     for _sx0, _sy0, _sx1, _sy1 in _road_corridor_segments:
         _seg_len = math.hypot(_sx1 - _sx0, _sy1 - _sy0)
+        _ux_seg = (_sx1 - _sx0) / max(1.0, _seg_len)
+        _uy_seg = (_sy1 - _sy0) / max(1.0, _seg_len)
+        _seg_rz = (-math.atan2(_uy_seg, _ux_seg)) % (2.0 * math.pi)
         _n_poles = max(2, int(_seg_len // 3200.0))
         for _pi in range(1, _n_poles):
             _pt_t = _pi / float(_n_poles)
             _pwx = _sx0 + (_sx1 - _sx0) * _pt_t
             _pwy = _sy0 + (_sy1 - _sy0) * _pt_t
             if _is_clear_of_bunkers(_pwx, _pwy):
-                highway_pole_waypoints.append((_pwx, _pwy))
+                highway_pole_waypoints.append((_pwx, _pwy, _ux_seg, _uy_seg, _seg_rz))
 
     # Authentic Fallout4.esm Wasteland Prop Palettes for Procedural Scatter
     wasteland_shrubs = [
@@ -33050,8 +33658,8 @@ def build_esp_file(
         0x0013384E,  # Bramble02
         0x0013384B,  # BeachGrassBluffSmall
         0x00133849,  # BeachGrassBluffMed
-        0x001A97DC,  # TreeCedarShrub01
-        0x001A97DD,  # TreeCedarShrub02
+        0x0018BA4F,  # NFCreosote01
+        0x0018BA50,  # NFCreosote02
     ]
     wasteland_rocks = [
         0x0020A6F2,  # RockBoulder01_GS
@@ -33099,14 +33707,27 @@ def build_esp_file(
     ]
 
     def add_wasteland_boulder(rk_fid: int, wx_r: float, wy_r: float, rot_z: float, scl_r: float) -> None:
-        """Places a 100% closed 3D boulder slightly embedded into the desert terrain with natural tilt."""
+        """Places a 100% closed 3D boulder seated by 4-corner terrain height and clear of structures/trees."""
+        r_boulder = (260.0 if rk_fid in _LARGE_BOULDER_FIDS else 180.0) * scl_r
+        if not _is_clear_of_obstacles(wx_r, wy_r, r_boulder * 0.7):
+            return
         if math.hypot(wx_r - 20000.0, wy_r - (-33500.0)) < 1150.0:
             gz = -3000.0
         else:
-            gz = global_california_height(wx_r, wy_r) - 12.0
-        rx_t = 0.08 * math.sin(rot_z * 1.7)
-        ry_t = 0.08 * math.cos(rot_z * 1.3)
+            d_c = 180.0 * scl_r
+            zs_b = [
+                global_california_height(wx_r + dx_b, wy_r + dy_b)
+                for dx_b in (-d_c, d_c)
+                for dy_b in (-d_c, d_c)
+            ]
+            if max(zs_b) - min(zs_b) > 130.0:
+                return
+            gz = min(zs_b) - 14.0 * scl_r
+        rx_t = 0.04 * math.sin(rot_z * 1.7)
+        ry_t = 0.04 * math.cos(rot_z * 1.3)
         add_ext_scenery_ref(rk_fid, wx_r, wy_r, gz, rx_t, ry_t, rot_z, scl_r)
+        if gz > -1000.0:
+            _hash_boulder_circle(wx_r, wy_r, r_boulder)
 
     def add_wasteland_tire_or_barrel(tb_fid: int, wx_b: float, wy_b: float, rot_z: float) -> None:
         gz = global_california_height(wx_b, wy_b)
@@ -33119,28 +33740,32 @@ def build_esp_file(
             ry_t = 0.09 * math.cos(rot_z)
             add_ext_scenery_ref(tb_fid, wx_b, wy_b, gz - 2.0, rx_t, ry_t, rot_z)
 
-    for idx_hp, (hpx, hpy) in enumerate(highway_pole_waypoints):
-        add_ext_scenery_ref(0x000D8E6F, hpx, hpy, None, 0.0, 0.0, 0.0)
+    for idx_hp, (hpx, hpy, _ux_seg, _uy_seg, _seg_rz) in enumerate(highway_pole_waypoints):
+        _nx_seg, _ny_seg = -_uy_seg, _ux_seg
+        _pole_x = hpx + 640.0 * _nx_seg
+        _pole_y = hpy + 640.0 * _ny_seg
+        if _is_clear_of_bunkers(_pole_x, _pole_y) and _is_clear_of_obstacles(_pole_x, _pole_y, 80.0):
+            add_ext_scenery_ref(0x000D8E6F, _pole_x, _pole_y, None, 0.0, 0.0, _seg_rz)
         if idx_hp % 2 == 0:
             car_base = 0x0019B425 if (idx_hp % 6 == 0) else (0x00181E11 if (idx_hp % 6 == 2) else 0x00183EAF)
-            cx_car = hpx + 190.0 * math.cos(idx_hp * 1.1)
-            cy_car = hpy - 160.0 * math.sin(idx_hp * 1.3)
-            if _is_clear_of_bunkers(cx_car, cy_car):
-                add_ext_scenery_ref(car_base, cx_car, cy_car, None, 0.0, 0.0, float(idx_hp) * 0.75)
+            cx_car = hpx - 110.0 * _ux_seg - 680.0 * _nx_seg
+            cy_car = hpy - 110.0 * _uy_seg - 680.0 * _ny_seg
+            if _is_clear_of_bunkers(cx_car, cy_car) and _is_clear_of_obstacles(cx_car, cy_car, 160.0):
+                add_ext_scenery_ref(car_base, cx_car, cy_car, None, 0.0, 0.0, (_seg_rz + 0.18 * math.sin(idx_hp)) % (2.0 * math.pi))
         sign_fid = wasteland_road_signs[idx_hp % len(wasteland_road_signs)]
-        sx_p = hpx - 140.0
-        sy_p = hpy + 95.0
-        if _is_clear_of_bunkers(sx_p, sy_p):
-            add_ext_scenery_ref(sign_fid, sx_p, sy_p, None, 0.0, 0.0, float(idx_hp) * 0.9)
+        sx_p = hpx + 60.0 * _ux_seg - 610.0 * _nx_seg
+        sy_p = hpy + 60.0 * _uy_seg - 610.0 * _ny_seg
+        if _is_clear_of_bunkers(sx_p, sy_p) and _is_clear_of_obstacles(sx_p, sy_p, 80.0):
+            add_ext_scenery_ref(sign_fid, sx_p, sy_p, None, 0.0, 0.0, _seg_rz)
         tb_fid = wasteland_tires_barrels[(idx_hp * 3) % len(wasteland_tires_barrels)]
-        tb_x = hpx + 115.0
-        tb_y = hpy + 85.0
-        if _is_clear_of_bunkers(tb_x, tb_y):
+        tb_x = hpx - 85.0 * _ux_seg + 620.0 * _nx_seg
+        tb_y = hpy - 85.0 * _uy_seg + 620.0 * _ny_seg
+        if _is_clear_of_bunkers(tb_x, tb_y) and _is_clear_of_obstacles(tb_x, tb_y, 80.0):
             add_wasteland_tire_or_barrel(tb_fid, tb_x, tb_y, float(idx_hp) * 1.4)
         jk_fid = wasteland_junk_debris[(idx_hp * 5) % len(wasteland_junk_debris)]
-        jk_x = hpx - 175.0
-        jk_y = hpy - 125.0
-        if _is_clear_of_bunkers(jk_x, jk_y):
+        jk_x = hpx + 135.0 * _ux_seg - 710.0 * _nx_seg
+        jk_y = hpy + 135.0 * _uy_seg - 710.0 * _ny_seg
+        if _is_clear_of_bunkers(jk_x, jk_y) and _is_clear_of_obstacles(jk_x, jk_y, 110.0):
             add_ext_scenery_ref(jk_fid, jk_x, jk_y, None, 0.0, 0.0, float(idx_hp) * 0.6)
 
     # Dense Procedural First-Stretch Corridor Scatter (Vault 13 [-7000, 33000] -> Shady Sands [6500, 23500])
@@ -33149,38 +33774,66 @@ def build_esp_file(
         fs_base_x = -7000.0 + fs_t * 13500.0
         fs_road_y = 33000.0 - fs_t * 9500.0
         side_sign = 1.0 if (idx_fs % 2 == 0) else -1.0
-        lat_dist = 240.0 + ((idx_fs * 173) % 1050)
+        lat_dist = 440.0 + ((idx_fs * 173) % 1050)
         px_fs = fs_base_x + 110.0 * math.sin(idx_fs * 2.1)
         py_fs = fs_road_y + side_sign * lat_dist
-        if not _is_clear_of_bunkers(px_fs, py_fs):
+        if not _is_clear_of_bunkers(px_fs, py_fs) or highway_proximity(px_fs, py_fs) > 0.14:
             continue
         rot_fs = float((idx_fs * 47) % 628) / 100.0
-        sh_fid = wasteland_shrubs[(idx_fs * 3) % len(wasteland_shrubs)]
-        add_ext_scenery_ref(sh_fid, px_fs, py_fs, None, 0.0, 0.0, rot_fs, 0.85 + 0.35 * ((idx_fs % 5) / 4.0))
-        rk_fid = wasteland_rocks[(idx_fs * 7) % len(wasteland_rocks)]
-        rk_x = px_fs + 95.0
-        rk_y = py_fs - 75.0 * side_sign
-        if _is_clear_of_bunkers(rk_x, rk_y):
+        _fs_rocks, _fs_shrubs, _fs_trees, _fs_debris = get_biome_palette(px_fs, py_fs)
+        rk_fid = _fs_rocks[(idx_fs * 7) % len(_fs_rocks)]
+        rk_x = px_fs + 280.0
+        rk_y = py_fs - 260.0 * side_sign
+        if _is_clear_of_bunkers(rk_x, rk_y) and highway_proximity(rk_x, rk_y) <= 0.14:
             add_wasteland_boulder(rk_fid, rk_x, rk_y, rot_fs * 0.7, 0.75 + 0.4 * ((idx_fs % 4) / 3.0))
+        sh_fid = _fs_shrubs[(idx_fs * 3) % len(_fs_shrubs)]
+        if _is_clear_of_obstacles(px_fs, py_fs, 80.0) and _is_clear_of_boulders(px_fs, py_fs, tree_or_shrub=True):
+            add_ext_scenery_ref(sh_fid, px_fs, py_fs, None, 0.0, 0.0, rot_fs, 0.85 + 0.35 * ((idx_fs % 5) / 4.0))
         if idx_fs % 2 == 0:
             prop_fid = wasteland_tires_barrels[(idx_fs // 2) % len(wasteland_tires_barrels)]
-            tb_fx = px_fs - 80.0
-            tb_fy = py_fs + 60.0 * side_sign
-            if _is_clear_of_bunkers(tb_fx, tb_fy):
+            tb_fx = px_fs - 190.0
+            tb_fy = py_fs + 160.0 * side_sign
+            if (
+                _is_clear_of_bunkers(tb_fx, tb_fy)
+                and highway_proximity(tb_fx, tb_fy) <= 0.14
+                and _is_clear_of_obstacles(tb_fx, tb_fy, 80.0)
+                and _is_clear_of_boulders(tb_fx, tb_fy, tree_or_shrub=False)
+            ):
                 add_wasteland_tire_or_barrel(prop_fid, tb_fx, tb_fy, rot_fs * 1.3)
         if idx_fs % 3 == 0:
-            deb_fid = wasteland_junk_debris[(idx_fs // 3) % len(wasteland_junk_debris)]
-            add_ext_scenery_ref(deb_fid, px_fs + 140.0, py_fs + 90.0 * side_sign, None, 0.0, 0.0, rot_fs * 0.5)
+            deb_fid = _fs_debris[(idx_fs // 3) % len(_fs_debris)]
+            deb_x = px_fs + 200.0
+            deb_y = py_fs + 210.0 * side_sign
+            if (
+                _is_clear_of_bunkers(deb_x, deb_y)
+                and highway_proximity(deb_x, deb_y) <= 0.14
+                and _is_clear_of_obstacles(deb_x, deb_y, 100.0)
+                and _is_clear_of_boulders(deb_x, deb_y, tree_or_shrub=False)
+            ):
+                add_ext_scenery_ref(deb_fid, deb_x, deb_y, None, 0.0, 0.0, rot_fs * 0.5)
         if idx_fs % 7 == 0:
-            dtree = 0x001236B5 if (idx_fs % 14 == 0) else 0x001236B6
-            add_ext_scenery_ref(dtree, px_fs - 160.0, py_fs + 180.0 * side_sign, None, 0.0, 0.0, rot_fs)
+            dtree = _fs_trees[(idx_fs // 7) % len(_fs_trees)]
+            dt_x = px_fs - 220.0
+            dt_y = py_fs + 240.0 * side_sign
+            if (
+                _is_clear_of_bunkers(dt_x, dt_y)
+                and highway_proximity(dt_x, dt_y) <= 0.14
+                and _is_clear_of_obstacles(dt_x, dt_y, 120.0)
+                and _is_clear_of_boulders(dt_x, dt_y, tree_or_shrub=True)
+            ):
+                add_ext_scenery_ref(dtree, dt_x, dt_y, None, 0.0, 0.0, rot_fs)
 
-    # Global Procedural Wilderness Scatter across all 400 Exterior Cells (cx, cy in CELL_MIN..CELL_MAX)
-    # 3x3 sub-grid per cell = up to 9 natural clusters per cell (~3,200+ props across 20x20 Southern California)
+    # Global Procedural Wilderness Scatter across all 400 playable + 176 visual skirt Exterior Cells
+    # Preserves deterministic FormIDs & seeds across playable cells [-10..+9] and scatters rocks/shrubs into skirt cells [-12..+11]
     _grid_span = CELL_MAX - CELL_MIN + 1
-    for cy_s in range(CELL_MIN, CELL_MAX + 1):
-        for cx_s in range(CELL_MIN, CELL_MAX + 1):
-            cell_seed = (cy_s - CELL_MIN) * _grid_span + (cx_s - CELL_MIN)
+    _skirt_span = SKIRT_CELL_MAX - SKIRT_CELL_MIN + 1
+    for cy_s in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1):
+        for cx_s in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1):
+            is_play_s = is_playable_ext_cell(cx_s, cy_s)
+            if is_play_s:
+                cell_seed = (cy_s - CELL_MIN) * _grid_span + (cx_s - CELL_MIN)
+            else:
+                cell_seed = 1000 + (cy_s - SKIRT_CELL_MIN) * _skirt_span + (cx_s - SKIRT_CELL_MIN)
             for s_r in range(3):
                 for s_c in range(3):
                     pt_idx = cell_seed * 9 + s_r * 3 + s_c
@@ -33188,32 +33841,68 @@ def build_esp_file(
                     jy = 420.0 * math.cos(pt_idx * 2.19 - cy_s * 1.1)
                     wx_p = cx_s * 4096.0 + (s_c + 0.5) * (4096.0 / 3.0) + jx
                     wy_p = cy_s * 4096.0 + (s_r + 0.5) * (4096.0 / 3.0) + jy
-                    if not _is_clear_of_bunkers(wx_p, wy_p):
+                    if not is_play_s:
+                        if max(abs(wx_p), abs(wy_p)) >= 45500.0 or wx_p <= _coastline_x(wy_p) + 500.0:
+                            continue
+                    if not _is_clear_of_bunkers(wx_p, wy_p) or highway_proximity(wx_p, wy_p) > 0.12:
                         continue
                     rot_p = float((pt_idx * 53) % 628) / 100.0
                     scl_p = 0.80 + 0.40 * ((pt_idx % 5) / 4.0)
 
-                    rk_base = wasteland_rocks[pt_idx % len(wasteland_rocks)]
-                    sh_base = wasteland_shrubs[(pt_idx * 3) % len(wasteland_shrubs)]
+                    _gl_rocks, _gl_shrubs, _gl_trees, _gl_debris = get_biome_palette(wx_p, wy_p)
+                    rk_base = _gl_rocks[pt_idx % len(_gl_rocks)]
+                    sh_base = _gl_shrubs[(pt_idx * 3) % len(_gl_shrubs)]
                     add_wasteland_boulder(rk_base, wx_p, wy_p, rot_p, scl_p)
-                    add_ext_scenery_ref(sh_base, wx_p + 115.0, wy_p - 95.0, None, 0.0, 0.0, rot_p * 0.8, scl_p)
+                    sh_wx, sh_wy = wx_p + 320.0, wy_p - 290.0
+                    if (
+                        _is_clear_of_bunkers(sh_wx, sh_wy)
+                        and _is_clear_of_obstacles(sh_wx, sh_wy, 80.0)
+                        and _is_clear_of_boulders(sh_wx, sh_wy, tree_or_shrub=True)
+                    ):
+                        add_ext_scenery_ref(sh_base, sh_wx, sh_wy, None, 0.0, 0.0, rot_p * 0.8, scl_p)
+
+                    if not is_play_s:
+                        continue
 
                     mod_v = pt_idx % 6
                     if mod_v == 0:
                         tb_base = wasteland_tires_barrels[(pt_idx // 6) % len(wasteland_tires_barrels)]
-                        tb_wx = wx_p - 125.0
-                        tb_wy = wy_p + 85.0
-                        if _is_clear_of_bunkers(tb_wx, tb_wy):
+                        tb_wx = wx_p - 260.0
+                        tb_wy = wy_p + 210.0
+                        if (
+                            _is_clear_of_bunkers(tb_wx, tb_wy)
+                            and _is_clear_of_obstacles(tb_wx, tb_wy, 80.0)
+                            and _is_clear_of_boulders(tb_wx, tb_wy, tree_or_shrub=False)
+                        ):
                             add_wasteland_tire_or_barrel(tb_base, tb_wx, tb_wy, rot_p * 1.2)
                     elif mod_v == 1:
-                        jk_base = wasteland_junk_debris[(pt_idx // 6) % len(wasteland_junk_debris)]
-                        add_ext_scenery_ref(jk_base, wx_p + 145.0, wy_p + 110.0, None, 0.0, 0.0, rot_p * 0.6)
+                        jk_base = _gl_debris[(pt_idx // 6) % len(_gl_debris)]
+                        jk_wx, jk_wy = wx_p + 290.0, wy_p + 250.0
+                        if (
+                            _is_clear_of_bunkers(jk_wx, jk_wy)
+                            and _is_clear_of_obstacles(jk_wx, jk_wy, 100.0)
+                            and _is_clear_of_boulders(jk_wx, jk_wy, tree_or_shrub=False)
+                        ):
+                            add_ext_scenery_ref(jk_base, jk_wx, jk_wy, None, 0.0, 0.0, rot_p * 0.6)
                     elif mod_v == 2:
-                        tree_base = 0x001236B5 if ((pt_idx // 6) % 2 == 0) else 0x001236B6
-                        add_ext_scenery_ref(tree_base, wx_p - 160.0, wy_p - 130.0, None, 0.0, 0.0, rot_p)
+                        tree_base = _gl_trees[(pt_idx // 6) % len(_gl_trees)]
+                        tr_wx, tr_wy = wx_p - 310.0, wy_p - 290.0
+                        if (
+                            _is_clear_of_bunkers(tr_wx, tr_wy)
+                            and _is_clear_of_obstacles(tr_wx, tr_wy, 120.0)
+                            and _is_clear_of_boulders(tr_wx, tr_wy, tree_or_shrub=True)
+                        ):
+                            add_ext_scenery_ref(tree_base, tr_wx, tr_wy, None, 0.0, 0.0, rot_p)
                     elif mod_v == 4 and (pt_idx % 24 == 4):
-                        add_ext_scenery_ref(0x002039EC, wx_p - 180.0, wy_p + 150.0, None, 0.0, 0.0, rot_p)
-                        add_wasteland_tire_or_barrel(0x00118EEF, wx_p - 60.0, wy_p + 90.0, rot_p)
+                        wc_wx, wc_wy = wx_p - 340.0, wy_p + 280.0
+                        wb_wx, wb_wy = wx_p - 210.0, wy_p + 210.0
+                        if (
+                            _is_clear_of_bunkers(wc_wx, wc_wy)
+                            and _is_clear_of_obstacles(wc_wx, wc_wy, 140.0)
+                            and _is_clear_of_boulders(wc_wx, wc_wy, tree_or_shrub=False)
+                        ):
+                            add_ext_scenery_ref(0x002039EC, wc_wx, wc_wy, None, 0.0, 0.0, rot_p)
+                            add_wasteland_tire_or_barrel(0x00118EEF, wb_wx, wb_wy, rot_p)
 
     # Scenic Arroyo Camp lighting & distant framing rocks (>= 850u away, outside SW yaw=234° sunset cone)
     for _ar_fid, _ar_x, _ar_y, _ar_z, _ar_rz, _ar_scl in [
@@ -33224,42 +33913,52 @@ def build_esp_file(
     ]:
         add_ext_scenery_ref(_ar_fid, _ar_x, _ar_y, _ar_z, 0.0, 0.0, _ar_rz, _ar_scl)
 
-    # Precompute segment bounding boxes & vectors for fast O(1) road-trail LTEX blending
-    _road_seg_fast: list[tuple[float, float, float, float, float, float, float, float]] = []
-    for _rx0, _ry0, _rx1, _ry1 in _road_corridor_segments:
-        _rdx = _rx1 - _rx0
-        _rdy = _ry1 - _ry0
-        _rl2 = max(1.0, _rdx * _rdx + _rdy * _rdy)
-        _road_seg_fast.append((
-            min(_rx0, _rx1) - 600.0,
-            max(_rx0, _rx1) + 600.0,
-            min(_ry0, _ry1) - 600.0,
-            max(_ry0, _ry1) + 600.0,
-            _rx0,
-            _ry0,
-            _rdx,
-            _rdy / _rl2 if False else _rl2,
-        ))
+    # Emit Phase 2 Civil Engineering REFRs in dedicated FormID block 0x010F0000+ (100% savegame-safe)
+    next_civ_ref_fid = CIV_REF_FID_BASE
+    for _cp in _civ_pieces:
+        _cx_civ = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_cp.wx / 4096.0))))
+        _cy_civ = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_cp.wy / 4096.0))))
+        _civ_subs = pack_sub("NAME", struct.pack("<I", _cp.base_fid))
+        if _cp.scale is not None:
+            _civ_subs += pack_sub("XSCL", struct.pack("<f", _cp.scale))
+        _civ_subs += pack_sub("DATA", struct.pack("<6f", _cp.wx, _cp.wy, _cp.wz, _cp.rx, _cp.ry, _cp.rz))
+        ext_cell_temp_refs[(_cx_civ, _cy_civ)].extend(pack_record("REFR", next_civ_ref_fid, _civ_subs))
+        next_civ_ref_fid += 1
+
+    # Emit non-FullLOD Phase 3 Horizon / Railway / Gantry REFRs in free FormID block 0x01100000+
+    for _hp in _hor_pieces:
+        if _hp.is_full_lod:
+            continue
+        _cx_h = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_hp.wx / 4096.0))))
+        _cy_h = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_hp.wy / 4096.0))))
+        _hp_subs = pack_sub("NAME", struct.pack("<I", _hp.base_fid))
+        if _hp.xmsp_fid is not None:
+            _hp_subs += pack_sub("XMSP", struct.pack("<I", _hp.xmsp_fid))
+        if _hp.xbsd_bytes is not None:
+            _hp_subs += pack_sub("XBSD", _hp.xbsd_bytes)
+        if _hp.scale is not None:
+            _hp_subs += pack_sub("XSCL", struct.pack("<f", _hp.scale))
+        _hp_subs += pack_sub("DATA", struct.pack("<6f", _hp.wx, _hp.wy, _hp.wz, _hp.rx, _hp.ry, _hp.rz))
+        ext_cell_temp_refs[(_cx_h, _cy_h)].extend(pack_record("REFR", next_hor_ref_fid, _hp_subs))
+        next_hor_ref_fid += 1
+
+    # Emit Phase 4 Free-Exploration Open-World Buildings, Suitcases, Safes, Desk Terminals & Clues (0x01113000+)
+    for _p4r in _p4_ext_refs:
+        if _p4r.is_persistent or _p4r.is_achr:
+            continue
+        _cx_p4 = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_p4r.wx / 4096.0))))
+        _cy_p4 = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_p4r.wy / 4096.0))))
+        _p4_subs = pack_sub("NAME", struct.pack("<I", _p4r.base_fid))
+        if _p4r.scale is not None:
+            _p4_subs += pack_sub("XSCL", struct.pack("<f", _p4r.scale))
+        if _p4r.lock_level > 0:
+            _p4_subs += pack_sub("XLOC", struct.pack("<B3xI8x", _p4r.lock_level, _p4r.key_fid))
+        _p4_subs += pack_sub("DATA", struct.pack("<6f", _p4r.wx, _p4r.wy, _p4r.wz, _p4r.rx, _p4r.ry, _p4r.rz))
+        ext_cell_temp_refs[(_cx_p4, _cy_p4)].extend(pack_record("REFR", _p4r.fid, _p4_subs))
 
     def _caravan_road_proximity(wx_v: float, wy_v: float) -> float:
         """Returns [0.0..1.0] proximity weight to the Southern California caravan & highway corridors."""
-        best = 0.0
-        for _bx0, _bx1, _by0, _by1, _rx0, _ry0, _rdx, _rl2 in _road_seg_fast:
-            if _bx0 <= wx_v <= _bx1 and _by0 <= wy_v <= _by1:
-                _rdy = _road_corridor_segments[0][3]  # unused placeholder avoided below
-                break
-        for _rx0, _ry0, _rx1, _ry1 in _road_corridor_segments:
-            if (min(_rx0, _rx1) - 560.0) <= wx_v <= (max(_rx0, _rx1) + 560.0) and (min(_ry0, _ry1) - 560.0) <= wy_v <= (max(_ry0, _ry1) + 560.0):
-                _rdx = _rx1 - _rx0
-                _rdy = _ry1 - _ry0
-                _rl2 = _rdx * _rdx + _rdy * _rdy
-                _t = max(0.0, min(1.0, ((wx_v - _rx0) * _rdx + (wy_v - _ry0) * _rdy) / _rl2))
-                _dist = math.hypot(wx_v - (_rx0 + _t * _rdx), wy_v - (_ry0 + _t * _rdy))
-                if _dist < 520.0:
-                    _w = 1.0 - (_dist / 520.0)
-                    if _w > best:
-                        best = _w
-        return best
+        return highway_proximity(wx_v, wy_v)
 
     def build_california_land_record(land_fid: int, cx: int, cy: int) -> tuple[bytes, float]:
         """
@@ -33302,6 +34001,7 @@ def build_esp_file(
         vclr_bytes = bytearray(3267)
         slope_grid = [[0.0] * 33 for _ in range(33)]
         pos_v = 0
+        _nb_x0, _nb_x1, _nb_y0, _nb_y1 = NECROPOLIS_BASIN_BOUNDS
         for r in range(33):
             wy = cy * 4096.0 + r * 128.0
             shore_x = _coastline_x(wy)
@@ -33313,7 +34013,8 @@ def build_esp_file(
                 c_rt = min(32, c + 1)
                 dz_dx = (h_units[r][c_rt] - h_units[r][c_lt]) * 8.0 / ((c_rt - c_lt or 1) * 128.0)
                 dz_dy = (h_units[r_up][c] - h_units[r_dn][c]) * 8.0 / ((r_up - r_dn or 1) * 128.0)
-                slope_grid[r][c] = math.hypot(dz_dx, dz_dy)
+                slp_v = math.hypot(dz_dx, dz_dy)
+                slope_grid[r][c] = slp_v
                 nx_f = -dz_dx
                 ny_f = -dz_dy
                 nz_f = 1.0
@@ -33327,7 +34028,6 @@ def build_esp_file(
 
                 wz = h_units[r][c] * 8.0
                 n_tint = int(12.0 * math.sin(wx * 0.0019 + wy * 0.0017))
-                _nb_x0, _nb_x1, _nb_y0, _nb_y1 = NECROPOLIS_BASIN_BOUNDS
                 if 19600.0 <= wx <= 20400.0 and -33800.0 <= wy <= -33000.0 and wz < 155.0:
                     rgb = (104 + n_tint, 88 + n_tint, 68 + n_tint)
                 elif math.hypot(wx - 31500.0, wy - (-31500.0)) <= 1650.0:
@@ -33336,10 +34036,14 @@ def build_esp_file(
                     rgb = (156 + n_tint, 145 + n_tint, 134 + n_tint)
                 elif wz < 16.0 and wx < shore_x + 900.0:
                     rgb = (182, 174, 156)
-                elif wz > 450.0:
-                    rgb = (166 + n_tint, 160 + n_tint, 150 + n_tint)
-                elif wz > 220.0:
-                    rgb = (192 + n_tint, 174 + n_tint, 146 + n_tint)
+                elif arroyo_proximity(wx, wy) > 0.28:
+                    rgb = (204 + n_tint, 188 + n_tint, 158 + n_tint)
+                elif wz > 950.0 or slp_v > 0.42:
+                    rgb = (154 + n_tint, 150 + n_tint, 146 + n_tint)
+                elif wz > 420.0:
+                    rgb = (182 + n_tint, 162 + n_tint, 138 + n_tint)
+                elif wz > 200.0:
+                    rgb = (196 + n_tint, 176 + n_tint, 148 + n_tint)
                 else:
                     rgb = (212 + n_tint, 190 + n_tint, 156 + n_tint)
                 vclr_bytes[pos_v] = max(90, min(245, rgb[0]))
@@ -33349,7 +34053,6 @@ def build_esp_file(
 
         # 3. BTXT + Multi-Layer ATXT/VTXT (4 quadrants q=0,1,2,3 with active GNAM procedural grass/rocks/debris)
         tex_subs = bytearray()
-        _nb_x0, _nb_x1, _nb_y0, _nb_y1 = NECROPOLIS_BASIN_BOUNDS
         for q in range(4):
             r0 = 0 if (q in (0, 1)) else 16
             c0 = 0 if (q in (0, 2)) else 16
@@ -33364,6 +34067,8 @@ def build_esp_file(
                 base_ltex = 0x000DEDC9  # LGlowingSeaCrackedMud01 (scorched West Tek basin)
             elif qz < 16.0 and qx < _coastline_x(qy) + 900.0:
                 base_ltex = 0x000BA4E9  # LCoastWetRockSand01 (GNAM: CoastRockGrassObj01)
+            elif arroyo_proximity(qx, qy) > 0.35:
+                base_ltex = 0x00125C7B  # LBlastedForestGravel01 (dry riverbed gravel)
             elif qz > 400.0:
                 base_ltex = 0x000C55FD  # LNFoothillsRubbleRock01Grass (GNAM: RockGrassObj01, DriedGrassObj01Sparse)
             elif qz > 210.0:
@@ -33377,7 +34082,7 @@ def build_esp_file(
             # Build per-vertex alpha weights for 3 detail layers across the 17x17 quadrant grid (289 vertices)
             # Layer 0: Rocky Rubble & Loose Stones (0x000DEDC7 LGlowingSeaRubble01 -> GSRockGrassObj01..02)
             # Layer 1: Dry Desert Scrub & Twigs (0x0012756C LBlastedForestFloor02 -> BlastedForestTwigsObj01..02)
-            # Layer 2: Caravan Gravel Trail & Roadside Trash (0x0004417F LDirtGravel01Grass or 0x001AC8A1 LDebrisGround01Trash01)
+            # Layer 2: Caravan Gravel Trail, Arroyo Wash & Urban Rubble (0x0004417F LDirtGravel01Grass or 0x001AC8A1)
             vtxt_l0 = bytearray()
             vtxt_l1 = bytearray()
             vtxt_l2 = bytearray()
@@ -33389,24 +34094,35 @@ def build_esp_file(
                     wx_v = cx * 4096.0 + gc * 128.0
                     v_idx = qr * 17 + qc
                     slp = slope_grid[gr][gc]
+                    arr_v = arroyo_proximity(wx_v, wy_v)
+                    hwy_v = highway_proximity(wx_v, wy_v)
 
-                    # Layer 0 opacity: slopes, canyon rims, and rocky outcrops
-                    w0 = min(1.0, slp * 2.2 + 0.35 * max(0.0, math.sin(wx_v * 0.0023 + wy_v * 0.0019)))
+                    # Layer 0 opacity: slopes, canyon rims, arroyo banks & rocky outcrops
+                    w0 = min(
+                        1.0,
+                        slp * 2.4
+                        + (0.45 if 0.15 < arr_v < 0.55 else 0.0)
+                        + 0.30 * max(0.0, math.sin(wx_v * 0.0023 + wy_v * 0.0019)),
+                    )
                     if w0 > 0.08:
                         vtxt_l0.extend(struct.pack("<HBBf", v_idx, 45, 0, min(0.92, w0)))
 
-                    # Layer 1 opacity: organic desert scrub & dry twigs patches (suppressed inside building/settlement clear zones)
+                    # Layer 1 opacity: organic desert scrub & dry twigs patches (suppressed on steep slopes, highways, arroyo beds & clear zones)
                     is_clear_v = _is_clear_of_bunkers(wx_v, wy_v)
-                    w1 = (
-                        0.55 * max(0.0, math.cos(wx_v * 0.0015 - wy_v * 0.0018) * math.sin(wx_v * 0.0009 + wy_v * 0.0011))
-                        if is_clear_v
-                        else 0.0
-                    )
+                    if is_clear_v and hwy_v <= 0.25 and arr_v <= 0.45:
+                        flat_factor = max(0.0, 1.0 - slp * 1.8)
+                        w1 = (
+                            0.55
+                            * flat_factor
+                            * max(0.0, math.cos(wx_v * 0.0015 - wy_v * 0.0018) * math.sin(wx_v * 0.0009 + wy_v * 0.0011))
+                        )
+                    else:
+                        w1 = 0.0
                     if w1 > 0.08:
                         vtxt_l1.extend(struct.pack("<HBBf", v_idx, 45, 0, min(0.85, w1)))
 
-                    # Layer 2 opacity: caravan road trail or urban rubble (suppressed inside building/settlement clear zones)
-                    w2 = _caravan_road_proximity(wx_v, wy_v) if is_clear_v else 0.0
+                    # Layer 2 opacity: highway gravel shoulder, arroyo wash bed, or urban rubble
+                    w2 = max(hwy_v, arr_v * 0.78) if is_clear_v else 0.0
                     if in_necro and is_clear_v:
                         w2 = max(w2, 0.45 * max(0.0, math.sin(wx_v * 0.0031) * math.cos(wy_v * 0.0029)))
                     if w2 > 0.08:
@@ -33453,6 +34169,7 @@ def build_esp_file(
         [(ecx, ecy) for _, _, (ecx, ecy), _ in v13_exterior_creatures]
         + [(sax, say) for _, _, (sax, say, _), _ in shady_sands_pers_actors]
         + [(ftx, fty) for _, (ftx, fty, _, _, _, _) in v13_surface_ft_markers]
+        + [(_p4r.wx, _p4r.wy) for _p4r in _p4_ext_refs if _p4r.is_achr or _p4r.base_fid == 0x00000034]
         + _shady_sands_open_gate_points
     ):
         _pcx = max(CELL_MIN, min(CELL_MAX, int(math.floor(_px / 4096.0))))
@@ -33465,7 +34182,7 @@ def build_esp_file(
         (_bdx - 420.0, _bdx + 548.0, _bdy + 128.0, _bdy + 740.0)
         for _bdx, _bdy in (_surface_bunker_door_xy + ((-6400.0, 32940.0),))
     ]
-    _all_navm_cut_boxes = _bunker_navm_cut_boxes + _solid_building_navm_cut_boxes
+    _all_navm_cut_boxes = _bunker_navm_cut_boxes + _solid_building_navm_cut_boxes + _civ_navm_cuts + _hor_navm_cuts
     # Spatial cell index for fast O(1) cut-box lookup across 400 exterior cells
     _cell_cut_boxes: dict[tuple[int, int], list[tuple[float, float, float, float]]] = {
         (_ncx, _ncy): [] for _ncy in range(CELL_MIN, CELL_MAX + 1) for _ncx in range(CELL_MIN, CELL_MAX + 1)
@@ -33486,7 +34203,8 @@ def build_esp_file(
                 _wy = _ncy * 4096.0 + _r * _NAVM_STEP
                 for _c in range(_NAVM_VERTS):
                     _wx = _ncx * 4096.0 + _c * _NAVM_STEP
-                    _wz = round(global_california_height(_wx, _wy) / 8.0) * 8.0
+                    _base_wz = global_california_height(_wx, _wy)
+                    _wz = round(eval_bridge_nav_height(_wx, _wy, _base_wz, _bridge_nav_specs) / 8.0) * 8.0
                     if _wz < _cmin_z:
                         _cmin_z = _wz
                     if _wz > _cmax_z:
@@ -33501,18 +34219,20 @@ def build_esp_file(
                 _qy1 = _qy0 + _NAVM_STEP
                 _iqy0 = _qy0 + 32.0
                 _iqy1 = _qy1 - 32.0
+                _qyc = 0.5 * (_qy0 + _qy1)
                 for _c in range(_NAVM_GRID):
                     _qx0 = _ncx * 4096.0 + _c * _NAVM_STEP
                     _qx1 = _qx0 + _NAVM_STEP
                     _iqx0 = _qx0 + 32.0
                     _iqx1 = _qx1 - 32.0
+                    _qxc = 0.5 * (_qx0 + _qx1)
                     _v00 = _cverts[_r * _NAVM_VERTS + _c][2]
                     _v01 = _cverts[_r * _NAVM_VERTS + _c + 1][2]
                     _v10 = _cverts[(_r + 1) * _NAVM_VERTS + _c][2]
                     _v11 = _cverts[(_r + 1) * _NAVM_VERTS + _c + 1][2]
                     _qmax_vz = max(_v00, _v01, _v10, _v11)
                     _is_prot = (_ncx, _ncy, _r, _c) in _protected_navm_quads
-                    _in_solid_obstacle = any(
+                    _in_solid_obstacle = is_bridge_side_nav_cut(_qxc, _qyc, _bridge_nav_specs) or any(
                         (_iqx1 > _bx0 and _iqx0 < _bx1 and _iqy1 > _by0 and _iqy0 < _by1)
                         for _bx0, _bx1, _by0, _by1 in _local_cuts
                     )
@@ -33672,22 +34392,23 @@ def build_esp_file(
         comp_navm = struct.pack("<I", len(navm_subs)) + zlib.compress(navm_subs)
         return pack_record("NAVM", navm_fid, comp_navm, flags=0x00040000, fver=131, v2=15)
 
-    # Group all 400 exterior cells (cx, cy in -10..+9) into GRUP Type 4 (Exterior Cell Block, packed <hh as (by, bx))
-    # and GRUP Type 5 (Exterior Cell Sub-Block, packed <hh as (sby, sbx))
+    # Group all 576 exterior cells (cx, cy in -12..+11: 400 playable + 176 visual skirt) into GRUP Type 4 & Type 5
     wrld_blocks: dict[tuple[int, int], dict[tuple[int, int], bytearray]] = {}
-    for cy in range(CELL_MIN, CELL_MAX + 1):
-        for cx in range(CELL_MIN, CELL_MAX + 1):
-            cell_fid = ext_cell_fid(cx, cy)
-            land_fid = ext_land_fid(cx, cy)
-            navm_fid = ext_navm_fid(cx, cy)
+    for cy in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1):
+        for cx in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1):
+            is_playable = is_playable_ext_cell(cx, cy)
+            cell_fid = any_ext_cell_fid(cx, cy)
+            land_fid = any_ext_land_fid(cx, cy)
             land_rec, min_cell_z = build_california_land_record(land_fid, cx, cy)
-            navm_rec = build_california_navm_record(navm_fid, cx, cy)
+            navm_rec = build_california_navm_record(ext_navm_fid(cx, cy), cx, cy) if is_playable else b""
             has_ocean_water = min_cell_z < -20.0
             cell_data_flags = 0x0002 if has_ocean_water else 0x0000
             cell_xclw = struct.pack("<f", -20.0) if has_ocean_water else struct.pack("<f", -10000.0)
 
-            # Assign specific LCTN FormID to cells containing major locations in the 20x20 grid
-            if cx in (-2, -1) and cy == 8:
+            # Assign specific LCTN FormID to cells containing major locations in the playable 20x20 grid
+            if not is_playable:
+                ext_loc_fid = 0x01003300
+            elif cx in (-2, -1) and cy == 8:
                 ext_loc_fid = 0x01003302  # Cueva/Cañón del Refugio 13
             elif cx in (1, 2) and cy in (5, 6):
                 ext_loc_fid = 0x01003304  # Paso de Shady Sands
@@ -33704,11 +34425,16 @@ def build_esp_file(
             else:
                 ext_loc_fid = 0x01003300  # Sur de California (2161)
 
-            c_edid = "V13SouthernCaliforniaSyncCell" if (cx == 0 and cy == 0) else f"V13SoCalExtCell_{cx}_{cy}"
+            c_edid = (
+                "V13SouthernCaliforniaSyncCell"
+                if (cx == 0 and cy == 0)
+                else (f"V13SoCalExtCell_{cx}_{cy}" if is_playable else f"V13SoCalSkirtCell_{cx}_{cy}")
+            )
             c_subs = (
                 pack_zstr("EDID", c_edid)
                 + pack_sub("DATA", struct.pack("<H", cell_data_flags))
                 + pack_sub("XCLC", struct.pack("<iiI", cx, cy, 0))
+                + pack_sub("XCLR", struct.pack("<I", BORDER_REGN_FID))
                 + pack_sub("XLCN", struct.pack("<I", ext_loc_fid))
                 + pack_sub("XCLW", cell_xclw)
             )
@@ -33780,6 +34506,10 @@ def build_esp_file(
         (0x01002DF0, 0x01002D80),
         (0x01002EFF, 0x01002E00),
         (0x01002FFF, 0x01002F00),
+    ) + tuple(
+        (_nm_fid, _p4_tgt.cell_fid)
+        for _p4_tgt in _p4_interiors
+        for _nm_fid in _p4_tgt.navm_map.values()
     ):
         _int_nvmi_pay = (
             struct.pack("<II3fII", _int_navm_fid, 0, 0.0, 0.0, 0.0, 0, 0)
@@ -33803,6 +34533,7 @@ def build_esp_file(
         + grup_acti
         + grup_door
         + grup_misc
+        + grup_keym
         + grup_cont
         + grup_term
         + grup_book
@@ -33815,6 +34546,7 @@ def build_esp_file(
         + grup_mesg
         + grup_qust
         + grup_clmt
+        + grup_regn
         + grup_lctn
         + grup_cell
         + grup_wrld
@@ -34743,6 +35475,10 @@ def build_clean_vault_entrance_nifs(lang: str = "es") -> dict[str, str]:
     result_map["lodsettings\\v13southerncaliforniaworld.lod"] = lod_path
     print("  [LODSettings] Packaged 16-byte worldspace Pip-Boy map descriptor: V13SouthernCaliforniaWorld.LOD")
 
+    terrain_btrs, _ = ensure_terrain_lod_assets()
+    result_map.update(terrain_btrs)
+    print(f"  [Terrain LOD] Packaged {len(terrain_btrs)} .BTR terrain LOD chunks into Main.ba2")
+
     es_sign_path, en_sign_path = ensure_maltese_falcon_sign_nifs()
     chosen_sign_path = en_sign_path if lang.lower() == "en" else es_sign_path
     result_map["meshes\\v13chronicles\\signs\\v13signmaltesefalcon01.nif"] = str(chosen_sign_path)
@@ -35150,6 +35886,10 @@ def build_vault13_textures_ba2(dst_tex_ba2: str) -> None:
                         )
                     )
                     break
+
+    _, terrain_lod_dds_map = ensure_terrain_lod_assets()
+    for lod_tex_rel, lod_tex_disk in sorted(terrain_lod_dds_map.items()):
+        tex_records.append(_load_dds_for_ba2(lod_tex_rel, lod_tex_disk))
 
     wc_orig_mips = _extract_vanilla_dx10_mips(
         "Fallout4 - Textures1.ba2", "Textures\\SetDressing\\WoodCrate\\WoodCrate_d.DDS"

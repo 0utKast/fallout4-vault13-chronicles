@@ -1055,6 +1055,10 @@ Function RegisterPlayerEvents()
     if exileJacRef != None
         RegisterForRemoteEvent(exileJacRef, "OnActivate")
     endif
+    ObjectReference jacorenAct5Ref = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference
+    if jacorenAct5Ref != None
+        RegisterForRemoteEvent(jacorenAct5Ref, "OnActivate")
+    endif
     ObjectReference v13GearDoor = Game.GetFormFromFile(0x00002201, "Vault13Chronicles.esp") as ObjectReference
     if v13GearDoor != None
         RegisterForRemoteEvent(v13GearDoor, "OnActivate")
@@ -2744,6 +2748,11 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             Debug.Notification("[Followers Scout]: 'Nicole sent us to cover your infiltration. Push down to Sub-Level IV and stop the Master.'")
             folAct.EvaluatePackage()
         endif
+    elseif akSender == (Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference)
+        V13Act1QuestScript act1Jac5 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+        if act1Jac5 != None
+            act1Jac5.UnstickOrphanedJacorenScenes()
+        endif
     endif
 EndEvent
 
@@ -2774,6 +2783,10 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
         SyncCathedralExteriorDestruction(false)
         SyncMasterVaultExitAndGates()
         MigrateCathedralSanctuaryLiveSave()
+    endif
+    V13Act1QuestScript act1Unstick5 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+    if act1Unstick5 != None
+        act1Unstick5.UnstickOrphanedJacorenScenes()
     endif
     RegisterPlayerEvents()
     if resumeExile

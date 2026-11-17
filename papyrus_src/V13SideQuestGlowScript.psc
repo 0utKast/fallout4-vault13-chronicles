@@ -23,8 +23,81 @@ bool bLostHillsGuardsResetV2 = False
 bool bLostHillsGuardsHavokRebuiltV3 = False
 bool bStuckRadPurgedV1 = False
 bool bWestTekSentryRelocatedV2 = False
+bool bWestTekSentryHavokRebuiltV3 = False
 bool bZAXSpeakerMovedV2 = False
+bool bZAXConversed = False
+bool bLostHillsOutfitsRefreshedV4 = False
 int zaxPendingAction = 0
+
+bool Function IsWestTekPowerRestored()
+    return bWestTekPowerRestored
+EndFunction
+
+bool Function AreFEVLogsDownloaded()
+    return bFEVLogsDownloaded
+EndFunction
+
+bool Function IsZAXConversed()
+    return bZAXConversed
+EndFunction
+
+bool Function IsZAXVaultUnlocked()
+    return bZAXVaultUnlocked
+EndFunction
+
+Function NotifyWestTekZAXQuest(bool abForceActivate = False)
+    Quest wtzQ = Game.GetFormFromFile(0x0001F000, "Vault13Chronicles.esp") as Quest
+    V13SideQuestWestTekZAXScript wtzS = wtzQ as V13SideQuestWestTekZAXScript
+    if wtzS != None
+        wtzS.SyncFromGlowState(abForceActivate)
+    endif
+EndFunction
+
+Function RefreshLostHillsGuardOutfits(Actor akCabbot, Actor akTalus)
+    if bLostHillsOutfitsRefreshedV4
+        return
+    endif
+    if akCabbot == None || akTalus == None || !akCabbot.Is3DLoaded() || !akTalus.Is3DLoaded()
+        return
+    endif
+    bLostHillsOutfitsRefreshedV4 = True
+    Outfit cabbotOut = Game.GetFormFromFile(0x001323A9, "Fallout4.esm") as Outfit
+    Armor cabbotCoat = Game.GetFormFromFile(0x000E370E, "Fallout4.esm") as Armor
+    if cabbotOut != None
+        akCabbot.SetOutfit(cabbotOut, False)
+    endif
+    if cabbotCoat != None && !akCabbot.IsEquipped(cabbotCoat)
+        akCabbot.EquipItem(cabbotCoat, False, True)
+    endif
+    Outfit talusOut = Game.GetFormFromFile(0x00001045, "Vault13Chronicles.esp") as Outfit
+    Armor officerUnder = Game.GetFormFromFile(0x00134294, "Fallout4.esm") as Armor
+    Armor caTorso = Game.GetFormFromFile(0x0011D3C3, "Fallout4.esm") as Armor
+    Armor caLegR = Game.GetFormFromFile(0x0011D3C4, "Fallout4.esm") as Armor
+    Armor caLegL = Game.GetFormFromFile(0x0011D3C5, "Fallout4.esm") as Armor
+    Armor caArmR = Game.GetFormFromFile(0x0011D3C6, "Fallout4.esm") as Armor
+    Armor caArmL = Game.GetFormFromFile(0x0011D3C7, "Fallout4.esm") as Armor
+    if talusOut != None
+        akTalus.SetOutfit(talusOut, False)
+    endif
+    if officerUnder != None && !akTalus.IsEquipped(officerUnder)
+        akTalus.EquipItem(officerUnder, False, True)
+    endif
+    if caTorso != None && !akTalus.IsEquipped(caTorso)
+        akTalus.EquipItem(caTorso, False, True)
+    endif
+    if caLegR != None && !akTalus.IsEquipped(caLegR)
+        akTalus.EquipItem(caLegR, False, True)
+    endif
+    if caLegL != None && !akTalus.IsEquipped(caLegL)
+        akTalus.EquipItem(caLegL, False, True)
+    endif
+    if caArmR != None && !akTalus.IsEquipped(caArmR)
+        akTalus.EquipItem(caArmR, False, True)
+    endif
+    if caArmL != None && !akTalus.IsEquipped(caArmL)
+        akTalus.EquipItem(caArmL, False, True)
+    endif
+EndFunction
 
 Function ForceQuestAlias(int aiAliasID, int aiFormID)
     ObjectReference targetRef = Game.GetFormFromFile(aiFormID, "Vault13Chronicles.esp") as ObjectReference
@@ -37,6 +110,7 @@ Function ForceQuestAlias(int aiAliasID, int aiFormID)
 EndFunction
 
 Function ForceAllGlowAliases()
+    ForceQuestAlias(11, 0x00002815) ; Supercomputer ZAX 1.2 (kept bound even after Glow admission)
     if Self.IsCompleted() || Self.GetStage() >= 40 || Self.IsStageDone(40) || bRewardGranted
         return
     endif
@@ -319,6 +393,69 @@ bool Function RescueLostHillsGuard(Actor akGuard, ObjectReference akAnchor, floa
     return True
 EndFunction
 
+bool Function RescueWestTekSentry(Actor akSentry, ObjectReference akAnchor, bool abRebuildHavok = False)
+    if akSentry == None || akSentry.IsDead()
+        return False
+    endif
+    float sx = akSentry.GetPositionX()
+    float sy = akSentry.GetPositionY()
+    float sz = akSentry.GetPositionZ()
+    bool inBunkerWall = (sx >= 31090.0 && sx <= 32030.0 && sy >= -33430.0 && sy <= -32780.0)
+    bool atOldWall = (Math.Abs(sx - 31180.0) < 240.0 && Math.Abs(sy + 33680.0) < 240.0)
+    bool isSunken = (sz < 113.0 || sz > 230.0)
+    bool outOfBounds = (inBunkerWall || atOldWall || isSunken || Math.Abs(sx - 31500.0) > 650.0 || Math.Abs(sy + 33920.0) > 650.0)
+    if !akSentry.Is3DLoaded()
+        if outOfBounds || !bWestTekSentryRelocatedV2
+            if akAnchor != None
+                akSentry.MoveTo(akAnchor, 0.0, -70.0, 4.0, False)
+            else
+                akSentry.SetPosition(31500.0, -33920.0, 124.0)
+            endif
+            akSentry.SetAngle(0.0, 0.0, 180.0)
+            bWestTekSentryRelocatedV2 = True
+        endif
+        return False
+    endif
+    bool inCombatNow = akSentry.IsInCombat()
+    if abRebuildHavok || isSunken || inBunkerWall || (!inCombatNow && (!bWestTekSentryRelocatedV2 && atOldWall))
+        float targetOffX = 0.0
+        float targetOffY = -70.0
+        if inCombatNow && !inBunkerWall && !atOldWall && Math.Abs(sx - 31500.0) <= 500.0 && Math.Abs(sy + 33920.0) <= 500.0
+            targetOffX = sx - 31500.0
+            targetOffY = sy - (-33850.0)
+        endif
+        akSentry.DisableNoWait(False)
+        Utility.Wait(0.15)
+        akSentry.EnableNoWait(False)
+        if akAnchor != None
+            akSentry.MoveTo(akAnchor, targetOffX, targetOffY, 4.0, False)
+        else
+            akSentry.SetPosition(31500.0 + targetOffX, -33850.0 + targetOffY, 124.0)
+        endif
+        if !inCombatNow
+            akSentry.SetAngle(0.0, 0.0, 180.0)
+        endif
+        akSentry.EvaluatePackage()
+        V13WastelandCreatureAIScript sAI = (akSentry as ObjectReference) as V13WastelandCreatureAIScript
+        if sAI != None
+            sAI.InitCreatureAI()
+        endif
+        bWestTekSentryRelocatedV2 = True
+        return True
+    endif
+    if !inCombatNow && outOfBounds
+        if akAnchor != None
+            akSentry.MoveTo(akAnchor, 0.0, -70.0, 4.0, False)
+        else
+            akSentry.SetPosition(31500.0, -33920.0, 124.0)
+        endif
+        akSentry.SetAngle(0.0, 0.0, 180.0)
+        akSentry.EvaluatePackage()
+        bWestTekSentryRelocatedV2 = True
+    endif
+    return True
+EndFunction
+
 Function RefreshGlowSettlementLayout()
     Actor pGlow = Game.GetPlayer()
     WorldSpace caliGlow = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
@@ -350,25 +487,17 @@ Function RefreshGlowSettlementLayout()
         bLostHillsGuardsResetV2 = True
         bLostHillsGuardsHavokRebuiltV3 = True
     endif
-    Actor sentryAct = Game.GetFormFromFile(0x000035D2, "Vault13Chronicles.esp") as Actor
-    if sentryAct != None && !sentryAct.IsDead()
-        float sx = sentryAct.GetPositionX()
-        float sy = sentryAct.GetPositionY()
-        float sz = sentryAct.GetPositionZ()
-        bool inBunkerWall = (sx >= 31070.0 && sx <= 32050.0 && sy >= -33580.0 && sy <= -32760.0)
-        bool atOldWall = (Math.Abs(sx - 31180.0) < 220.0 && Math.Abs(sy + 33680.0) < 220.0)
-        if sz < -120.0 || sz > 450.0
-            sentryAct.SetPosition(31500.0, -33920.0, 124.0)
-            sentryAct.SetAngle(0.0, 0.0, 180.0)
-            bWestTekSentryRelocatedV2 = True
-        elseif !bWestTekSentryRelocatedV2 && (inBunkerWall || atOldWall) && (!sentryAct.IsInCombat() || sentryAct.GetDistance(pGlow) > 950.0)
-            sentryAct.SetPosition(31500.0, -33920.0, 124.0)
-            sentryAct.SetAngle(0.0, 0.0, 180.0)
-            bWestTekSentryRelocatedV2 = True
-        elseif !sentryAct.IsInCombat() && (inBunkerWall || sz < 80.0 || sz > 260.0 || Math.Abs(sx - 31500.0) > 650.0 || Math.Abs(sy + 33920.0) > 650.0)
-            sentryAct.SetPosition(31500.0, -33920.0, 124.0)
-            sentryAct.SetAngle(0.0, 0.0, 180.0)
+    RefreshLostHillsGuardOutfits(cabbotAct, talusAct)
+    ObjectReference ftGlow = Game.GetFormFromFile(0x0000351F, "Vault13Chronicles.esp") as ObjectReference
+    if ftGlow != None
+        if Math.Abs(ftGlow.GetPositionX() - 31500.0) > 4.0 || Math.Abs(ftGlow.GetPositionY() - (-33850.0)) > 4.0 || Math.Abs(ftGlow.GetPositionZ() - 120.0) > 4.0
+            ftGlow.SetPosition(31500.0, -33850.0, 120.0)
+            ftGlow.SetAngle(0.0, 0.0, 0.0)
         endif
+    endif
+    Actor sentryAct = Game.GetFormFromFile(0x000035D2, "Vault13Chronicles.esp") as Actor
+    if RescueWestTekSentry(sentryAct, ftGlow, !bWestTekSentryHavokRebuiltV3)
+        bWestTekSentryHavokRebuiltV3 = True
     endif
 EndFunction
 
@@ -466,12 +595,14 @@ EndFunction
 Function RepairWestTekGenerator()
     if bWestTekPowerRestored
         Debug.Notification("[West Tek — Energía Auxiliar] El reactor auxiliar y los depuradores antirradiación ya operan al 100%.")
+        NotifyWestTekZAXQuest(True)
         return
     endif
     bWestTekPowerRestored = True
     PrepareWestTekFacilityState()
     Game.RewardPlayerXP(150, False)
     Debug.Notification("[West Tek] ¡Generador Auxiliar reparado! Depuradores activos (radiación reducida) y supercomputadora ZAX 1.2 en línea (+150 XP).")
+    NotifyWestTekZAXQuest(True)
 EndFunction
 
 Function DownloadMaxsonAndFEVLogs()
@@ -493,14 +624,17 @@ Function DownloadMaxsonAndFEVLogs()
     else
         Debug.Notification("[Archivo West Tek] Copias de los archivos del Proyecto VEF y de Roger Maxson verificadas en tu Pip-Boy.")
     endif
+    NotifyWestTekZAXQuest(True)
 EndFunction
 
 Function UnlockZAXHighSecurityVault(bool abViaChess)
     if bZAXVaultUnlocked
         Debug.Notification("[ZAX 1.2] La cámara acorazada de alta seguridad de West Tek ya se encuentra desbloqueada.")
+        NotifyWestTekZAXQuest(True)
         return
     endif
     bZAXVaultUnlocked = True
+    bZAXConversed = True
     ObjectReference zaxSafe = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
     if zaxSafe != None
         if zaxSafe.IsDisabled()
@@ -536,6 +670,7 @@ Function UnlockZAXHighSecurityVault(bool abViaChess)
     else
         Debug.Notification("[ZAX 1.2] Protocolo de emergencia de West Tek aceptado. ¡Cámara acorazada de alta seguridad desbloqueada! (+300 XP)")
     endif
+    NotifyWestTekZAXQuest(True)
 EndFunction
 
 Function QueryZAXPhilosophy()
@@ -555,6 +690,7 @@ EndFunction
 
 Function ProcessZAXPendingAction(int aiAction)
     if !bWestTekPowerRestored
+        NotifyWestTekZAXQuest(True)
         Debug.MessageBox("ZAX 1.2 — ENERGÍA PRINCIPAL DESCONECTADA (Batería al 4%)\n\nZAX 1.2 permanece en hibernación de emergencia. Repara el Generador Auxiliar en el laboratorio norte (Consola del Generador Auxiliar) para conversar con la IA, jugar al ajedrez o desbloquear este Arcón Acorazado.\n\nRecordatorio de misión: el Holodisco de la Hermandad que buscas para Talus está en el cuerpo del Sargento Dennis Allen, en el pasillo superior.")
         return
     endif
@@ -567,6 +703,7 @@ Function ProcessZAXPendingAction(int aiAction)
     bool hasKey = (player != None && keycardBase != None && player.GetItemCount(keycardBase) > 0)
 
     if aiAction == 1
+        bZAXConversed = True
         DownloadMaxsonAndFEVLogs()
         ForceAllGlowAliases()
         Scene zaxScene = Game.GetFormFromFile(0x00013101, "Vault13Chronicles.esp") as Scene
@@ -574,6 +711,7 @@ Function ProcessZAXPendingAction(int aiAction)
             zaxScene.Start()
         endif
         Debug.Notification("[ZAX 1.2] «Conexión neural activa. Escucha mi informe sobre el Proyecto VEF y el complejo West Tek.»")
+        NotifyWestTekZAXQuest(True)
     elseif aiAction == 2
         if bZAXChessWon
             if !bZAXVaultUnlocked
@@ -673,18 +811,6 @@ Function SetupGlowListeners(bool abRefreshLayout = True)
             V13WastelandCreatureAIScript sentryAI = (sentryRef as ObjectReference) as V13WastelandCreatureAIScript
             if sentryAI != None
                 sentryAI.InitCreatureAI()
-            endif
-            if sentryRef.Is3DLoaded() && !sentryRef.IsDead()
-                float sx = sentryRef.GetPositionX()
-                float sy = sentryRef.GetPositionY()
-                float sz = sentryRef.GetPositionZ()
-                if (sz < 108.0 || sz > 230.0) && Self.GetStage() < 25 && !Self.IsStageDone(40) && !bRewardGranted
-                    sentryRef.SetPosition(31180.0, -33680.0, 126.0)
-                elseif !sentryRef.IsInCombat()
-                    if Math.Abs(sx - 31180.0) > 450.0 || Math.Abs(sy + 33680.0) > 450.0
-                        sentryRef.SetPosition(31180.0, -33680.0, 126.0)
-                    endif
-                endif
             endif
         endif
         if bHoloRecovered || bItemDelivered || bRewardGranted || Self.IsStageDone(40) || Self.GetStage() >= 25 || (player != None && holoBase != None && player.GetItemCount(holoBase) > 0)
@@ -856,11 +982,14 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     endif
 
     if akSender == zaxObjRef
+        NotifyWestTekZAXQuest(True)
         if !bWestTekPowerRestored
             Debug.Notification("[Supercomputadora ZAX 1.2] «Batería al 4%. Repara el Generador Auxiliar del ala norte para hablar o jugar al ajedrez (el Holodisco del Sgto. Allen está en el pasillo superior).»")
             return
         endif
         ForceAllGlowAliases()
+        bZAXConversed = True
+        NotifyWestTekZAXQuest(True)
         zaxWaitTicks = 0
         StartTimer(1.2, 92)
         return
@@ -868,6 +997,7 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
 
     ObjectReference zaxSafeAct = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
     if zaxSafeAct != None && akSender == zaxSafeAct && zaxSafeAct.IsLocked()
+        NotifyWestTekZAXQuest(True)
         if !bWestTekPowerRestored
             Debug.Notification("[Arcón de West Tek] Cerrado por seguridad. Restablece primero el Generador Auxiliar del laboratorio norte y opera la Consola de ZAX 1.2.")
         else
@@ -951,10 +1081,13 @@ Event OnTimer(int aiTimerID)
     elseif aiTimerID == 92
         Scene zaxScene = Game.GetFormFromFile(0x00013101, "Vault13Chronicles.esp") as Scene
         Actor zaxActor = Game.GetFormFromFile(0x00002815, "Vault13Chronicles.esp") as Actor
-        if Self.IsRunning() && zaxScene != None
+        if zaxScene != None
             if !zaxScene.IsPlaying() && !Utility.IsInMenuMode() && (zaxActor == None || (!zaxActor.IsInDialogueWithPlayer() && !zaxActor.IsTalking()))
                 ForceAllGlowAliases()
+                ForceQuestAlias(11, 0x00002815)
+                bZAXConversed = True
                 zaxScene.Start()
+                NotifyWestTekZAXQuest(True)
             endif
         endif
     elseif aiTimerID == 93

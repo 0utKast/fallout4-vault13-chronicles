@@ -386,6 +386,8 @@ Function SanitizeTolanCampPeace()
     if bTolanCampHostile
         return
     endif
+    Scene confSceneKhSan = Game.GetFormFromFile(0x000D7000, "Vault13Chronicles.esp") as Scene
+    bool tolanSceneActive = (confSceneKhSan != None && confSceneKhSan.IsPlaying())
     Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     Actor tolanAct = Game.GetFormFromFile(0x000035CE, "Vault13Chronicles.esp") as Actor
@@ -401,7 +403,9 @@ Function SanitizeTolanCampPeace()
         if !tolanAct.IsInCombat() || tolanAct.GetCombatTarget() != player
             tolanAct.StopCombat()
         endif
-        tolanAct.EvaluatePackage()
+        if !tolanSceneActive
+            tolanAct.EvaluatePackage()
+        endif
     endif
     if khanAct != None && !khanAct.IsDead()
         if raiderFact != None && khanAct.IsInFaction(raiderFact)
@@ -413,7 +417,9 @@ Function SanitizeTolanCampPeace()
         if !khanAct.IsInCombat() || khanAct.GetCombatTarget() != player
             khanAct.StopCombat()
         endif
-        khanAct.EvaluatePackage()
+        if !tolanSceneActive
+            khanAct.EvaluatePackage()
+        endif
     endif
 EndFunction
 
@@ -669,6 +675,26 @@ Event OnTimer(int aiTimerID)
             StartTimer(1.0, 97)
             Debug.Notification("Traveled to the Eastern Khan Pass (2161). Speak with scouts Diana and Gwen.")
         endif
+    elseif aiTimerID == 96
+        Scene confScene96 = Game.GetFormFromFile(0x000D7000, "Vault13Chronicles.esp") as Scene
+        Actor tolan96 = Game.GetFormFromFile(0x000035CE, "Vault13Chronicles.esp") as Actor
+        if confScene96 != None && confScene96.IsPlaying()
+            if tolan96 != None && (tolan96.IsTalking() || tolan96.IsInDialogueWithPlayer()) && sceneWaitTicks < 5
+                sceneWaitTicks += 1
+                StartTimer(0.8, 96)
+                return
+            endif
+            confScene96.Stop()
+        endif
+        SanitizeTolanCampPeace()
+        if Self.GetStage() >= 40 && !Self.IsCompleted()
+            Scene dScn96 = Game.GetFormFromFile(0x00012100, "Vault13Chronicles.esp") as Scene
+            if dScn96 == None || !dScn96.IsPlaying()
+                Self.CompleteQuest()
+            else
+                StartTimer(1.2, 96)
+            endif
+        endif
     elseif aiTimerID == 97
         RefreshKhansSettlementLayout()
         Actor dianaChk = Game.GetFormFromFile(0x000035CB, "Vault13Chronicles.esp") as Actor
@@ -677,7 +703,13 @@ Event OnTimer(int aiTimerID)
         endif
     elseif aiTimerID == 98
         Scene confStopKh = Game.GetFormFromFile(0x000D7000, "Vault13Chronicles.esp") as Scene
+        Actor tolan98 = Game.GetFormFromFile(0x000035CE, "Vault13Chronicles.esp") as Actor
         if confStopKh != None && confStopKh.IsPlaying()
+            if tolan98 != None && tolan98.IsTalking() && sceneWaitTicks < 4
+                sceneWaitTicks += 1
+                StartTimer(0.5, 98)
+                return
+            endif
             confStopKh.Stop()
         endif
         TriggerTolanCampHostile()
@@ -767,6 +799,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
             endif
             NotifyKhanKeyRecovered()
             SanitizeTolanCampPeace()
+            sceneWaitTicks = 0
+            StartTimer(1.2, 96)
             if auiStageID == 16
                 Debug.Notification("[Speech] Tolan agrees to avoid bloodshed and hands over the Master Cage Key.")
             elseif auiStageID == 17
@@ -777,7 +811,8 @@ Event OnStageSet(int auiStageID, int auiItemID)
         endif
     elseif auiStageID == 21
         if !bTolanCampHostile
-            StartTimer(0.25, 98)
+            sceneWaitTicks = 0
+            StartTimer(0.35, 98)
         endif
     elseif auiStageID == 20
         if IsObjectiveDisplayed(11)
@@ -874,6 +909,13 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Debug.Notification("Side Quest completed: Captives of the Khans! (+500 Caps, Hunting Rifle, .308 Ammo, and +350 XP)")
         endif
         Self.CompleteAllObjectives()
-        Self.CompleteQuest()
+        Scene dScn40 = Game.GetFormFromFile(0x00012100, "Vault13Chronicles.esp") as Scene
+        Scene tScn40 = Game.GetFormFromFile(0x000D7000, "Vault13Chronicles.esp") as Scene
+        if (dScn40 != None && dScn40.IsPlaying()) || (tScn40 != None && tScn40.IsPlaying())
+            sceneWaitTicks = 0
+            StartTimer(1.2, 96)
+        else
+            Self.CompleteQuest()
+        endif
     endif
 EndEvent
