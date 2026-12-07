@@ -185,18 +185,23 @@ Function TurnHeatherHostile()
     Actor player = Game.GetPlayer()
     Actor heatherAct = Game.GetFormFromFile(0x00003627, "Vault13Chronicles.esp") as Actor
     Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggressionAV = Game.GetFormFromFile(0x000002BC, "Fallout4.esm") as ActorValue
     ActorValue confidenceAV = Game.GetFormFromFile(0x000002BD, "Fallout4.esm") as ActorValue
     if heatherAct != None && !heatherAct.IsDead()
         if playerFact != None && heatherAct.IsInFaction(playerFact)
             heatherAct.RemoveFromFaction(playerFact)
         endif
+        if raiderFact != None && !heatherAct.IsInFaction(raiderFact)
+            heatherAct.AddToFaction(raiderFact)
+        endif
         if aggressionAV != None
-            heatherAct.SetValue(aggressionAV, 2.0)
+            heatherAct.SetValue(aggressionAV, 1.0)
         endif
         if confidenceAV != None
             heatherAct.SetValue(confidenceAV, 4.0)
         endif
+        heatherAct.EvaluatePackage()
         if player != None && heatherAct.Is3DLoaded()
             heatherAct.StartCombat(player)
         endif

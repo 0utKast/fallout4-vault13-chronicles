@@ -21,59 +21,68 @@ MOD_FILES = (
 )
 
 README_EN = """===============================================================================
-VAULT 13 CHRONICLES (2161) - v1.0.6 Complete Edition (English Standalone)
-Chapters 1 & 2 Complete — Full Recreation of Fallout 1 (1997) in Fallout 4
+VAULT 13 CHRONICLES (2161) - v2.0.0 Complete Campaign & World Overhaul (EN)
+15-25+ Hour Recreation of Classic Fallout 1 (1997) Inside Fallout 4
 ===============================================================================
 
-1. WHAT IS THIS MOD? (v1.0.6)
-----------------------------
-Vault 13 Chronicles is a 100% standalone, full-campaign recreation of the
-classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4:
-- Complete 5-Act Main Storyline: Mnemosyne Historical Archive (Commonwealth) ->
-  Vault 13 & Overseer Jacoren -> Shady Sands & Vault 15 -> Necropolis, The Great
-  Water Pump & Vault 12 Water Chip -> Multi-level Lost Hills Brotherhood Bunker
-  & ZAX 1.2 inside The Glow -> Adytum Civil War & Forge -> Mariposa Military
-  Base (FEV Vats & Lou) -> The Cathedral (Morpheus, Gideon & The Master's 3
-  canonical endings with Tri-Voice synthesis) -> May 10, 2162 Exile Epilogue,
-  Arroyo Pioneers Camp (Theresa & Lyle) & Dynamic Final Chronicle.
-- 400 Custom Exterior LAND Cells (20x20 grid, 81,920 x 81,920 units) across
-  2161 Southern California with calibrated 2048x2048 Pip-Boy World Map, native
-  .lod bounds, and 32 discoverable MapMarkers.
-- 29 Quests & Multi-Path 1997 RPG Design: 4-way Tandi Rescue, Junktown (Killian,
-  Lars, Gizmo, Neal & Doc Morbid), The Hub (Water Caravans, Irwin's .223 Pistol,
-  Decker & Sheriff Greene), The Glow / West Tek Auxiliary Generator & ZAX 1.2,
-  Followers' Spy, Adytum Forge (Turbo Plasma Rifle & Hardened T-51b), Honor of
-  Steel, Dynamic 1997 Mutant Invasion Calendar, and all 6 classic 1997 Special
-  Encounters (TARDIS/Motion Sensor, Area 51 Alien Blaster & Elvis, Nuka-Cola
-  Truck, Godzilla Footprint, Bob's Car Mart & Patrick).
-- 4 Simultaneous Classic Companions (Survival Ready, No Vanilla Slot Lost):
-  Ian, Desert Ranger Tycho, Katja (Followers of the Apocalypse), and Dogmeat
-  (2161) — featuring 1.0x level scaling, Survival bleedout-lock immunity, auto-
-  recovery, instant field revival (E / A), tactical menus & Commonwealth sync.
-- The Hub Radio (84.5 kHz): 41 original atomic-age songs, 18 vintage commercial
-  jingles, 8 serialized radio dramas, and 110 reactive voiced DJ news broadcasts.
-- 60 Compiled Papyrus Scripts, 1,544+ lip-synced .fuz dialogue lines across
-  78 four-option dialogue wheels, 125 custom NPCs, 40 custom 3D .nif meshes
-  (45 .bgsm/.bgem materials, 47 .dds textures).
+1. WHAT'S NEW IN VERSION 2.0.0 & FULL CAMPAIGN SCOPE
+----------------------------------------------------
+Vault 13 Chronicles is a 100% standalone, dependency-free recreation of the
+classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4, offering
+15-25+ hours of multi-path RPG gameplay, quests, companions, and exploration:
 
-2. UNIVERSAL COMPATIBILITY & REQUIREMENTS
-------------------------------------------
-- Fallout 4 Base Game ONLY (Fallout4.esm).
-- ZERO Creation Club content, ZERO DLCs, ZERO F4SE, ZERO external dependencies.
+- MAJOR v2.0.0 EXPANSIONS:
+  * 6 Regional California Biomes & 4-Level 3D Terrain LOD Pyramid: Sculpted
+    across 598 cells (576 exterior LAND cells in a 24x24 grid framing the
+    400 playable 20x20 California cells + 22 interiors), powered by 85 .BTR
+    horizon meshes and 170 DXT5 normal/diffuse atlases for sweeping vistas.
+  * Pre-War Civil Engineering & Horizon Landmarks: 21 cracked-asphalt 3D
+    highway corridors with gantries and California non-Boston billboards, 6
+    bridges, 4 collapsed double-deck freeway viaducts, L.A. flood channels &
+    steel aqueducts, 3 wind-animated high-voltage transmission lines, plus
+    Southern Pacific abandoned railway tracks with trestle & 8-car wreck.
+  * Rebuilt 5-District Junktown, Relics & Dynamic 3D Ruins: Spacious 5-district
+    Junktown with armored 3D patrol guards, Shady Sands GECK relic case /
+    Exodus map / Vault 15 blueprint, dynamic 3D smoking ruins for Mariposa and
+    The Cathedral upon destruction, canonical Mariposa self-destruct terminal &
+    Vault 13 door seal.
+  * 23 New Free-Exploration POIs & Default Free Exploration Mode: 17 seamless
+    open-world buildings + 6 new short interior dungeons (38 discoverable
+    MapMarkers total), cross-linked clue network (22 clue notes, 12 local
+    terminals + 8 hub rumors, 10 lost suitcases, 12 locked safes, 8 keys).
+    Free Exploration Mode is ENABLED by default (pausing the 1997 invasion
+    clock when playing in 2287 and toggleable on Vault 13 / Overseer terminals).
+
+- CORE 5-ACT STORY, COMPANIONS & WORLD METRICS (v2.0.0):
+  * Scale: 54,441 custom ESP records, 49,356 placed 3D constructions, 598 cells,
+    427 placed NPCs across 137 archetypes, 29 multi-path quests, 78 4-option
+    dialogue wheels, 60 Papyrus scripts, 1,563 lip-synced .fuz dialogue lines
+    (1,611 .fuz in Main.ba2), 45 custom 3D .nif meshes, 49 materials, and 221
+    .dds textures (including 2048x2048 calibrated 1:1 Pip-Boy World Map).
+  * 4 Simultaneous Classic Companions: Ian (Colt 6520), Desert Ranger Tycho,
+    Katja (Followers), and Dogmeat (2161 Raider Dog) with 1.0x scaling,
+    Survival bleedout-lock immunity, auto-recovery & instant revival (E / A).
+  * The Hub Radio (84.5 kHz): 41 original atomic-age songs, 18 vintage jingles,
+    8 radio dramas & 110 reactive voiced DJ news broadcasts.
+  * All 6 Classic 1997 Special Encounters: TARDIS (Pip-Boy Motion Sensor), Area
+    51 UFO (Alien Blaster & Elvis Painting), Nuka-Cola Truck, Godzilla
+    Footprint (Stealth Boy 3001), Bob's Car Mart (Red Ryder LE), and Patrick
+    the Celt (voiced ballad & +1 Permanent Charisma).
+
+2. UNIVERSAL COMPATIBILITY & SAVE NOTICE
+-----------------------------------------
+- Fallout 4 Base Game ONLY (Fallout4.esm). ZERO Creation Club, ZERO DLCs, ZERO
+  F4SE, and ZERO external requirements.
 - Native compatibility with BOTH Fallout 4 1.10.163 (Pre-Next-Gen / GOG) AND
-  1.10.980+ (Next-Gen / Anniversary Edition): compiled as HEDR v1.00 and packed
-  strictly as BTDX Version 1 BA2 archives (GNRL v1 & DX10 v1).
-- IMPORTANT (SAVE COMPATIBILITY): v1.0.6 is 100% save-compatible with v1.0.0-v1.0.5
-  (v1.0.6 audit hotfix: dedicated Act II Necropolis scene-speaker aliases 18-20
-  for Garret/Ezequiel/Harry preventing camera/HUD locks, Patrick the Celt
-  song end-trigger fix, Gabriel Gun Runners greeting loop fix unlocking Hub
-  Deathclaw turn-in, and OR-logic fix on 13 Strength/Science/Charisma wheel
-  checks; includes v1.0.1-v1.0.5 fixes for Tandi gate, persuasion locks, etc.),
-  but v1.0.x is NOT compatible with v0.9.x Beta saves due to the 6.25x
-  worldspace rebuild (64 -> 400 cells). Start a fresh 2161 playthrough (or
-  load any Fallout 4 save that has NEVER had v0.9.x installed). Players
-  finishing a v0.9.x run can keep using v0.9.3 from Nexus "Old Files" or the
-  GitHub "release/v0.9.x" branch.
+  1.10.980+ (Next-Gen / Anniversary Edition): HEDR v1.00 header & BTDX v1 BA2
+  archives (GNRL v1 & DX10 v1).
+- IMPORTANT — CLEAN SAVE REQUIRED: Because v2.0.0 expands the exterior grid to
+  576 cells (24x24) with 22 interiors, rebuilds Junktown into 5 spacious
+  districts, and adjusts terrain plateaus (which Fallout 4 bakes into .fos
+  savegames), v2.0.0 CANNOT continue mid-playthrough from v0.9.x or v1.0.x
+  saves. Start v2.0.0 on a clean Fallout 4 save (without prior Vault 13
+  Chronicles history). Both v1.0.6 and v0.9.3 (EN & ES) remain downloadable in
+  Nexus Mods "Old Files" so ongoing runs can finish safely.
 
 3. INSTALLATION (VORTEX / MOD ORGANIZER 2 OR MANUAL)
 -----------------------------------------------------
@@ -82,9 +91,9 @@ files directly into your Fallout 4\\Data folder:
   - Vault13Chronicles.esp
   - Vault13Chronicles - Main.ba2
   - Vault13Chronicles - Textures.ba2
-Enable Vault13Chronicles.esp. Load any clean save (without v0.9.x history)
-after leaving Vault 111; the starting quest highlights the Vault-Tec Mnemosyne
-Historical Archive bunker northwest of Vault 111 / Sanctuary Hills.
+Enable Vault13Chronicles.esp. Load a clean save after leaving Vault 111; the
+starting quest marks the Vault-Tec Mnemosyne Historical Archive bunker
+northwest of Vault 111 / Sanctuary Hills.
 
 4. OPEN PERMISSIONS & CREDITS (MIT LICENSE)
 --------------------------------------------
@@ -97,61 +106,65 @@ No original 1997 Fallout files are included. 100% Free & Open Permissions.
 """
 
 README_ES = """===============================================================================
-CRÓNICAS DEL REFUGIO 13 (2161) - Edición Completa v1.0.6 (Español Autónomo)
-Capítulos 1 y 2 Completos — Recreación de Fallout 1 (1997) en Fallout 4
+CRÓNICAS DEL REFUGIO 13 (2161) - v2.0.0 Campaña Completa y Gran Reforma (ES)
+Recreación Autónoma de 15-25+ Horas de Fallout 1 (1997) en Fallout 4
 ===============================================================================
 
-1. ¿QUÉ INCLUYE ESTA EDICIÓN COMPLETA v1.0.6?
-----------------------------------------------
-Crónicas del Refugio 13 es una recreación 100% autónoma de Fallout 1 (1997)
-íntegramente dentro de Fallout 4 (Actos I-V y Epílogo del Exilio, 10 de mayo
-de 2162):
-- Campaña Principal Completa de 5 Actos: Archivo Histórico Mnemosyne (2287) ->
-  Refugio 13 y Supervisor Jacoren -> Shady Sands y Refugio 15 -> Necrópolis,
-  la Gran Bomba de Agua y el Chip de Agua del Refugio 12 -> Búnker multinivel
-  de Lost Hills y ZAX 1.2 en El Resplandor -> Guerra civil y Forja de Adytum ->
-  Base Militar Mariposa (Cubas VEF y El Teniente) -> La Catedral (Morpheus,
-  Gideon y las 3 vías canónicas ante El Maestro con síntesis de Voz Triple) ->
-  Despedida de Jacoren, Pioneros rumbo a Arroyo (Theresa y Lyle) y Crónica Final Dinámica.
-- 400 Celdas Exteriores LAND (cuadrícula 20x20, 81.920 x 81.920 unidades) en
-  «Sur de California (2161)», mapa del Pip-Boy en español (2048x2048) calibrado
-  1:1 con archivos .lod nativos y 32 marcadores de viaje rápido.
-- 29 Misiones RPG Multi-Vía al Estilo de 1997: Rescate de Tandi por 4 vías,
-  Junktown (Killian, Lars, Gizmo, Neal y Doc Morbid), El Eje (Martha Rastello,
-  Granja de Irwin con Pistola .223, Decker y Sheriff Greene), Generador Auxiliar
-  y ZAX 1.2 de West Tek, Espía de los Seguidores, Forja de Adytum (Rifle de Plasma
-  Turbo y T-51b Endurecida), Honor de Acero, Calendario de Invasiones Mutantes
-  (1997) y los 6 Encuentros Especiales (TARDIS / Sensor de Movimiento, Platillo del
-  Área 51, Camión de Nuka-Cola, Huella de Godzilla, Concesionario de Bob y
-  Patrick el Celta).
-- 4 Compañeros Clásicos Simultáneos (Preparados para Supervivencia): Ian,
-  Ranger Tycho, Katja (Seguidores del Apocalipsis) y Albóndiga (2161), con
-  escalado 1.0x al nivel del jugador, inmunidad al bloqueo de abatimiento,
-  recuperación automática, reanimación inmediata (E / A) y menú táctico propio.
-- Radio El Eje (84.5 kHz): 41 canciones originales de la era atómica, 18 cuñas
-  publicitarias, 8 radionovelas y 110 boletines informativos reactivos doblados.
-- 60 Scripts Papyrus compilados, 1.544+ líneas dobladas con Lip-Sync (.fuz)
-  en 78 ruedas de diálogo, 125 NPCs propios y 40 mallas 3D .nif (45 materiales
-  y 47 texturas .dds).
+1. NOVEDADES DE LA VERSIÓN 2.0.0 Y ALCANCE COMPLETO
+--------------------------------------------------
+Crónicas del Refugio 13 es una recreación 100% autónoma y sin dependencias de
+Fallout 1 (1997) en Fallout 4 (Actos I-V y Exilio del 10 de mayo de 2162), con
+entre 15 y más de 25 horas de campaña RPG multi-vía y exploración libre:
 
-2. COMPATIBILIDAD UNIVERSAL Y REQUISITOS
------------------------------------------
-- Requiere EXCLUSIVAMENTE Fallout 4 base (Fallout4.esm).
-- CERO contenido del Creation Club, CERO DLCs, CERO F4SE y CERO dependencias.
-- Compatible de forma nativa TANTO con Fallout 4 1.10.163 (GOG / Pre-Next-Gen)
-  como con 1.10.980+ (Next-Gen / Anniversary Edition): cabecera HEDR v1.00 y
-  archivos BA2 v1 (GNRL v1 y DX10 v1).
-- IMPORTANTE (PARTIDAS GUARDADAS): La v1.0.6 ES 100% compatible con partidas
-  de v1.0.0-v1.0.5 (actualización v1.0.6: alias hablantes exclusivos 18-20 en el
-  Acto II de Necrópolis para Garret/Ezequiel/Harry evitando bloqueos de cámara,
-  cierre tras balada de Patrick el Celta, desbloqueo del saludo de Gabriel para
-  entregar la misión de El Eje y lógica OR en 13 chequeos de Fuerza/Ciencia;
-  incluye v1.0.1-v1.0.5 de compuerta Tandi, captores, Urna de Neal, ZAX, etc.), pero la rama
-  v1.0.x NO es compatible con partidas guardadas de la Beta v0.9.x debido a la
-  reconstrucción 6,25x del mundo exterior (64 -> 400 celdas). Inicia una partida
-  nueva o carga un guardado de Fallout 4 donde NUNCA se haya activado la
-  v0.9.x. Si quieres terminar antes tu campaña de la v0.9, tienes la v0.9.3
-  disponible en «Old Files» de Nexus Mods y en «release/v0.9.x» de GitHub.
+- GRANDES EXPANSIONES DE v2.0.0:
+  * 6 Biomas Regionales de California y Pirámide Terrain LOD 3D: 598 celdas
+    totales (576 celdas exteriores LAND 24x24 envolviendo las 400 jugables 20x20
+    + 22 interiores), con 85 mallas .BTR y 170 atlas .DDS para horizontes largos.
+  * Ingeniería Civil Prebélica e Hitos de Horizonte: 21 corredores de
+    autopistas 3D con pórticos y cartelería californiana no-Boston, 6 puentes,
+    4 viaductos colapsados de doble piso, canales fluviales de L.A. y acueductos,
+    3 líneas eléctricas de alta tensión animadas por el viento y ferrocarril
+    abandonado Southern Pacific con caballete y tren descarrilado de 8 vagones.
+  * Junktown en 5 Distritos, Reliquias y Ruinas 3D Dinámicas: Nuevo diseño
+    espacioso de Junktown con guardias patrulla acorazados 3D, reliquia del GECK
+    y planos en Shady Sands, transformación exterior dinámica de Mariposa y La
+    Catedral en ruinas 3D humeantes tras su destrucción, terminal canónica de
+    autodestrucción y compuerta sellada del Refugio 13.
+  * 23 Nuevos POIs de Exploración Libre y Modo Exploración por Defecto: 17
+    edificios abiertos sin pantalla de carga + 6 nuevos interiores breves (38
+    marcadores descubribles en el Pip-Boy), red interconectada de pistas (22
+    notas, 12 terminales locales + 8 rumores, 10 maletas, 12 cajas fuertes, 8
+    llaves). Modo Exploración Libre ACTIVADO por defecto (pausa el reloj de
+    invasiones de 1997 mientras estés en 2287 y es conmutable en terminales).
+
+- CIFRAS VERIFICADAS Y CONTENIDO COMPLETO (v2.0.0):
+  * Escala: 54.441 registros propios en ESP, 49.356 construcciones 3D colocadas,
+    598 celdas, 427 NPCs colocados en 137 arquetipos, 29 misiones multi-vía,
+    78 ruedas de diálogo (4 opciones), 60 scripts Papyrus, 1.563 líneas con
+    Lip-Sync (.fuz, 1.611 .fuz en Main.ba2), 45 mallas .nif, 49 materiales y
+    221 texturas .dds (incluyendo mapa del Pip-Boy 2048x2048 calibrado 1:1).
+  * 4 Compañeros Clásicos Simultáneos: Ian (Colt 6520), Ranger Tycho, Katja y
+    Albóndiga (2161) con escalado 1.0x, inmunidad al bloqueo en Supervivencia,
+    autorrecuperación y reanimación inmediata (E / A).
+  * Radio El Eje (84.5 kHz): 41 canciones originales de la era atómica, 18
+    cuñas, 8 radionovelas y 110 boletines informativos reactivos doblados.
+  * Los 6 Encuentros Especiales Clásicos de 1997 (TARDIS + Sensor de Movimiento,
+    OVNI Área 51 + Bláster y Elvis, Camión de Nuka-Cola, Huella de Godzilla,
+    Concesionario de Bob + Red Ryder LE y Patrick el Celta +1 Carisma).
+
+2. COMPATIBILIDAD UNIVERSAL Y AVISO SOBRE PARTIDAS GUARDADAS
+-------------------------------------------------------------
+- Requiere EXCLUSIVAMENTE Fallout 4 base (Fallout4.esm). CERO Creation Club,
+  CERO DLCs, CERO F4SE y CERO dependencias externas.
+- Nativa en AMBAS generaciones: Fallout 4 1.10.163 (GOG / Pre-Next-Gen) y
+  1.10.980+ (Next-Gen / AE) — cabecera HEDR v1.00 y BA2 BTDX v1 (GNRL/DX10 v1).
+- IMPORTANTE — REQUIERE PARTIDA LIMPIA: Al ampliar el mundo exterior a 576
+  celdas (24x24) con 22 interiores, reconstruir Junktown en 5 distritos y
+  reajustar mesetas topográficas (coordenadas que Fallout 4 hornea en .fos),
+  v2.0.0 NO es compatible para continuar guardados previos de v0.9.x ni v1.0.x.
+  Inicia v2.0.0 desde una partida limpia sin historial previo del mod. Las
+  versiones v1.0.6 y v0.9.3 (ES y EN) siguen disponibles en «Old Files» de
+  Nexus Mods para que puedas finalizar campañas en curso sin perder progreso.
 
 3. INSTALACIÓN (VORTEX / MOD ORGANIZER 2 O MANUAL)
 ---------------------------------------------------
@@ -160,9 +173,9 @@ archivos dentro de tu carpeta Fallout 4\\Data:
   - Vault13Chronicles.esp
   - Vault13Chronicles - Main.ba2
   - Vault13Chronicles - Textures.ba2
-Activa Vault13Chronicles.esp. Carga cualquier partida limpia (sin historial de
-la Beta v0.9.x) tras salir del Refugio 111; se activará automáticamente la misión
-inicial hacia el Archivo Histórico Mnemosyne, al noroeste del Refugio 111.
+Activa Vault13Chronicles.esp. Carga cualquier partida limpia tras salir del
+Refugio 111; se marcará automáticamente el Archivo Histórico Mnemosyne de
+Vault-Tec, al noroeste del Refugio 111 / Sanctuary Hills.
 
 4. PERMISOS 100% ABIERTOS Y CRÉDITOS (LICENCIA MIT)
 ---------------------------------------------------
@@ -201,8 +214,8 @@ def build_zip(src_dir: str, zip_path: str, readme_name: str, readme_body: str) -
 
 
 def main() -> None:
-    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v1.0.6.zip")
-    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v1.0.6.zip")
+    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.0.zip")
+    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.0.zip")
     build_zip(EN_BUILD_DIR, en_zip, "README_EN.txt", README_EN)
     build_zip(ES_BUILD_DIR, es_zip, "LEEME_ES.txt", README_ES)
 

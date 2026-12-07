@@ -761,7 +761,7 @@ Event OnTimer(int aiTimerID)
             return
         endif
         if player != None && !player.IsInInterior()
-            if (aradeshWaitAct != None && player.GetDistance(aradeshWaitAct) < 3200.0) || (tandiWaitAct != None && player.GetDistance(tandiWaitAct) < 2800.0)
+            if (aradeshWaitAct != None && (aradeshWaitAct.IsInDialogueWithPlayer() || player.GetDistance(aradeshWaitAct) < 2200.0)) || (tandiWaitAct != None && player.GetDistance(tandiWaitAct) < 2000.0)
                 StartTimer(8.0, 96)
                 return
             endif

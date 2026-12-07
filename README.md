@@ -6,18 +6,19 @@
 [![Official Trailer](https://img.shields.io/badge/YouTube-Official%20Trailer-ff0000.svg)](https://youtu.be/f4HKP1jbSHs)
 [![Fallout 4 Compatibility](https://img.shields.io/badge/Fallout%204-1.10.163%20%2B%20Next--Gen%2FAE%20%28HEDR%201.0%20%2F%20BA2%20v1%29-blue.svg)](#universal-compatibility)
 [![Zero Dependencies](https://img.shields.io/badge/Requirements-Base%20Fallout4.esm%20Only%20%280%20CC%20%2F%200%20DLC%20%2F%200%20F4SE%29-orange.svg)](#universal-compatibility)
-[![Release Status](https://img.shields.io/badge/v1.0.0%20Complete%20Edition-Chapters%201%20%26%202%20Complete%20%2825%2F25%20QA%20Passed%29-success.svg)](ROADMAP.md)
+[![Release Status](https://img.shields.io/badge/v2.0.0%20Overhaul-World%2C%20LOD%20%26%2023%20POIs%20%2830%2F30%20QA%20Passed%29-success.svg)](ROADMAP.md)
 
-![Vault 13 Chronicles Header Banner](NEXUS_MEDIA_PACK/01_CABECERAS_MOD_NEXUS/00_HEADER_NEXUS_1920x1080_EN.jpg)
+![Vault 13 Chronicles v2.0 Header Banner](NEXUS_MEDIA_PACK/01_CABECERAS_MOD_NEXUS/00_HEADER_NEXUS_1920x1080_EN_v2.jpg)
 
 > **🌍 Language Navigation & Direct Downloads / Navegación y Descarga Directa:**
-> - 🎬 **[Watch Official Trailer on YouTube / Ver Tráiler Oficial en YouTube (`youtu.be/f4HKP1jbSHs`)](https://youtu.be/f4HKP1jbSHs)**
-> - 🧡 **[Nexus Mods Unified Page (EN & ES Main Files — `#111327`)](https://www.nexusmods.com/fallout4/mods/111327)**
-> - 🇺🇸 **[English Documentation (Features, Pip-Boy Worldspace, Status & Installation)](#english-documentation)**
-> - 🇪🇸 **[Documentación en Español (Aportaciones Clave, Estado Actual, Hoja de Ruta e Instalación)](#documentación-en-español)**
-> - 📦 **[Download Complete Playable `.zip` Packages (EN & ES) — `v1.0.0 Complete Edition`](https://github.com/0utKast/fallout4-vault13-chronicles/releases)**
->   - 🇺🇸 `Vault13Chronicles_EN_v1.0.0.zip` *(100% Pure English Edition — Ready for Vortex / MO2 / Manual)*
->   - 🇪🇸 `CronicasDelRefugio13_ES_v1.0.0.zip` *(Edición 100% en Español — Lista para Vortex / MO2 / Manual)*
+> - 🎬 **[Watch Showcase Trailer on YouTube / Ver Tráiler en YouTube (`youtu.be/f4HKP1jbSHs`)](https://youtu.be/f4HKP1jbSHs)** *(plus new 4K60 v2.0 bilingual masters in [`KIT_CAMTASIA_TRAILER_V2_EN/`](KIT_CAMTASIA_TRAILER_V2_EN/) & [`KIT_CAMTASIA_TRAILER_V2_ES/`](KIT_CAMTASIA_TRAILER_V2_ES/))*
+> - 🧡 **[Nexus Mods Unified Page (EN & ES Main Files + AR2 Patch — `#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** · 🌐 **[Portal — 0utkast.github.io](https://0utkast.github.io/)**
+> - 🇺🇸 **[English Documentation (Features, v2.0 Overhaul, Pip-Boy Worldspace, Status & Installation)](#english-documentation)**
+> - 🇪🇸 **[Documentación en Español (Novedades v2.0, Aportaciones Clave, Estado Actual e Instalación)](#documentación-en-español)**
+> - 📦 **[Download Complete Playable `.zip` Packages (EN & ES) — `v2.0.0 Overhaul`](https://github.com/0utKast/fallout4-vault13-chronicles/releases)**
+>   - 🇺🇸 `Vault13Chronicles_EN_v2.0.0.zip` *(100% Pure English Edition — Ready for Vortex / MO2 / Manual)*
+>   - 🇪🇸 `CronicasDelRefugio13_ES_v2.0.0.zip` *(Edición 100% en Español — Lista para Vortex / MO2 / Manual)*
+>   - 🧩 `Vault13Chronicles_AR2_EntrancePatch_v2.0.0.zip` *(Optional zero-slot ESPFE patch for America Rising 2)*
 > - 🗺️ **[Detailed Engineering Roadmap (`ROADMAP.md`)](ROADMAP.md)** · 📜 **[1997 Lore Bible (`CANON_FALLOUT_1_1997.md`)](CANON_FALLOUT_1_1997.md)** · ⚖️ **[Credits & Open Permissions (`CREDITS.md`)](CREDITS.md)**
 
 ---
@@ -36,13 +37,14 @@ Discover the **Vault-Tec Mnemosyne Historical Archive** in the Commonwealth (nor
 
 | Pillar | What Makes *Vault 13 Chronicles* Unique |
 | :--- | :--- |
-| 🗺️ **Custom Open Worldspace 100% Trackable on the Pip-Boy** | Hand-engineered **`20×20` exterior cell worldspace (`WRLD 0x01003400`, `400` `LAND` heightmap & vertex-normal cells, `81,920 × 81,920` units)** sculpting the Pacific coastline (Monterey to Santa Monica), Sierra Nevada passes, Central Valley, and Mojave wasteland, paired 1:1 with a **custom `2048×2048` BC1 Pip-Boy World Map** (`32` discoverable `MapMarkers`, real-time player cursor, quest markers & fast travel) and `40` custom 3D `.nif` structures & monuments. |
+| 🗺️ **Custom Open Worldspace, 6 Biomes & 3D Terrain LOD (`v2.0.0`)** | Engineered **`598` total cells (`576` exterior `LAND` cells in a `24×24` frame around the `400` playable `20×20` California cells + `22` interior dungeons, `426` `NAVM`s)** sculpted across **6 California biomes** with an **85-mesh `.BTR` + 170-atlas `.DDS` 3D Terrain LOD pyramid**, paired 1:1 with a **custom `2048×2048` BC1 Pip-Boy World Map** (`38` discoverable `MapMarkers`, live cursor, quest markers & fast travel). |
+| 🛣️ **Pre-War Civil Engineering, 5-District Junktown & Dynamic Ruins (`v2.0.0`)** | Traverse **21 cracked-asphalt 3D highway corridors** with overhead gantries & California billboards, **6 bridges**, **4 collapsed L.A. viaducts**, concrete flood channels & steel aqueducts, **3 wind-animated high-voltage power lines**, and the abandoned **Southern Pacific Railway** (trestle & 8-car wreck) — plus a rebuilt **5-district Junktown** with armored 3D guards, Shady Sands relics, and **dynamic smoking 3D ruins** for Mariposa & The Cathedral! |
+| 🧭 **23 Free-Exploration POIs & Free Exploration Mode Default (`v2.0.0`)** | Uncover **17 open-world POIs + 6 new short interiors** tied together by **22 clue notes, 12 local terminals + 8 town rumors, 10 suitcases, 12 safes, and 8 keys** alongside **49,356 placed 3D constructions** and **427 placed NPCs (`137` archetypes)** (`15–25+ hours` total). **Free Exploration Mode is ENABLED by default** (pausing the 1997 invasion timer when in 2287). |
 | 📻 **Dedicated 2161 Radio Station (*The Hub Radio 84.5 kHz*)** | Features **41 original atomic-age songs**, **18 commercial jingles**, and **8 serialized radio dramas** interleaved with **110 reactive voiced DJ news broadcasts** reacting dynamically to the events of 2161. Era-aware scripting (`V13RadioQuestScript.psc`) automatically tunes in upon entering 2161, suppresses anachronistic 2287 Commonwealth stations while in California, and restores your exact 2287 radio settings when you return! |
 | 🤝 **All 4 Simultaneous Classic Squad Companions** | Recruit **Ian** (Shady Sands, Colt 6520 10mm Pistol), **Desert Ranger Tycho** (Junktown, Combat Shotgun & Ranger gear), **Katja** (The Boneyard, `.45` SMG & lockpicks), and **Dogmeat 2161** (distinct Raider Dog breed & leather harness)—and **travel with all four simultaneously** across exterior wasteland and interior dungeons using dedicated tactical command menus. |
-| 🎭 **True 1997 Multi-Path Free-Order Campaign & Side Quests** | Full **5-Act Campaign** honorably following *Fallout 1*'s free-order endgame (`1997` canon): **Tandi** (4 paths), **Gizmo** (3 ways), **Necropolis Watershed** (Harry, Barry & Sally + Great Water Pump moral pact), **Lost Hills** & **ZAX 1.2** chess/lore, **Honor of Steel (T-51b)**, **Adytum Civil War** & **Forge of Adytum**, **Followers' Spy**, **Mariposa** (Cathedral disguise, forcefields, The Lieutenant), **The Cathedral** (3 Master victory paths incl. Vree's Autopsy proof & Tri-Voice speech), **May 10, 2162 Exile**, plus **dynamic Mutant Invasion calendar** & **5 Desert Encounters**. |
-| 🛸 **All 6 Classic 1997 Special Encounters (6/6)** | **1.** 1960s British Police Box (**TARDIS** + working **Pip-Boy Motion Sensor**!), **2.** Overturned **Nuka-Cola Truck** (`1000 + Luck × 976` caps), **3.** Area 51 **Crashed UFO** (**Alien Blaster** + custom 3D **Elvis Velvet Painting**), **4.** **Giant Godzilla Footprint** (**Stealth Boy 3001**), **5.** **Bob's Pre-Owned Car Mart** (**Red Ryder LE BB Gun**), and **6.** **Patrick the Celt** (voiced campfire encounter, Gaelic ballad *Na Fianna* & **+1 Permanent Charisma**). |
-| 🎙️ **Two 100% Standalone Voiced Editions (EN + ES)** | Every single asset is localized natively in two separate builds: **`1,544` Lip-Sync `.fuz` dialogue clips** (`1,592` `.fuz` files packaged in `Main.ba2`), localized `2048×2048` Pip-Boy maps, localized 3D world signs & quartermaster lockers, `78` 4-option dialogue wheels (`SCEN`), and `3,328` translated public-release plugin subrecords (`3,403` incl. QA mode). |
-| 🛠️ **Programmatic Binary Compiler & 25-Check QA Suite** | Built reproducibly from Python (`build_cronicas_refugio_13.py`: `49,832` custom `.esp` records, `28` quests, `59` Papyrus `.psc`/`.pex` state machines, procedural `.nif`/`.dds` generators) and verified by `audit_qa_cronicas_refugio_13.py` (**`24/24` ES & `25/25` EN checks passed, `0` warnings, `0` errors**). |
+| 🎭 **True 1997 Multi-Path Free-Order Campaign & 6 Special Encounters** | Full **5-Act Campaign** (`29` quests, all `6` Classic Special Encounters) honorably following *Fallout 1*'s free-order endgame (`1997` canon): **Tandi** (4 paths), **Gizmo** (3 ways), **Necropolis Watershed**, **Lost Hills** & **ZAX 1.2** chess/lore, **Honor of Steel**, **Adytum Civil War & Forge**, **Followers' Spy**, **Mariposa**, **The Cathedral** (3 Master victory paths incl. Vree's Autopsy & Tri-Voice), **May 10, 2162 Exile**, plus **dynamic Mutant Invasion calendar** & **5 Desert Encounters**. |
+| 🎙️ **Two 100% Standalone Voiced Editions (EN + ES)** | Every asset is localized natively in two separate builds: **`1,563+` Lip-Sync `.fuz` dialogue clips** (`1,611` `.fuz` files packaged in `Main.ba2`), localized `2048×2048` Pip-Boy maps, localized 3D world signs & lockers, `78` 4-option dialogue wheels (`SCEN`), and `3,742` translated public-release plugin subrecords. |
+| 🛠️ **Programmatic Binary Compiler & 30-Check Automated QA** | Built reproducibly from Python (`build_cronicas_refugio_13.py`: `54,441` custom `.esp` records [`56,495` total entries], `29` quests, `60` Papyrus `.psc`/`.pex` state machines, `45` `.nif`, `49` materials, `221` `.dds` textures) and verified by `audit_qa_cronicas_refugio_13.py` (**`29/29` ES & `30/30` EN checks passed, `0` warnings, `0` errors**) + `verify_v13_mod.py` (`3,731/3,731` passed). |
 
 ### Custom `2048×2048` Calibrated Pip-Boy Tactical Maps (English & Spanish Editions)
 | 🇺🇸 English Pip-Boy Tactical Map (`edition_en/`) | 🇪🇸 Spanish Pip-Boy Tactical Map (`assets/`) |
@@ -51,15 +53,16 @@ Discover the **Vault-Tec Mnemosyne Historical Archive** in the Commonwealth (nor
 
 ---
 
-## 3. Complete `v1.0.0` Scope: Chapters 1 & 2 (100% Implemented & QA Verified)
+## 3. Complete `v2.0.0` Scope: Chapters 1 & 2 + World & Exploration Overhaul (100% Implemented & QA Verified)
 
-We believe in **100% engineering transparency** for players and fellow modders. Below is the exact breakdown of everything **completed, voiced (EN + ES), QA-verified (`24/24` ES, `25/25` EN), and playable in `v1.0.0 Complete Edition`**:
+We believe in **100% engineering transparency** for players and fellow modders. Below is the exact breakdown of everything **completed, voiced (EN + ES), QA-verified (`29/29` ES, `30/30` EN, `3,731/3,731` `verify_v13_mod.py`), and playable in `v2.0.0`** (`15–25+ hours`, `54,441` records, `49,356` placed 3D constructions, `598` cells, `427` placed NPCs):
 
 | Module / Region | Status | Details |
 | :--- | :---: | :--- |
 | **Prologue & Mnemosyne Temporal Bridge (`2287 ↔ 2161`)** | ✅ **100% Done** | Bunker NW of Vault 111, Memory Pod, Relic Hall & unrestricted two-way travel keeping all classic loot. |
 | **Vault 13 Hub & Internal Subplots (`CELL 0x01002100`, `0x01002200`)** | ✅ **100% Done** | Overseer Jacoren, Lyle, Calvin, Cindy, Medical Officer, Scout Ed's corpse, Theresa's rebel faction & water theft investigation. |
-| **Southern California Open Worldspace & Pip-Boy Map (`WRLD 0x01003400`)** | ✅ **100% Done** | `400` exterior `LAND` cells (`20×20`), `32` `MapMarkers`, EN & ES `2048×2048` Pip-Boy maps, fast travel, quest markers & `11` custom 3D monuments. |
+| **Southern California Open Worldspace & Pip-Boy Map (`WRLD 0x01003400`)** | ✅ **100% Done (`v2.0`)** | `576` exterior `LAND` cells (`24×24` framing `400` playable cells), `6` biomes, `85` `.BTR` + `170` `.DDS` Terrain LOD, `38` `MapMarkers`, EN & ES `2048×2048` Pip-Boy maps & civil engineering (highways, bridges, viaducts, L.A. canals, power lines, Southern Pacific railway). |
+| **23 Free-Exploration POIs & 5-District Junktown (`v2.0`)** | ✅ **100% Done (`v2.0`)** | `17` seamless open buildings + `6` new short interiors (`22` total interior cells, `426` `NAVM`), cross-linked clues/safes/suitcases/keys, rebuilt **5-district Junktown**, Shady Sands relics, dynamic 3D ruins (Mariposa/Cathedral) & Free Exploration Mode ON by default. |
 | **The Hub Radio (`84.5 kHz`)** | ✅ **100% Done** | `41` atomic-age songs, `18` jingles & `8` radio dramas + `110` reactive voiced DJ broadcasts (EN & ES) + automatic 2161/2287 radio switching. |
 | **Shady Sands, Northern Khans & Act I: Vault 15 Ruins** | ✅ **100% Done** | Aradesh, Razlo's Radscorpion antidote for Jarvis, Diana & Gwen, **4-way Tandi Rescue**, Garl Death-Hand & Vault 15 rockslide holotape. |
 | **Junktown (Killian, Gizmo, The Skulz & Doc Morbid)** | ✅ **100% Done** | Hitman Kenji, 3-way Gizmo taped confession, Neal's urn & Vinnie's Skulz, Doc Morbid's clinic & *Iguana Bob* cooler secret. |
@@ -98,23 +101,24 @@ We believe in **100% engineering transparency** for players and fellow modders. 
 - **Binary Engineering Standards:**
   - Plugin Header: **`HEDR v1.00`** with 100% of custom FormIDs allocated at `>= 0x01000800`.
   - Archives: **`BTDX Version 1`** (`GNRL v1` & `DX10 v1` — never `v7/v8`, so no backport patchers are needed on `1.10.163`).
-- **Zero Lock-In:** Requires **only `Fallout4.esm`**. **Zero** Creation Club content, **zero** DLCs, **zero** F4SE/DLLs, and **zero** third-party mod dependencies. Released under **100% Open Permissions (MIT)**.
+- **Zero Lock-In:** Requires **only `Fallout4.esm`**. **Zero** Creation Club content, **zero** DLCs, **zero** F4SE/DLLs, and **zero** third-party mod dependencies (plus optional zero-slot ESPFE compatibility patch for *America Rising 2*). Released under **100% Open Permissions (MIT)**.
 
 ---
 
 ## 6. Installation & How to Start In-Game
 
 > [!IMPORTANT]
-> **Save Compatibility Notice (`v0.9.x` → `v1.0.0`):** `v1.0.0 Complete Edition` rebuilds Southern California 6.25× (`64 → 400` exterior cells), relocates hubs, and reassigns persistent FormIDs. It is **NOT compatible with `v0.9.x` Beta savegames** — please start `v1.0.0` on a new game or a clean Fallout 4 save that has **never** loaded `v0.9.x`. Players finishing an ongoing Beta campaign can keep using **`v0.9.3` in Nexus Mods "Old Files" (`#111327`)** or on the **[`release/v0.9.x`](https://github.com/0utKast/fallout4-vault13-chronicles/tree/release/v0.9.x) GitHub branch**.
+> **Save Compatibility Notice (`v0.9.x` / `v1.0.x` → `v2.0.0`):** `v2.0.0` expands the exterior worldspace to `576` cells (`24×24`) + `22` interiors, rebuilds Junktown into 5 spacious districts, adjusts terrain plateaus, and adds extensive civil infrastructure & 23 POIs whose persistent transforms Fallout 4 bakes into `.fos` savegames. It is **NOT compatible with existing `v0.9.x` or `v1.0.x` savegames** — please start `v2.0.0` on a new game or a clean Fallout 4 save that has **never** loaded earlier versions. Players finishing an ongoing campaign can keep using **`v1.0.6` or `v0.9.3` in Nexus Mods "Old Files" (`#111327`)**.
 
 1. **Download Your Preferred Standalone Edition** from **[Nexus Mods (`#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** or **[GitHub Releases](https://github.com/0utKast/fallout4-vault13-chronicles/releases)**:
-   - **English Edition:** `Vault13Chronicles_EN_v1.0.0.zip`
-   - **Spanish Edition:** `CronicasDelRefugio13_ES_v1.0.0.zip`
+   - **English Edition:** `Vault13Chronicles_EN_v2.0.0.zip`
+   - **Spanish Edition:** `CronicasDelRefugio13_ES_v2.0.0.zip`
+   - **Optional America Rising 2 Compatibility Patch:** `Vault13Chronicles_AR2_EntrancePatch_v2.0.0.zip`
 2. **Install via Mod Manager or Manually:**
    - **Vortex / Mod Organizer 2 (Recommended):** Install the `.zip` archive directly and enable `Vault13Chronicles.esp`.
    - **Manual:** Extract `Vault13Chronicles.esp`, `Vault13Chronicles - Main.ba2`, and `Vault13Chronicles - Textures.ba2` into your `Fallout 4\Data` directory and enable `*Vault13Chronicles.esp`.
 3. **Start Your Journey:**
-   - Load any clean save without `v0.9.x` history (or start a new game). Your Pip-Boy automatically marks the **Vault-Tec Mnemosyne Historical Archive** bunker in the Commonwealth (northwest of Vault 111 / Sanctuary Hills).
+   - Load any clean save without prior Vault 13 Chronicles history (or start a new game). Your Pip-Boy automatically marks the **Vault-Tec Mnemosyne Historical Archive** bunker in the Commonwealth (northwest of Vault 111 / Sanctuary Hills).
    - Enter the bunker and activate the **Neural Simulation Mainframe** beside the Memory Pod to cross into **Vault 13 (December 5, 2161)**.
 
 ---
@@ -130,13 +134,13 @@ flowchart LR
     end
 
     subgraph COMP["Binary Plugin & Archive Builders"]
-        PSC["papyrus_src/*.psc (59 ES)\nedition_en/papyrus_src/*.psc (59 EN)"]
-        BLD_ES["build_cronicas_refugio_13.py\n49,832 .esp Records (HEDR 1.0)\n+ BTDX v1 .ba2 Packager"]
-        BLD_EN["edition_en/build_cronicas_refugio_13_en.py\n+ translations_en.json (3,328 subrecords)"]
+        PSC["papyrus_src/*.psc (60 ES)\nedition_en/papyrus_src/*.psc (60 EN)"]
+        BLD_ES["build_cronicas_refugio_13.py\n54,441 .esp Records (HEDR 1.0)\n+ BTDX v1 .ba2 + 85 BTR / 170 DDS LOD"]
+        BLD_EN["edition_en/build_cronicas_refugio_13_en.py\n+ translations_en.json (3,742 subrecords)"]
     end
 
-    subgraph QA["25-Check Automated Binary QA"]
-        AUD["audit_qa_cronicas_refugio_13.py\n• Cross-FormID vs Fallout4.esm\n• QUST <-> PEX 1:1 Sync\n• FUZ Lip-Sync + LAND Z-Alignment"]
+    subgraph QA["30-Check Automated Binary QA"]
+        AUD["audit_qa_cronicas_refugio_13.py\n• Cross-FormID vs Fallout4.esm\n• QUST <-> PEX 1:1 Sync\n• FUZ Lip-Sync + LAND Z + 3D LOD"]
     end
 
     WM --> BLD_ES
@@ -149,22 +153,23 @@ flowchart LR
 ```
 
 ### Repository Structure
-- [`build_cronicas_refugio_13.py`](build_cronicas_refugio_13.py) — Primary binary `.esp` (`49,832` custom records) and `.ba2` (`v1`) compiler for the Spanish base build.
-- [`generate_v13_worldmap_dds.py`](generate_v13_worldmap_dds.py) — Generates the `2048×2048` BC1 Pip-Boy tactical map and defines `global_california_height(wx, wy)` across all `400` (`20×20`) exterior `LAND` cells.
-- [`generate_v13_junktown_3d_assets.py`](generate_v13_junktown_3d_assets.py) & [`v13_opt_helpers.py`](v13_opt_helpers.py) — Procedural 3D `.nif` mesh, `.bgsm` material, and `BC1` mipmapped `.dds` texture generators (`40` `.nif`, `45` `.bgsm`/`.bgem`, `47` `.dds` across the build).
-- [`papyrus_src/`](papyrus_src/) & [`papyrus_out/`](papyrus_out/) — All `59` Papyrus quest, companion, radio, creature AI, weapon effect, and terminal state-machine scripts (`.psc` & compiled `.pex`).
+- [`build_cronicas_refugio_13.py`](build_cronicas_refugio_13.py) — Primary binary `.esp` (`54,441` custom records [`56,495` total items]) and `.ba2` (`v1`) compiler for the Spanish base build.
+- [`generate_v13_worldmap_dds.py`](generate_v13_worldmap_dds.py), [`v13_biomes_and_horizon.py`](v13_biomes_and_horizon.py) & [`v13_terrain_lod.py`](v13_terrain_lod.py) — Generates the `2048×2048` BC1 Pip-Boy tactical map, `576` exterior `LAND` cells across 6 California biomes, and `85` `.BTR` + `170` `.DDS` 3D Terrain LOD assets.
+- [`v13_civil_engineering.py`](v13_civil_engineering.py) & [`v13_exploration_pois.py`](v13_exploration_pois.py) — Constructs 21 3D highway corridors, bridges, L.A. viaducts/canals, high-voltage power lines, Southern Pacific railway, and all 23 Free-Exploration POIs (`17` open + `6` new interiors).
+- [`generate_v13_junktown_3d_assets.py`](generate_v13_junktown_3d_assets.py), [`generate_v13_monuments_3d.py`](generate_v13_monuments_3d.py) & [`v13_opt_helpers.py`](v13_opt_helpers.py) — Procedural 3D `.nif` mesh, `.bgsm` material, and `BC1` mipmapped `.dds` texture generators (`45` `.nif`, `49` `.bgsm`/`.bgem`, `221` `.dds` textures across the build).
+- [`papyrus_src/`](papyrus_src/) & [`papyrus_out/`](papyrus_out/) — All `60` Papyrus quest, companion, radio, creature AI, weapon effect, and terminal state-machine scripts (`.psc` & compiled `.pex`).
 - [`edition_en/`](edition_en/) — Complete standalone English localization pipeline (`translations_en.json`, `generate_v13_textures_en.py`, `sync_papyrus_en.py`, `synthesize_voices_and_radio_en.py`, `build_cronicas_refugio_13_en.py`, `papyrus_src/`, and `build_out/`).
-- [`audit_qa_cronicas_refugio_13.py`](audit_qa_cronicas_refugio_13.py) & [`verify_v13_mod.py`](verify_v13_mod.py) — 6-module (`24/24` ES, `25/25` EN) binary integrity, quest/Papyrus sync, `.fuz` Lip-Sync, terrain Z-alignment, and `.ba2` asset chain audit suite.
+- [`audit_qa_cronicas_refugio_13.py`](audit_qa_cronicas_refugio_13.py) & [`verify_v13_mod.py`](verify_v13_mod.py) — 6-module (`29/29` ES, `30/30` EN) + 6-layer (`3,731/3,731`) binary integrity, quest/Papyrus sync, `.fuz` Lip-Sync, terrain Z-alignment, LOD, and `.ba2` asset chain audit suite.
 - [`radio_music/`](radio_music/) — Original vintage atomic-age soundtrack tracks for *The Hub Radio / Radio El Eje (84.5 kHz)*.
 - [`CANON_FALLOUT_1_1997.md`](CANON_FALLOUT_1_1997.md), [`ROADMAP.md`](ROADMAP.md), [`INFORME_CAPITULO_1_HOJA_DE_RUTA.md`](INFORME_CAPITULO_1_HOJA_DE_RUTA.md) — Historical 1997 canon bible and engineering roadmaps.
-- [`NEXUS_MEDIA_PACK/`](NEXUS_MEDIA_PACK/) — Official banners (`1920×1080` & `1400×400`) and `20` full-HD gameplay screenshots.
+- [`NEXUS_MEDIA_PACK/`](NEXUS_MEDIA_PACK/) — Official `v2.0` banners (`1920×1080` & `1400×400`), `12` v2.0 showcase captures, and `20` full-HD campaign screenshots.
 
 ### Running the Automated QA Suite
 ```powershell
-# Audit Spanish build (24/24 checks)
+# Audit Spanish build (29/29 checks)
 python audit_qa_cronicas_refugio_13.py
 
-# Audit English build including full localization verification (25/25 checks)
+# Audit English build including full localization verification (30/30 checks)
 python audit_qa_cronicas_refugio_13.py --en
 ```
 
@@ -174,10 +179,10 @@ python audit_qa_cronicas_refugio_13.py --en
 <a name="documentación-en-español"></a>
 # 🇪🇸 Documentación en Español
 
-![Cabecera Crónicas del Refugio 13](NEXUS_MEDIA_PACK/01_CABECERAS_MOD_NEXUS/00_HEADER_NEXUS_1920x1080_ES.jpg)
+![Cabecera Crónicas del Refugio 13 v2.0](NEXUS_MEDIA_PACK/01_CABECERAS_MOD_NEXUS/00_HEADER_NEXUS_1920x1080_ES_v2.jpg)
 
 ## 1. Descripción General
-**Crónicas del Refugio 13 (2161)** es una **recreación autónoma y sin dependencias externas del mítico *Fallout: A Post Nuclear Role Playing Game (1997)* construida íntegramente dentro del motor de Fallout 4**.
+**Crónicas del Refugio 13 (2161) — Versión 2.0.0** es una **recreación autónoma y sin dependencias externas de 15–25+ horas del mítico *Fallout: A Post Nuclear Role Playing Game (1997)* construida íntegramente dentro del motor de Fallout 4**.
 
 Adéntrate en el **Archivo Histórico Mnemosyne de Vault-Tec** en la Commonwealth (al noroeste del Refugio 111 / Sanctuary Hills) y cruza el **Puente Temporal** hasta el **5 de diciembre de 2161** en la piel del **Morador del Refugio** original, cuando el Chip Controlador de Agua acaba de quemarse y solo quedan **150 días de reservas potables**. Recorre libremente un **mundo exterior de elaboración propia (Sur de California 2161)** perfectamente seguible desde el **mapa táctico de tu Pip-Boy**, sintoniza **Radio El Eje (84.5 kHz)**, viaja acompañado por los **4 compañeros clásicos simultáneos** (**Ian**, **el Ranger Tycho**, **Katja** y **Albóndiga**), resuelve toda la campaña original de 1997 en **orden libre** hasta el **Exilio del 10 de mayo de 2162** y regresa a la Commonwealth de 2287 cuando quieras conservando todas las armas y reliquias clásicas desbloqueadas.
 
@@ -185,9 +190,9 @@ Adéntrate en el **Archivo Histórico Mnemosyne de Vault-Tec** en la Commonwealt
 
 ## 2. Aportaciones Clave e Innovaciones Técnicas del Proyecto
 
-1. **🗺️ Mundo Exterior Propio («Sur de California 2161») 100% Seguible desde el Pip-Boy (`WRLD 0x01003400`):**
-   - **400 celdas exteriores de terreno `LAND` (`20×20`, `81.920 × 81.920` unidades)** esculpidas por código reproduciendo la costa del Pacífico californiano, los pasos de Sierra Nevada, el Valle Central y el desierto del Mojave, junto a **`40` modelos y estructuras 3D propias (`.nif`)** (*Trono del Maestro*, Catedral gótica, búnker de Lost Hills, fachada de Mariposa, murallas de Shady Sands, etc.).
-   - **Mapa Táctico `2048×2048` BC1 integrado en el Pip-Boy (`V13CaliforniaWorldMap_d.dds`)** proyectado 1:1 sobre las coordenadas reales del mundo (con ediciones dedicadas en español e inglés), **`32` marcadores de mapa descubribles**, seguimiento de la posición del jugador en tiempo real, objetivos de misión y viaje rápido.
+1. **🗺️ Mundo Exterior Propio («Sur de California 2161»), 6 Biomas y Terrain LOD 3D (`WRLD 0x01003400`):**
+   - **598 celdas totales (`576` celdas exteriores de terreno `LAND` en malla `24×24` rodeando las `400` celdas jugables + `22` interiores)** repartidas en **6 biomas californianos reales** y apoyadas por **85 mallas `.BTR` + 170 atlas `.DDS` de Terrain LOD 3D**, más **49.356 construcciones 3D colocadas**, **21 corredores de autopistas 3D**, pórticos y cartelería californiana no-Boston, **6 puentes**, **4 viaductos colapsados de L.A.**, canales fluviales, acueductos, **3 tendidos de alta tensión**, el ferrocarril **Southern Pacific** (con tren descarrilado de 8 vagones), un **nuevo Junktown en 5 distritos** y ruinas 3D dinámicas para Mariposa y La Catedral.
+   - **Mapa Táctico `2048×2048` BC1 integrado en el Pip-Boy (`V13CaliforniaWorldMap_d.dds`)** proyectado 1:1 sobre las coordenadas reales del mundo (EN y ES), **`38` marcadores de mapa descubribles** y **23 nuevos POIs de exploración libre** (17 abiertos + 6 nuevos interiores) con **Modo Exploración Libre activo por defecto** (pausa las invasiones en 2287).
 2. **📻 Emisora Propia de 2161 — *Radio El Eje / The Hub Radio (84.5 kHz)* (`V13RadioQuestScript.psc`):**
    - Incluye **41 canciones originales de estética años 40/50 de la era atómica**, **18 cuñas publicitarias**, **8 radionovelas** y **110 boletines informativos reactivos doblados** (en español en la edición ES y en inglés en la edición EN) que narran las consecuencias de tus actos en Nueva California en 2161.
    - **Conmutación temporal inteligente:** Al cruzar a 2161 sintoniza la radio de Nueva California y silencia las emisoras anacrónicas de 2287 (Diamond City Radio, Radio Libertad, etc.), restaurando automáticamente tu configuración original al volver a la Commonwealth.
@@ -200,18 +205,18 @@ Adéntrate en el **Archivo Histórico Mnemosyne de Vault-Tec** en la Commonwealt
 5. **🛸 Los 6 Encuentros Especiales Míticos de *Fallout 1* (6 de 6 Implementados):**
    - **Cabina Policial Británica TARDIS** (otorga un **Sensor de Movimiento** funcional para el Pip-Boy), **OVNI Estrellado del Área 51** (**Bláster Alienígena** + **Cuadro 3D en Terciopelo de Elvis «El Rey»**), **Camión de Nuka-Cola Volcado** (`1000 + Suerte × 976` chapas), **La Huella Gigante de Godzilla** (**RobCo Stealth Boy 3001**), **Concesionario de Coches de Bob** (**Red Ryder LE BB Gun**) y **Patrick el Celta** (rueda de diálogo doblada junto a la hoguera, balada gaélica *Na Fianna* y **+1 Carisma permanente**).
 6. **🛠️ Ingeniería Binaria Reproducible, Doblaje Lip-Sync Completo y Auditoría QA Automatizada:**
-   - Dos ediciones autónomas 100% independientes (Español e Inglés) con **`1.544` clips de voz Lip-Sync `.fuz`** referenciados por diálogo (`1.592` `.fuz` y `1.936` archivos en `Main.ba2`), `49.832` registros propios en `Vault13Chronicles.esp`, `28` misiones, `59` scripts Papyrus compilados, `78` ruedas de diálogo interactivas (`SCEN`), `40` modelos 3D `.nif`, `45` materiales `.bgsm/.bgem` y `47` texturas `BC1`, verificados al 100% por `audit_qa_cronicas_refugio_13.py` (**`24/24` checks ES y `25/25` checks EN superados con `0` advertencias y `0` errores**).
+   - Dos ediciones autónomas 100% independientes (Español e Inglés) con **`1.563+` clips de voz Lip-Sync `.fuz`** referenciados (`1.611` `.fuz` y `2.050` archivos en `Main.ba2`), `54.441` registros propios en `Vault13Chronicles.esp` (`56.495` entradas totales), `427` NPCs colocados (`137` arquetipos), `29` misiones, `60` scripts Papyrus compilados, `78` ruedas de diálogo interactivas (`SCEN`), `45` modelos 3D `.nif`, `49` materiales `.bgsm/.bgem` y `221` texturas `.dds`, verificados al 100% por `audit_qa_cronicas_refugio_13.py` (**`29/29` ES y `30/30` EN con `0` errores**) + `verify_v13_mod.py` (`3.731/3.731`).
 
 ---
 
-## 3. Alcance Completo en `v1.0.0` (*Capítulos 1 y 2 Completos*)
+## 3. Alcance Completo en `v2.0.0` (*Capítulos 1 y 2 + Gran Expansión del Mundo y Exploración*)
 
-Todo el arco histórico de *Fallout 1 (1997)* está implementado, doblado y verificado sin elementos pendientes:
+Todo el arco histórico de *Fallout 1 (1997)* y la expansión de mundo abierto v2.0 (`15–25+ horas`) están implementados, doblados y verificados sin elementos pendientes:
 
-### ✅ COMPLETADO Y 100% JUGABLE EN `v1.0.0 Complete Edition` (*Capítulos 1 y 2*)
-- **Prólogo y Puente Temporal (`2287 ↔ 2161`)**: Búnker del Archivo Mnemosyne al noroeste del Refugio 111 con viaje libre de ida y vuelta y Sala de Reliquias.
-- **Refugio 13 completo**: Supervisor Jacoren, residentes doblados, cueva de salida con el cadáver de Ed, rebelión interna de Theresa e investigación del robo de agua.
-- **Mundo exterior «Sur de California (2161)» expandido**: `400` celdas exteriores (`20×20`, `81.920 × 81.920` unidades), mapa táctico `2048×2048` en el Pip-Boy (ES y EN), `32` ubicaciones con marcador, `40` activos 3D `.nif` y viaje rápido.
+### ✅ COMPLETADO Y 100% JUGABLE EN `v2.0.0` (*Capítulos 1, 2 y Expansión de Mundo*)
+- **Prólogo y Puente Temporal (`2287 ↔ 2161`)**: Búnker del Archivo Mnemosyne al noroeste del Refugio 111 con viaje libre de ida y vuelta, Sala de Reliquias y Modo Exploración Libre activado por defecto (pausa el calendario de invasiones de 1997 al jugar en la Commonwealth).
+- **Refugio 13 completo**: Supervisor Jacoren, residentes doblados, cueva de salida con el cadáver de Ed, rebelión interna de Theresa, robo de agua y sellado exterior en el Exilio.
+- **Mundo exterior «Sur de California (2161)» expandido (`598` celdas totales)**: `576` celdas exteriores (`24×24` envolviendo `400` jugables) en `6` biomas, pirámide Terrain LOD 3D (`85` `.BTR` + `170` `.DDS`), ingeniería civil prebélica (21 autopistas 3D, pórticos/carteles californianos, 6 puentes, 4 viaductos, canales de L.A., acueductos, 3 líneas eléctricas, ferrocarril Southern Pacific y tren descarrilado), **Junktown reconstruido en 5 distritos**, reliquias en Shady Sands, mapa táctico `2048×2048` en el Pip-Boy (ES y EN), **`38` marcadores** y **23 nuevos POIs de exploración libre** (`17` edificios abiertos + `6` interiores breves en `22` totales).
 - **Radio El Eje (`84.5 kHz`) completa**: `41` canciones, `18` cuñas publicitarias, `8` radionovelas y `110` boletines reactivos doblados en español e inglés.
 - **Actos I y II completos**: Shady Sands, Refugio 15 (Garl Mano Muerta), Junktown (Killian, Kenji, Gizmo, Skulz, Doc Morbid), El Eje (Irwin, Harold, Butch, Mercaderes del Agua, Caravanas Desaparecidas, Greene vs. Decker), Necrópolis (Set, Subterráneos, Gran Bomba de Agua, Harry/Barry/Sally, Refugio 12) y restauración del Refugio 13.
 - **Acto III completo (Interior de Lost Hills e Interior de El Resplandor / West Tek)**: Búnker multinivel de la Hermandad (**John Maxson**, **Rhombus**, **Escriba Jefe Vree** con su **Holocinta de Autopsia**, **Caballero Kyle**, **Michael**, **Lorenzo** y T-51b) + complejo subterráneo de **West Tek** con **ZAX 1.2** interactivo y partida de ajedrez.
@@ -224,14 +229,14 @@ Todo el arco histórico de *Fallout 1 (1997)* está implementado, doblado y veri
 ## 4. Compatibilidad Universal (`1.10.163` + Next-Gen/AE) e Instalación
 
 > [!IMPORTANT]
-> **Aviso sobre partidas guardadas de la Beta `v0.9.x`:** La Edición Completa `v1.0.0` amplía el mundo exterior 6,25× (`64 → 400` celdas), reubica asentamientos y reasigna FormIDs persistentes, por lo que **NO es compatible con partidas que ya hayan usado la Beta `v0.9.0–v0.9.3`**. Inicia una partida nueva o carga un guardado limpio de Fallout 4 donde **nunca** se haya activado la `v0.9.x`. Si quieres terminar antes tu campaña anterior, **`v0.9.3` sigue disponible en «Old Files» de Nexus Mods (`#111327`)** y en la rama **[`release/v0.9.x`](https://github.com/0utKast/fallout4-vault13-chronicles/tree/release/v0.9.x)** de GitHub.
+> **Aviso sobre partidas guardadas (`v0.9.x` / `v1.0.x` → `v2.0.0`):** La versión `v2.0.0` amplía el mundo exterior a `576` celdas (`24×24`) + `22` interiores, reconstruye Junktown en 5 distritos, reajusta mesetas topográficas e incorpora extensas infraestructuras y 23 POIs cuyas coordenadas quedan grabadas en los archivos `.fos`, por lo que **NO es compatible para continuar partidas ya empezadas de `v0.9.x` ni de `v1.0.x`**. Inicia `v2.0.0` en una partida nueva o un guardado limpio de Fallout 4 donde **nunca** se haya activado ninguna versión anterior. Si estás acabando una campaña en curso, **tanto `v1.0.6` como `v0.9.3` siguen disponibles en «Old Files» de Nexus Mods (`#111327`)**.
 
 - **Compatibilidad Nativa Universal:** Funciona directamente y sin parches tanto en **Fallout 4 `1.10.163` (Pre-Next-Gen / GOG / Downgraded)** como en **`1.10.980+` (Next-Gen / Anniversary Edition)** gracias a su cabecera **`HEDR v1.00`** (`FormIDs >= 0x800`) y archivos **`.ba2` Versión 1** (`GNRL v1` y `DX10 v1`).
-- **Cero Dependencias y Política Abierta:** Solo requiere `Fallout4.esm` (**0** Creation Club, **0** DLCs, **0** F4SE y **0** mods externos). Publicado bajo **Permisos 100% Abiertos (Licencia MIT)**, rechazando cualquier sistema de bloqueo o privatización del *modding*.
+- **Cero Dependencias y Política Abierta:** Solo requiere `Fallout4.esm` (**0** Creation Club, **0** DLCs, **0** F4SE y **0** mods externos). Incluye parche opcional ligero (ESPFE) para **America Rising 2**. Publicado bajo **Permisos 100% Abiertos (Licencia MIT)**, rechazando cualquier sistema de bloqueo o privatización del *modding*.
 - **Instalación Rápida:**
-  1. Descarga la edición que prefieras desde **[Nexus Mods (`#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** o **[GitHub Releases](https://github.com/0utKast/fallout4-vault13-chronicles/releases)** (`CronicasDelRefugio13_ES_v1.0.0.zip` en español o `Vault13Chronicles_EN_v1.0.0.zip` en inglés) — y mira el **[Tráiler Oficial en YouTube](https://youtu.be/f4HKP1jbSHs)**.
+  1. Descarga la edición que prefieras desde **[Nexus Mods (`#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** o **[GitHub Releases](https://github.com/0utKast/fallout4-vault13-chronicles/releases)** (`CronicasDelRefugio13_ES_v2.0.0.zip` en español o `Vault13Chronicles_EN_v2.0.0.zip` en inglés) — y mira el **[Tráiler en YouTube](https://youtu.be/f4HKP1jbSHs)**.
   2. Instálalo con **Vortex / Mod Organizer 2** o extrae `Vault13Chronicles.esp`, `Vault13Chronicles - Main.ba2` y `Vault13Chronicles - Textures.ba2` en `Fallout 4\Data` y activa `Vault13Chronicles.esp`.
-  3. Carga una partida limpia (sin historial de la `v0.9.x`) tras salir del Refugio 111 y dirígete al marcador del **Archivo Histórico Mnemosyne de Vault-Tec** (al noroeste del Refugio 111) para viajar al **Refugio 13 (5 de diciembre de 2161)**.
+  3. Carga una partida limpia tras salir del Refugio 111 y dirígete al marcador del **Archivo Histórico Mnemosyne de Vault-Tec** (al noroeste del Refugio 111) para viajar al **Refugio 13 (5 de diciembre de 2161)**.
 
 ---
 

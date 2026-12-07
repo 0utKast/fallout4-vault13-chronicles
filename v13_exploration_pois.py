@@ -24,6 +24,7 @@ import struct
 import zlib
 from typing import Any, Callable, NamedTuple
 
+from v13_civil_engineering import _pitch_angles_along_heading
 from v13_world_layout import (
     BONEYARD_BASIN_BOUNDS,
     LOCATION_PLATEAUS,
@@ -1050,7 +1051,7 @@ DOOR_PAIR_DEFS: list[tuple[int, int, str, str, str, str, str, str, str, str, str
     (
         0x01110100, 0x01110101,
         "DoorV13CellarWhitneyHatchIn", "Trampilla — Sótano de Tormenta de Whitney", "Hatch — Whitney Storm Cellar", "door_hatch",
-        "DoorV13CellarWhitneyLadderOut", "Escalerilla al Exterior — Sierra Alta", "Ladder to Surface — High Sierra", "door_rv_ladder",
+        "DoorV13CellarWhitneyLadderOut", "Escalerilla al Exterior — Sierra Alta", "Ladder to Surface — High Sierra", "door_ladder_tall",
         "cellar",
     ),
     (
@@ -1061,8 +1062,8 @@ DOOR_PAIR_DEFS: list[tuple[int, int, str, str, str, str, str, str, str, str, str
     ),
     (
         0x01110104, 0x01110105,
-        "DoorV13RexallPharmIn", "Farmacia Central «Bakersfield Rexall»", "Bakersfield Rexall Pharmacy", "door_woodp_load",
-        "DoorV13RexallPharmOut", "Salida — Afueras de Bakersfield", "Exit — Bakersfield Outskirts", "door_woodp_load",
+        "DoorV13RexallPharmIn", "Farmacia Central «Bakersfield Rexall»", "Bakersfield Rexall Pharmacy", "door_woodwinload",
+        "DoorV13RexallPharmOut", "Salida — Afueras de Bakersfield", "Exit — Bakersfield Outskirts", "door_woodwinload",
         "pharm",
     ),
     (
@@ -1073,13 +1074,13 @@ DOOR_PAIR_DEFS: list[tuple[int, int, str, str, str, str, str, str, str, str, str
     ),
     (
         0x01110108, 0x01110109,
-        "DoorV13SunsetStorageIn", "Depósito Mayorista «Sunset Caravan Storage»", "Sunset Caravan Storage", "door_woodp_load",
-        "DoorV13SunsetStorageOut", "Salida — Ruta del Mojave", "Exit — Mojave Caravan Road", "door_woodp_load",
+        "DoorV13SunsetStorageIn", "Depósito Mayorista «Sunset Caravan Storage»", "Sunset Caravan Storage", "door_woodwinload",
+        "DoorV13SunsetStorageOut", "Salida — Ruta del Mojave", "Exit — Mojave Caravan Road", "door_woodwinload",
         "sunset",
     ),
     (
         0x0111010A, 0x0111010B,
-        "DoorV13CalBankIn", "Sucursal «California Savings & Trust Bank»", "California Savings & Trust Bank", "door_wood_dbl_load",
+        "DoorV13CalBankIn", "Sucursal «California Savings & Trust Bank»", "California Savings & Trust Bank", "door_woodwinload",
         "DoorV13CalBankOut", "Salida — Distrito Suroeste del Boneyard", "Exit — Southwest Boneyard", "door_wood_dbl_load",
         "bank",
     ),
@@ -1199,9 +1200,9 @@ def _open_warehouse_pieces(
         (STAT_PALLET,         384.0,  140.0, pz, 0.0, 0.0, 0.2),
         (STAT_BARREL_GS01,    395.0, -150.0, pz, 0.0, 0.0, 0.9),
         (CONT_TOOLBOX_LOOT,  -185.0,   20.0, pz, 0.0, 0.0, 1.57),
-        (CONT_CABINET_GARAGE, 185.0,   95.0, pz, 0.0, 0.0, 4.71),
-        (STAT_OIL_LAMP,      -165.0, -165.0, pz + 56.5, 0.0, 0.0, 0.0),
-        (LIGH_FIRE_FLICKER,  -165.0, -165.0, pz + 76.0, 0.0, 0.0, 0.0),
+        (CONT_CABINET_GARAGE, 212.0,   95.0, pz, 0.0, 0.0, 1.5708),
+        (STAT_OIL_LAMP,      -148.0, -116.0, pz + 56.5, 0.0, 0.0, 0.0),
+        (LIGH_FIRE_FLICKER,  -148.0, -116.0, pz + 76.0, 0.0, 0.0, 0.0),
         (LIGH_FIRE_NONSPEC,     0.0,    0.0, pz + 160.0, 0.0, 0.0, 0.0),
     ]
     if term_fid is not None:
@@ -1209,7 +1210,7 @@ def _open_warehouse_pieces(
         pieces.append((term_fid, -142.0, -170.0, pz, 0.0, 0.0, 1.5708))
     if book_fid is not None:
         # Tabletop BOOK rests at dz + 56.5 (QA 4.2)
-        pieces.append((book_fid, -178.0, -162.0, pz + 56.5, 0.0, 0.0, 0.35))
+        pieces.append((book_fid, -154.0, -214.0, pz + 56.5, 0.0, 0.0, 0.35))
 
     if variant == "rail_depot":
         pieces.extend([
@@ -1327,7 +1328,7 @@ def _open_brick_store_pieces(
         # Interior Store Layout (counter, registers, safe, desk, clutter, lighting)
         (STAT_CHECKOUT_COUNTER, dx_s + 704.6, 108.7, pz - 2.8, 0.0, 0.0, 1.58),
         (CONT_CASH_REGISTER,    dx_s + 735.6, 119.9, pz + 75.2, 0.0, 0.0, 2.81),
-        (CONT_CASH_REGISTER,    dx_s + 735.6,  45.0, pz + 75.2, 0.0, 0.0, 2.81),
+        (CONT_CASH_REGISTER,    dx_s + 742.0,  86.0, pz + 75.2, 0.0, 0.0, 2.81),
         (STAT_GROCERY_AISLE,    dx_s + 344.3,  -4.1, pz - 2.6, 0.0, 0.0, 1.57),
         (STAT_CLUTTER_SHELF_B,  dx_s + 344.3,  -4.1, pz + 12.0, 0.0, 0.0, 1.57),
         (STAT_GROCERY_WALL,     dx_s - 185.0, 160.0, pz - 2.6, 0.0, 0.0, 0.00),
@@ -1335,14 +1336,14 @@ def _open_brick_store_pieces(
         (STAT_DESK_SUPPORT,     dx_s -  80.0, 290.0, pz - 2.6, 0.0, 0.0, 0.00),
         (safe_fid,              dx_s +  60.0, 295.0, pz - 2.6, 0.0, 0.0, 0.00, safe_lock, safe_key),
         (STAT_SKULL,            dx_s + 695.0,  20.0, pz - 2.6, 0.0, 0.0, 1.2),
-        (STAT_OIL_LAMP,         dx_s +  14.8,  32.3, pz + 126.6, 0.0, 0.0, 5.46),
-        (LIGH_FIRE_FLICKER,     dx_s +  11.2,  31.8, pz + 161.2, 0.0, 0.0, 3.89),
+        (STAT_OIL_LAMP,         dx_s + 662.0, 110.0, pz + 75.2, 0.0, 0.0, 5.46),
+        (LIGH_FIRE_FLICKER,     dx_s + 662.0, 110.0, pz + 95.0, 0.0, 0.0, 3.89),
         (LIGH_FIRE_NONSPEC,     dx_s + 520.0,  40.0, pz + 145.0, 0.0, 0.0, 0.00),
     ]
     if term_fid is not None:
-        pieces.append((term_fid, dx_s - 72.0, 290.0, pz - 2.6, 0.0, 0.0, 0.00))
+        pieces.append((term_fid, dx_s - 84.0, 290.0, pz - 2.6, 0.0, 0.0, 4.7124))
     if book_fid is not None:
-        pieces.append((book_fid, dx_s - 108.0, 290.0, pz + 53.9, 0.0, 0.0, 0.4))
+        pieces.append((book_fid, dx_s - 76.0, 246.0, pz + 53.9, 0.0, 0.0, 0.4))
 
     if shop_kind == "pharmacy":
         pieces.extend([
@@ -1364,7 +1365,7 @@ def _open_brick_store_pieces(
             (SIGN_GARAGE,          dx_s + 383.9, -295.0, pz + 235.0, 0.0, 0.0, 0.00),
             (FURN_WORKBENCH_ARMO,  dx_s + 155.0,  270.0, pz - 2.6,   0.0, 0.0, 3.14),
             (FURN_WORKBENCH_WEAP,  dx_s - 160.0,  -95.0, pz - 2.6,   0.0, 0.0, 1.57),
-            (CONT_CABINET_GARAGE,  dx_s + 540.0,  180.0, pz - 2.6,   0.0, 0.0, 3.14),
+            (CONT_CABINET_GARAGE,  dx_s + 540.0,  198.0, pz - 2.6,   0.0, 0.0, 0.00),
         ])
     elif shop_kind == "liquor":
         pieces.extend([
@@ -1398,69 +1399,71 @@ def _ext_instanced_facade_pieces(
         ]
     if ext_kind == "bunker":
         return [
-            (STAT_BUN_WALL_DOOR,   0.0,    0.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_FRAME,       0.0,    0.0,   1.5, 0.0, 0.0, 1.5708),
-            (STAT_BUN_CORNER,   -384.0,    0.0,   0.0, 0.0, 0.0, 4.7124),
-            (STAT_BUN_CORNER,    384.0,    0.0,   0.0, 0.0, 0.0, 3.1416),
-            (STAT_BUN_WALL,     -384.0,  256.0,   0.0, 0.0, 0.0, 4.7124),
-            (STAT_BUN_WALL,      384.0,  256.0,   0.0, 0.0, 0.0, 1.5708),
-            (STAT_BUN_CORNER,   -384.0,  512.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_CORNER,    384.0,  512.0,   0.0, 0.0, 0.0, 1.5708),
-            (STAT_BUN_WALL,        0.0,  512.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_WALL,     -256.0,  512.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_WALL,      256.0,  512.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_ROOF,        0.0,  128.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_ROOF,     -256.0,  128.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_ROOF,      256.0,  128.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_ROOF,        0.0,  384.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_ROOF,     -256.0,  384.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_BUN_ROOF,      256.0,  384.0,   0.0, 0.0, 0.0, 0.0),
-            (STAT_FIRE_BARREL,  -220.0, -140.0,   0.0, 0.0, 0.0, 0.0),
-            (LIGH_FIRE_FLICKER, -220.0, -140.0,  98.0, 0.0, 0.0, 0.0),
+            (STAT_FOUNDATION_PIER,    0.0,   0.0, 0.5, 0.0, 0.0, 0.0),
+            (STAT_FOUNDATION_PIER,   64.0, 388.0, 0.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_FRAME,          0.0,   0.0, 1.5, 0.0, 0.0, 1.5708),
+            (STAT_BUN_WALL_DOOR,     64.0, 132.0, 1.5, 0.0, 0.0, 3.1416),
+            (STAT_BUN_WALL,          64.0, 280.0, 1.5, 0.0, 0.0, 3.1416),
+            (STAT_BUN_CORNER,      -320.0, 132.0, 1.5, 0.0, 0.0, 4.7124),
+            (STAT_BUN_CORNER,       448.0, 132.0, 1.5, 0.0, 0.0, 3.1416),
+            (STAT_BUN_WALL,        -320.0, 388.0, 1.5, 0.0, 0.0, 4.7124),
+            (STAT_BUN_WALL,         448.0, 388.0, 1.5, 0.0, 0.0, 1.5708),
+            (STAT_BUN_CORNER,      -320.0, 644.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_CORNER,       448.0, 644.0, 1.5, 0.0, 0.0, 1.5708),
+            (STAT_BUN_WALL,          64.0, 644.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_WALL,        -192.0, 644.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_WALL,         320.0, 644.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_ROOF,          64.0, 260.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_ROOF,        -192.0, 260.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_ROOF,         320.0, 260.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_ROOF,          64.0, 516.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_ROOF,        -192.0, 516.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_BUN_ROOF,         320.0, 516.0, 1.5, 0.0, 0.0, 0.0),
+            (STAT_FIRE_BARREL,     -220.0, -140.0, 0.0, 0.0, 0.0, 0.0),
+            (LIGH_FIRE_FLICKER,    -220.0, -140.0, 98.0, 0.0, 0.0, 0.0),
         ]
     if ext_kind == "bank":
         out = [
-            (STAT_FOUNDATION_PIER,   0.0,  220.0,  -1.0, 0.0, 0.0, 0.0),
-            (0x0001A117,             0.0,  220.0,  -4.0, 0.0, 0.0, 0.0),  # BldgBrick4Story6x2FreeComEntA
-            (STAT_FOUNDATION_PIER,   0.0, -240.0, -14.0, 0.0, 0.0, 0.0),
-            (STAT_FIRE_BARREL,    -260.0, -220.0,   0.0, 0.0, 0.0, 0.0),
-            (LIGH_FIRE_FLICKER,   -260.0, -220.0,  98.0, 0.0, 0.0, 0.0),
+            (STAT_FOUNDATION_PIER,   0.0, -190.0, 14.0, 0.0, 0.0, 0.0),
+            (0x0001A117,            77.4,   66.0,  0.0, 0.0, 0.0, 0.0),  # BldgBrick4Story6x2FreeComEntA
+            (STAT_FIRE_BARREL,    -260.0, -220.0,  0.0, 0.0, 0.0, 0.0),
+            (LIGH_FIRE_FLICKER,   -260.0, -220.0, 98.0, 0.0, 0.0, 0.0),
         ]
         if sign_fid is not None:
-            out.append((sign_fid, 0.0, -64.0, 260.0, 0.0, 0.0, 0.0))
+            out.append((sign_fid, 0.0, -40.0, 260.0, 0.0, 0.0, 0.0))
         return out
     # "pharm" | "freight" | "sunset" -> Sealed exterior brick or garage building behind load door
     pz = 28.0
     if ext_kind == "pharm":
         pieces_p: list[tuple[Any, ...]] = [
-            (STAT_FOUNDATION_PIER,   0.0,  180.0, pz - 1.0, 0.0, 0.0, 0.0),
-            (STAT_FOUNDATION_PIER, -256.0, 180.0, pz - 1.0, 0.0, 0.0, 0.0),
-            (STAT_FOUNDATION_PIER,  256.0, 180.0, pz - 1.0, 0.0, 0.0, 0.0),
-            (STAT_FOUNDATION_PIER,   0.0, -210.0, 14.0,     0.0, 0.0, 0.0),
-            (0x0000466D,             0.0,  110.0, pz - 2.0, 0.0, 0.0, 0.0),  # BldgMetal2Story1x1ComA
-            (0x0008465D,             0.0,  -16.0, pz - 2.0, 0.0, 0.0, 0.0),  # BldgShellComDoor01
-            (STAT_FIRE_BARREL,    -200.0, -180.0, 0.0,      0.0, 0.0, 0.0),
-            (LIGH_FIRE_FLICKER,   -200.0, -180.0, 98.0,     0.0, 0.0, 0.0),
+            (STAT_FOUNDATION_PIER,   0.0,    0.0, pz - 1.0, 0.0, 0.0, 0.0),
+            (STAT_FOUNDATION_PIER,   0.0,  196.0, pz - 1.0, 0.0, 0.0, 0.0),
+            (STAT_FOUNDATION_PIER, -60.0, -140.0, 14.0,     0.0, 0.0, 0.0),
+            (0x0008465D,             0.0,    0.0, pz - 16.0, 0.0, 0.0, 0.0),  # BldgShellComDoor01
+            (0x0000466D,             0.0,  196.0, pz - 16.0, 0.0, 0.0, 0.0),  # BldgMetal2Story1x1ComA
+            (STAT_FIRE_BARREL,    -200.0, -180.0, 0.0,       0.0, 0.0, 0.0),
+            (LIGH_FIRE_FLICKER,   -200.0, -180.0, 98.0,      0.0, 0.0, 0.0),
         ]
         if sign_fid is not None:
-            pieces_p.append((sign_fid, 0.0, -45.0, pz + 205.0, 0.0, 0.0, 0.0))
+            pieces_p.append((sign_fid, 0.0, -28.0, pz + 200.0, 0.0, 0.0, 0.0))
         return pieces_p
     # "freight" / "sunset" exterior large warehouse block
     pieces_w: list[tuple[Any, ...]] = [
-        (STAT_FOUNDATION_PIER, -128.0,  160.0, pz - 1.0, 0.0, 0.0, 0.0),
-        (STAT_FOUNDATION_PIER,  128.0,  160.0, pz - 1.0, 0.0, 0.0, 0.0),
-        (STAT_FOUNDATION_PIER, -128.0,  416.0, pz - 1.0, 0.0, 0.0, 0.0),
-        (STAT_FOUNDATION_PIER,  128.0,  416.0, pz - 1.0, 0.0, 0.0, 0.0),
-        (STAT_FOUNDATION_PIER,    0.0, -140.0, 14.0,     0.0, 0.0, 0.0),
-        (0x00004B3B,              0.0,  220.0, pz - 2.0, 0.0, 0.0, 0.0),  # BldgBrickLgWht2Story2x2ComGarageA
-        (0x0008465D,              0.0,  -16.0, pz - 2.0, 0.0, 0.0, 0.0),  # BldgShellComDoor01
+        (STAT_FOUNDATION_PIER, -128.0,    0.0, pz - 1.0, 0.0, 0.0, 0.0),
+        (STAT_FOUNDATION_PIER,  128.0,    0.0, pz - 1.0, 0.0, 0.0, 0.0),
+        (STAT_FOUNDATION_PIER, -128.0,  256.0, pz - 1.0, 0.0, 0.0, 0.0),
+        (STAT_FOUNDATION_PIER,  128.0,  256.0, pz - 1.0, 0.0, 0.0, 0.0),
+        (STAT_FOUNDATION_PIER,   68.0, -140.0, 14.0,     0.0, 0.0, 0.0),
+        (0x0008382B,           -128.0,    0.0, pz - 16.0, 0.0, 0.0, 0.0),  # BldgShellBrickWall01
+        (0x0008465D,            128.0,    0.0, pz - 16.0, 0.0, 0.0, 0.0),  # BldgShellComDoor01
+        (0x00004B3B,              0.0,  176.0, pz - 16.0, 0.0, 0.0, 0.0),  # BldgBrickLgWht2Story2x2ComGarageA
         (STAT_FOUNDATION_PIER, -410.0,  160.0, -1.0,     0.0, 0.0, 0.0),
         (STAT_CRATE_RED,       -410.0,  160.0, 0.0,      0.0, 0.0, 0.0),
-        (STAT_FIRE_BARREL,      220.0, -110.0, 0.0,      0.0, 0.0, 0.0),
-        (LIGH_FIRE_FLICKER,     220.0, -110.0, 98.0,     0.0, 0.0, 0.0),
+        (STAT_FIRE_BARREL,      220.0, -130.0, 0.0,      0.0, 0.0, 0.0),
+        (LIGH_FIRE_FLICKER,     220.0, -130.0, 98.0,     0.0, 0.0, 0.0),
     ]
     if sign_fid is not None:
-        pieces_w.append((sign_fid, 0.0, -45.0, pz + 215.0, 0.0, 0.0, 0.0))
+        pieces_w.append((sign_fid, 0.0, -28.0, pz + 205.0, 0.0, 0.0, 0.0))
     return pieces_w
 
 
@@ -1688,6 +1691,19 @@ def generate_phase4_exploration_pois() -> tuple[
         else:
             pieces = _open_brick_store_pieces(var_name, sfid, slck, skey, tfid, bfid)
         next_temp_fid, b_refs = _place_group(next_temp_fid, wx, wy, gz, b_rz, 0.0, pieces, category="building")
+        if var_name == "rail_depot":
+            for idx_br, br in enumerate(b_refs):
+                if br.base_fid in (STAT_RR_TRACK_01, STAT_BOXCAR_01):
+                    ux_r = math.sin(br.rz)
+                    uy_r = math.cos(br.rz)
+                    zr0 = global_california_height(br.wx - 500.0 * ux_r, br.wy - 500.0 * uy_r)
+                    zr1 = global_california_height(br.wx + 500.0 * ux_r, br.wy + 500.0 * uy_r)
+                    zrc = global_california_height(br.wx, br.wy)
+                    slp_r = max(-0.08, min(0.08, (zr1 - zr0) / 1000.0))
+                    rx_r, ry_r = _pitch_angles_along_heading(ux_r, uy_r, slp_r)
+                    wz_trk = max(zr0, zr1, zrc) + 16.0
+                    new_wz = wz_trk if br.base_fid == STAT_RR_TRACK_01 else (wz_trk + 2.0)
+                    b_refs[idx_br] = br._replace(wz=new_wz, rx=rx_r, ry=ry_r)
         ext_refs.extend(b_refs)
         spawn_ext_defenders(wx, wy, b_rz, defs)
         excl_zones.append((wx, wy, 1050.0))
@@ -1737,7 +1753,7 @@ def generate_phase4_exploration_pois() -> tuple[
             "V13LctnBakersfieldRexall",
             {0x001AD13A: 0x011202FF}, 0x001AD12E,
             (386.78, 257.20, -880.0, 0.0, 0.0, 1.5708), (275.0, 257.0, -880.0, 4.7124),
-            (0.0, -24.0, 26.0, 0.0), (0.0, -220.0, 14.0, 3.1416),
+            (-60.0, -16.0, 28.0, 0.0), (-60.0, -200.0, 14.0, 3.1416),
             "pharm", SIGN_PHARMACY, 0x0013,
             {0x001AD12E}, set(),
             [(-220.0, -340.0, 0x01110084, 3.14), (210.0, -360.0, 0x01110084, 2.9)],
@@ -1749,7 +1765,7 @@ def generate_phase4_exploration_pois() -> tuple[
             "V13LctnPacificFreight",
             {0x000CB60F: 0x011203FF}, 0x00022912,
             (1024.0, -128.0, 0.0, 0.0, 0.0, 4.7124), (1145.0, -128.0, 4.0, 1.5708),
-            (0.0, -24.0, 26.0, 0.0), (0.0, -200.0, 14.0, 3.1416),
+            (68.0, -16.0, 28.0, 0.0), (68.0, -200.0, 14.0, 3.1416),
             "freight", SIGN_HARDWARE, 0x0017,
             {0x00022912, 0x0018E96D, 0x0018E96C, 0x0018E96B, 0x0018E968, 0x0018E964, 0x000E1AE3, 0x000E1ADF, 0x000E1ADE, 0x0018E96E, 0x0018E96A, 0x0018E965, 0x000E1AF3, 0x000E1AF2},
             set(),
@@ -1762,7 +1778,7 @@ def generate_phase4_exploration_pois() -> tuple[
             "V13LctnSunsetStorage",
             {0x00022974: 0x011204FF}, 0x00022975,
             (1280.0, 64.0, 0.0, 0.0, 0.0, 4.7124), (1400.0, 64.0, 4.0, 1.5708),
-            (0.0, -24.0, 26.0, 0.0), (0.0, -200.0, 14.0, 3.1416),
+            (68.0, -16.0, 28.0, 0.0), (68.0, -200.0, 14.0, 3.1416),
             "sunset", SIGN_GIFTSHOP, 0x0017,
             {0x00022975, 0x000E1AF0, 0x000E1AEC, 0x000E1AE8, 0x0018E970, 0x0018E972, 0x0018E976, 0x0018E978, 0x0018E979, 0x0018E971, 0x0018E977, 0x0018E97D},
             set(),
@@ -1775,7 +1791,7 @@ def generate_phase4_exploration_pois() -> tuple[
             "V13LctnCaliforniaBank",
             {0x000C8099: 0x011205FE, 0x001B4A40: 0x011205FF}, 0x001AFDBD,
             (2048.0, 896.0, -478.87, 0.0, 0.0, 0.7854), (1940.0, 790.0, -478.0, 3.9270),
-            (0.0, -56.0, 0.0, 0.0), (0.0, -240.0, 12.0, 3.1416),
+            (0.0, -4.0, 28.0, 0.0), (0.0, -240.0, 14.0, 3.1416),
             "bank", SIGN_BANK, 0x0013,
             {0x001AFDBD, 0x001B4A1E, 0x000C821B, 0x002489C8, 0x001AFE22, 0x001AFE1F},
             set(),
@@ -2300,10 +2316,18 @@ def verify_phase4_exploration_pois() -> None:
     assert len(KEYM_DEFS) == 8 and len(BOOK_DEFS) == 22 and len(TERM_DEFS) == 12
     assert len(EXISTING_TERM_CLUES) == 8
 
-    # Verify all exterior desk terminals & tabletop books comply with audit_qa 4.2
+    # Verify no sideways door_woodp_load remains in DOOR_PAIR_DEFS
+    for _ed, _id, _eed, _ees, _een, e_tpl, _ied, _ies, _ien, i_tpl, lbl in DOOR_PAIR_DEFS:
+        assert e_tpl != "door_woodp_load" and i_tpl != "door_woodp_load", (
+            f"Rotated door_woodp_load must not be used on {lbl}"
+        )
+
+    # Verify all exterior desk terminals, tabletop books & oil lamps comply with support & clearance rules
     desk_xy_z = [(r.wx, r.wy, r.wz) for r in ext_refs if r.base_fid == STAT_DESK_SUPPORT]
+    counter_xy_z = [(r.wx, r.wy, r.wz) for r in ext_refs if r.base_fid == STAT_CHECKOUT_COUNTER]
     term_fids_set = {t[0] for t in TERM_DEFS}
     book_fids_set = {b[0] for b in BOOK_DEFS}
+    ext_terms = [r for r in ext_refs if r.base_fid in term_fids_set]
     for r in ext_refs:
         if r.base_fid in term_fids_set:
             assert any(math.hypot(r.wx - dx, r.wy - dy) <= 40.0 and abs(r.wz - dz) <= 2.0 for dx, dy, dz in desk_xy_z), (
@@ -2312,6 +2336,15 @@ def verify_phase4_exploration_pois() -> None:
         elif r.base_fid in book_fids_set:
             assert any(math.hypot(r.wx - dx, r.wy - dy) <= 50.0 and abs(r.wz - (dz + 56.5)) <= 3.0 for dx, dy, dz in desk_xy_z), (
                 f"Exterior book 0x{r.base_fid:08X} lacks desk+56.5 support!"
+            )
+        elif r.base_fid == STAT_OIL_LAMP:
+            assert all(math.hypot(r.wx - tr.wx, r.wy - tr.wy) >= 38.0 for tr in ext_terms), (
+                f"Exterior oil lamp at ({r.wx:.1f}, {r.wy:.1f}) is too close to a terminal!"
+            )
+            on_desk = any(math.hypot(r.wx - dx, r.wy - dy) <= 62.0 and abs(r.wz - (dz + 56.5)) <= 2.0 for dx, dy, dz in desk_xy_z)
+            on_counter = any(math.hypot(r.wx - cx, r.wy - cy) <= 62.0 and abs(r.wz - (cz + 78.0)) <= 2.0 for cx, cy, cz in counter_xy_z)
+            assert on_desk or on_counter, (
+                f"Exterior oil lamp at ({r.wx:.1f}, {r.wy:.1f}, {r.wz:.1f}) lacks furniture support!"
             )
 
     # Verify EN translation dictionary completeness & FormID uniqueness

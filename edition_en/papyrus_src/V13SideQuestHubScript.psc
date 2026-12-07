@@ -25,6 +25,7 @@ Function ForceQuestAlias(int aiAliasID, int aiFormID)
 EndFunction
 
 Function ForceAllHubAliases()
+    ForceQuestAlias(10, 0x000035C7)
     if Self.IsCompleted() || Self.GetStage() >= 40 || Self.IsStageDone(40) || bRewardGranted
         return
     endif
@@ -38,7 +39,6 @@ Function ForceAllHubAliases()
     ForceQuestAlias(7, 0x00002206)
     ForceQuestAlias(8, 0x00002035)
     ForceQuestAlias(9, 0x000035C8)
-    ForceQuestAlias(10, 0x000035C7)
 EndFunction
 
 Function EquipHubActorGear(Actor akAct, int aiOutfitID, int aiBodyArmorID, int aiChestArmorID, int aiHatID)
@@ -162,7 +162,11 @@ Function RefreshHubSettlementLayout()
     if noteBase != None
         ObjectReference noteRef = Game.FindClosestReferenceOfType(noteBase, -1790.0, -13004.0, 80.0, 3500.0)
         if noteRef != None && noteRef.Is3DLoaded() && noteRef.GetContainer() == None
-            noteRef.SetPosition(-1790.0, -13004.0, 136.5)
+            if Math.Abs(noteRef.GetPositionX() + 1790.0) > 25.0 || Math.Abs(noteRef.GetPositionY() + 13004.0) > 25.0 || noteRef.GetPositionZ() < 126.0 || noteRef.GetPositionZ() > 146.0
+                noteRef.SetPosition(-1790.0, -13004.0, 136.5)
+                noteRef.SetAngle(0.0, 0.0, 0.0)
+            endif
+            noteRef.SetMotionType(noteRef.Motion_Keyframed, False)
         endif
     endif
     Actor kragAct = Game.GetFormFromFile(0x000035C9, "Vault13Chronicles.esp") as Actor
@@ -610,33 +614,59 @@ Function TriggerKragCampHostile()
     endif
     Actor player = Game.GetPlayer()
     Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     ActorValue confAV = Game.GetConfidenceAV()
+    ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
     Actor kragAct = Game.GetFormFromFile(0x000035C9, "Vault13Chronicles.esp") as Actor
     Actor raiderAct = Game.GetFormFromFile(0x000035CA, "Vault13Chronicles.esp") as Actor
     if kragAct != None && !kragAct.IsDead()
         if playerFact != None && kragAct.IsInFaction(playerFact)
             kragAct.RemoveFromFaction(playerFact)
         endif
+        if raiderFact != None && !kragAct.IsInFaction(raiderFact)
+            kragAct.AddToFaction(raiderFact)
+        endif
         if aggrAV != None
-            kragAct.SetValue(aggrAV, 2.0)
+            kragAct.SetValue(aggrAV, 1.0)
         endif
         if confAV != None
             kragAct.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            kragAct.SetValue(asstAV, 2.0)
+        endif
+        kragAct.EvaluatePackage()
+    endif
+    if raiderAct != None && !raiderAct.IsDead()
+        if playerFact != None && raiderAct.IsInFaction(playerFact)
+            raiderAct.RemoveFromFaction(playerFact)
+        endif
+        if raiderFact != None && !raiderAct.IsInFaction(raiderFact)
+            raiderAct.AddToFaction(raiderFact)
+        endif
+        if aggrAV != None
+            raiderAct.SetValue(aggrAV, 1.0)
+        endif
+        if confAV != None
+            raiderAct.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            raiderAct.SetValue(asstAV, 2.0)
+        endif
+        raiderAct.EvaluatePackage()
+    endif
+    if kragAct != None && !kragAct.IsDead()
+        if raiderAct != None && kragAct.GetCombatTarget() == raiderAct
+            kragAct.StopCombat()
         endif
         if player != None && kragAct.Is3DLoaded()
             kragAct.StartCombat(player)
         endif
     endif
     if raiderAct != None && !raiderAct.IsDead()
-        if playerFact != None && raiderAct.IsInFaction(playerFact)
-            raiderAct.RemoveFromFaction(playerFact)
-        endif
-        if aggrAV != None
-            raiderAct.SetValue(aggrAV, 2.0)
-        endif
-        if confAV != None
-            raiderAct.SetValue(confAV, 4.0)
+        if kragAct != None && raiderAct.GetCombatTarget() == kragAct
+            raiderAct.StopCombat()
         endif
         if player != None && raiderAct.Is3DLoaded()
             raiderAct.StartCombat(player)
@@ -800,14 +830,17 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         sceneWaitTicks = 0
         StartTimer(1.2, 91)
         StartTimer(2.0, 94)
-    elseif akSender == haroldRef && curStage < 25
+    elseif akSender == haroldRef
+        ForceQuestAlias(10, 0x000035C7)
         SilenceHubActorsExcept(haroldRef as Actor, 3)
-        EnsureHubStage20Active()
         CancelTimer(91)
         CancelTimer(92)
         sceneWaitTicks = 0
         StartTimer(1.2, 93)
-        StartTimer(2.0, 94)
+        if curStage < 25
+            EnsureHubStage20Active()
+            StartTimer(2.0, 94)
+        endif
     endif
 EndEvent
 
@@ -871,8 +904,14 @@ Event OnTimer(int aiTimerID)
     elseif aiTimerID == 93
         Scene haroldScene = Game.GetFormFromFile(0x00011102, "Vault13Chronicles.esp") as Scene
         Actor haroldActor = Game.GetFormFromFile(0x000035C7, "Vault13Chronicles.esp") as Actor
-        if Self.IsRunning() && haroldScene != None && Self.GetStage() < 25
-            if !haroldScene.IsPlaying() && !Utility.IsInMenuMode() && (haroldActor == None || (!haroldActor.IsInDialogueWithPlayer() && !haroldActor.IsTalking()))
+        if Self.IsRunning() && haroldScene != None
+            if Utility.IsInMenuMode() || (haroldActor != None && (haroldActor.IsInDialogueWithPlayer() || haroldActor.IsTalking()))
+                if sceneWaitTicks < 20
+                    sceneWaitTicks += 1
+                    StartTimer(0.6, 93)
+                endif
+            elseif !haroldScene.IsPlaying()
+                sceneWaitTicks = 0
                 ForceAllHubAliases()
                 SilenceHubActorsExcept(haroldActor, 3)
                 if Self.IsRunning()
@@ -927,9 +966,6 @@ Event OnTimer(int aiTimerID)
         endif
     elseif aiTimerID == 97
         RefreshHubSettlementLayout()
-    elseif aiTimerID == 98
-        Scene confStopHbT = Game.GetFormFromFile(0x000D7300, "Vault13Chronicles.esp") as Scene
-    elseif aiTimerID == 97
         Scene confScene97 = Game.GetFormFromFile(0x000D7300, "Vault13Chronicles.esp") as Scene
         Actor krag97 = Game.GetFormFromFile(0x000035C9, "Vault13Chronicles.esp") as Actor
         if confScene97 != None && confScene97.IsPlaying()
@@ -1064,6 +1100,9 @@ Event OnStageSet(int auiStageID, int auiItemID)
             StartTimer(0.35, 98)
         endif
     elseif auiStageID == 20
+        if Self.IsCompleted() || Self.GetStage() > 20 || Self.IsStageDone(25) || Self.IsStageDone(30) || Self.IsStageDone(40) || bItemDelivered || bRewardGranted
+            return
+        endif
         if IsObjectiveDisplayed(11)
             SetObjectiveCompleted(11, True)
             SetObjectiveDisplayed(11, False, False)

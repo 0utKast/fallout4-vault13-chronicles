@@ -752,31 +752,57 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
             Self.SetStage(20)
         endif
         Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+        Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
         ActorValue aggrAV = Game.GetAggressionAV()
         ActorValue confAV = Game.GetConfidenceAV()
+        ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
         if deckerAct != None && !deckerAct.IsDead()
             if playerFact != None && deckerAct.IsInFaction(playerFact)
                 deckerAct.RemoveFromFaction(playerFact)
             endif
+            if raiderFact != None && !deckerAct.IsInFaction(raiderFact)
+                deckerAct.AddToFaction(raiderFact)
+            endif
             if aggrAV != None
-                deckerAct.SetValue(aggrAV, 2.0)
+                deckerAct.SetValue(aggrAV, 1.0)
             endif
             if confAV != None
                 deckerAct.SetValue(confAV, 4.0)
+            endif
+            if asstAV != None
+                deckerAct.SetValue(asstAV, 2.0)
+            endif
+            deckerAct.EvaluatePackage()
+        endif
+        if kaneAct != None && !kaneAct.IsDead()
+            if playerFact != None && kaneAct.IsInFaction(playerFact)
+                kaneAct.RemoveFromFaction(playerFact)
+            endif
+            if raiderFact != None && !kaneAct.IsInFaction(raiderFact)
+                kaneAct.AddToFaction(raiderFact)
+            endif
+            if aggrAV != None
+                kaneAct.SetValue(aggrAV, 1.0)
+            endif
+            if confAV != None
+                kaneAct.SetValue(confAV, 4.0)
+            endif
+            if asstAV != None
+                kaneAct.SetValue(asstAV, 2.0)
+            endif
+            kaneAct.EvaluatePackage()
+        endif
+        if deckerAct != None && !deckerAct.IsDead()
+            if kaneAct != None && deckerAct.GetCombatTarget() == kaneAct
+                deckerAct.StopCombat()
             endif
             if player != None && deckerAct.Is3DLoaded()
                 deckerAct.StartCombat(player)
             endif
         endif
         if kaneAct != None && !kaneAct.IsDead()
-            if playerFact != None && kaneAct.IsInFaction(playerFact)
-                kaneAct.RemoveFromFaction(playerFact)
-            endif
-            if aggrAV != None
-                kaneAct.SetValue(aggrAV, 2.0)
-            endif
-            if confAV != None
-                kaneAct.SetValue(confAV, 4.0)
+            if deckerAct != None && kaneAct.GetCombatTarget() == deckerAct
+                kaneAct.StopCombat()
             endif
             if player != None && kaneAct.Is3DLoaded()
                 kaneAct.StartCombat(player)
@@ -1037,21 +1063,59 @@ Event OnTimer(int aiTimerID)
             endif
             deckerScn812.Stop()
         endif
+        Faction playerFact812 = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
         Faction raiderFact812 = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
+        ActorValue aggrAV812 = Game.GetAggressionAV()
+        ActorValue confAV812 = Game.GetConfidenceAV()
+        ActorValue asstAV812 = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
         if deckerAct812 != None && !deckerAct812.IsDead()
-            if raiderFact812 != None
+            if playerFact812 != None && deckerAct812.IsInFaction(playerFact812)
+                deckerAct812.RemoveFromFaction(playerFact812)
+            endif
+            if raiderFact812 != None && !deckerAct812.IsInFaction(raiderFact812)
                 deckerAct812.AddToFaction(raiderFact812)
             endif
-            deckerAct812.SetValue(Game.GetAggressionAV(), 2.0)
+            if aggrAV812 != None
+                deckerAct812.SetValue(aggrAV812, 1.0)
+            endif
+            if confAV812 != None
+                deckerAct812.SetValue(confAV812, 4.0)
+            endif
+            if asstAV812 != None
+                deckerAct812.SetValue(asstAV812, 2.0)
+            endif
+            deckerAct812.EvaluatePackage()
+        endif
+        if kaneAct812 != None && !kaneAct812.IsDead()
+            if playerFact812 != None && kaneAct812.IsInFaction(playerFact812)
+                kaneAct812.RemoveFromFaction(playerFact812)
+            endif
+            if raiderFact812 != None && !kaneAct812.IsInFaction(raiderFact812)
+                kaneAct812.AddToFaction(raiderFact812)
+            endif
+            if aggrAV812 != None
+                kaneAct812.SetValue(aggrAV812, 1.0)
+            endif
+            if confAV812 != None
+                kaneAct812.SetValue(confAV812, 4.0)
+            endif
+            if asstAV812 != None
+                kaneAct812.SetValue(asstAV812, 2.0)
+            endif
+            kaneAct812.EvaluatePackage()
+        endif
+        if deckerAct812 != None && !deckerAct812.IsDead()
+            if kaneAct812 != None && deckerAct812.GetCombatTarget() == kaneAct812
+                deckerAct812.StopCombat()
+            endif
             if pl812 != None && !pl812.IsDead()
                 deckerAct812.StartCombat(pl812)
             endif
         endif
         if kaneAct812 != None && !kaneAct812.IsDead()
-            if raiderFact812 != None
-                kaneAct812.AddToFaction(raiderFact812)
+            if deckerAct812 != None && kaneAct812.GetCombatTarget() == deckerAct812
+                kaneAct812.StopCombat()
             endif
-            kaneAct812.SetValue(Game.GetAggressionAV(), 2.0)
             if pl812 != None && !pl812.IsDead()
                 kaneAct812.StartCombat(pl812)
             endif

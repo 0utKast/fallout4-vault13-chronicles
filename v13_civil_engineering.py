@@ -115,6 +115,8 @@ class BridgeNavSpec(NamedTuple):
     z_deck: float
     z_minus_outer: float
     z_plus_outer: float
+    z_minus_deck: float | None = None
+    z_plus_deck: float | None = None
 
 
 # Map geometry exports for Pip-Boy DDS cartography (ES + EN)
@@ -127,12 +129,17 @@ def _heading_to_ce_rz(theta: float) -> float:
     return (-theta) % (2.0 * math.pi)
 
 
-def _pitch_angles_along_heading(ux: float, uy: float, s_long: float) -> tuple[float, float]:
+def _pitch_and_roll_angles(ux: float, uy: float, s_long: float, s_cross: float = 0.0) -> tuple[float, float]:
     """
     Creation Engine intrinsic Euler order M = Mx(rx) @ My(ry) @ Mz(rz):
-    computes world pitch (rx, ry) along unit heading (ux, uy) for slope `s_long` with zero cross-roll.
+    computes world pitch/roll (rx, ry) along unit heading (ux, uy) so
+    dz/dlx = s_long and dz/dly = s_cross (left +ly minus right -ly).
     """
-    return -math.atan(s_long * uy), math.atan(s_long * ux)
+    return math.atan(-s_long * uy - s_cross * ux), math.atan(s_long * ux - s_cross * uy)
+
+
+def _pitch_angles_along_heading(ux: float, uy: float, s_long: float) -> tuple[float, float]:
+    return _pitch_and_roll_angles(ux, uy, s_long, 0.0)
 
 
 def _local_to_world_xy(cx: float, cy: float, rz: float, lx: float, ly: float) -> tuple[float, float]:
@@ -198,11 +205,35 @@ def _add_ramped_road_tile(
     uy: float,
     rz: float,
     category: str = "road",
+    s_cross: float = 0.0,
 ) -> None:
     span = max(1.0, math.hypot(x1 - x0, y1 - y0))
     s_long = (z1 - z0) / span
-    rx, ry = _pitch_angles_along_heading(ux, uy, s_long)
+    rx, ry = _pitch_and_roll_angles(ux, uy, s_long, s_cross)
     pieces.append(CivilPiece(base_fid, 0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1), rx, ry, rz, None, category))
+
+
+def _banked_road_elevation_limits(
+    wx: float,
+    wy: float,
+    ux: float,
+    uy: float,
+    min_center_clear: float = 14.0,
+    min_edge_clear: float = 6.0,
+    max_skirt_drop: float = 52.0,
+) -> tuple[float, float, float, float]:
+    """
+    Samples (left +350, center, right -350) heights at (wx, wy) and computes
+    a clamped cross-slope `s_cross` plus [z_min, z_max] centerline bounds so
+    the asphalt clears terrain and the -56u berm skirt stays embedded (`<= ground - 4u`).
+    """
+    zm = global_california_height(wx, wy)
+    zl = global_california_height(wx - 350.0 * uy, wy + 350.0 * ux)
+    zr = global_california_height(wx + 350.0 * uy, wy - 350.0 * ux)
+    s_cross = max(-0.14, min(0.14, (zl - zr) / 700.0))
+    z_min = max(zm + min_center_clear, zl + min_edge_clear - 350.0 * s_cross, zr + min_edge_clear + 350.0 * s_cross)
+    z_max = min(zm + max_skirt_drop, zl + max_skirt_drop - 350.0 * s_cross, zr + max_skirt_drop + 350.0 * s_cross)
+    return z_min, max(z_min, z_max), s_cross, zm
 
 
 def _emit_bridge_network(
@@ -218,16 +249,22 @@ def _emit_bridge_network(
         ux, uy = math.cos(th), math.sin(th)
         rz = _heading_to_ce_rz(th)
 
-        # Bridge 0 (Vault 13 -> Shady Sands pass) uses a tight 2-span deck shifted clear of 4 roaming creatures
+        # Bridge 0 (Vault 13 -> Shady Sands pass) shifts -768u west to center over the arroyo
+        # and grades gently from the high -X rim down toward the flat +X Shady Sands terrace.
         if idx == 0:
-            cx = bx - 256.0 * ux - 200.0 * (-uy)
-            cy = by - 256.0 * uy - 200.0 * ux
+            cx = bx - 768.0 * ux - 200.0 * (-uy)
+            cy = by - 768.0 * uy - 200.0 * ux
             half_len = 1024.0
-            ramp_len = 484.0
-            zm = global_california_height(cx - half_len * ux, cy - half_len * uy)
-            zp = global_california_height(cx + half_len * ux, cy + half_len * uy)
-            z_deck = max(zm, zp) + 12.0
-            z_bridge = z_deck - 30.0
+            ramp_len = 1024.0
+            zm_min, zm_max, _sc_m, zm = _banked_road_elevation_limits(
+                cx - half_len * ux, cy - half_len * uy, ux, uy, min_center_clear=4.0, min_edge_clear=2.0, max_skirt_drop=50.0
+            )
+            zp_min, zp_max, _sc_p, zp = _banked_road_elevation_limits(
+                cx + half_len * ux, cy + half_len * uy, ux, uy, min_center_clear=18.0, min_edge_clear=8.0, max_skirt_drop=50.0
+            )
+            z_m_deck = min(zm_max, max(zm + 4.0, zm_min))
+            z_p_deck = min(zp_max, max(266.0, zp_min))
+            z_deck = 0.5 * (z_m_deck + z_p_deck)
             is_four_span = False
             is_caravan_repaired = False
         else:
@@ -238,6 +275,11 @@ def _emit_bridge_network(
                 if z_s < best_z:
                     best_z = z_s
                     best_s = float(s_off)
+            # Align B1/B3 abutments just past convex ridge knuckles so ramps stay above ground
+            if idx == 1:
+                best_s += 384.0
+            elif idx == 3:
+                best_s += 448.0
             cx = bx + best_s * ux
             cy = by + best_s * uy
 
@@ -249,17 +291,47 @@ def _emit_bridge_network(
             half_len = 2048.0 if is_four_span else 1536.0
             ramp_len = 1024.0
 
-            zm = global_california_height(cx - half_len * ux, cy - half_len * uy)
-            zp = global_california_height(cx + half_len * ux, cy + half_len * uy)
+            zm_min, zm_max, _sc_m, zm = _banked_road_elevation_limits(
+                cx - half_len * ux, cy - half_len * uy, ux, uy, min_center_clear=14.0, min_edge_clear=6.0, max_skirt_drop=52.0
+            )
+            zp_min, zp_max, _sc_p, zp = _banked_road_elevation_limits(
+                cx + half_len * ux, cy + half_len * uy, ux, uy, min_center_clear=14.0, min_edge_clear=6.0, max_skirt_drop=52.0
+            )
             z_bed = global_california_height(cx, cy)
-            z_deck = max(zm, zp, z_bed + 96.0) + 28.0
-            z_bridge = z_deck - 30.0
+            # Keep each abutment's skirt embedded below its bank while guaranteeing >= z_bed + 74u deck clearance
+            z_m_deck = min(zm_max, max(zm + 20.0, zm_min))
+            z_p_deck = min(zp_max, max(zp + 20.0, zp_min))
+            req_mid = z_bed + 74.0
+            cur_mid = 0.5 * (z_m_deck + z_p_deck)
+            if cur_mid < req_mid:
+                lift = req_mid - cur_mid
+                z_m_deck = min(zm_max, z_m_deck + lift)
+                z_p_deck = min(zp_max, z_p_deck + lift)
+                cur_mid = 0.5 * (z_m_deck + z_p_deck)
+                if cur_mid < req_mid:
+                    rem = 2.0 * (req_mid - cur_mid)
+                    if (zm_max - z_m_deck) >= (zp_max - z_p_deck):
+                        z_m_deck = min(zm_max, z_m_deck + rem)
+                    else:
+                        z_p_deck = min(zp_max, z_p_deck + rem)
+            z_deck = 0.5 * (z_m_deck + z_p_deck)
+
+        s_bridge = (z_p_deck - z_m_deck) / (2.0 * half_len)
+        rx_b, ry_b = _pitch_angles_along_heading(ux, uy, s_bridge)
+        z_bridge_center = z_deck - 30.0
+
+        def _deck_z(lx_pos: float) -> float:
+            return z_deck + s_bridge * lx_pos
 
         # Abutments at -X and +X ends
         ax_m, ay_m = _local_to_world_xy(cx, cy, rz, -half_len + 512.0, 0.0)
         ax_p, ay_p = _local_to_world_xy(cx, cy, rz, half_len - 512.0, 0.0)
-        pieces.append(CivilPiece(STAT_BRIDGE_END_MINUS, ax_m, ay_m, z_bridge, 0.0, 0.0, rz, None, "bridge"))
-        pieces.append(CivilPiece(STAT_BRIDGE_END_PLUS, ax_p, ay_p, z_bridge, 0.0, 0.0, rz, None, "bridge"))
+        pieces.append(
+            CivilPiece(STAT_BRIDGE_END_MINUS, ax_m, ay_m, _deck_z(-half_len + 512.0) - 30.0, rx_b, ry_b, rz, None, "bridge")
+        )
+        pieces.append(
+            CivilPiece(STAT_BRIDGE_END_PLUS, ax_p, ay_p, _deck_z(half_len - 512.0) - 30.0, rx_b, ry_b, rz, None, "bridge")
+        )
 
         if idx == 0:
             pier_offsets = (0.0,)
@@ -267,18 +339,18 @@ def _emit_bridge_network(
             for j, lx_m in enumerate((-512.0, 512.0)):
                 mx, my = _local_to_world_xy(cx, cy, rz, lx_m, 0.0)
                 mid_fid = STAT_BRIDGE_MID_01 if j == 0 else STAT_BRIDGE_MID_02
-                pieces.append(CivilPiece(mid_fid, mx, my, z_bridge, 0.0, 0.0, rz, None, "bridge"))
+                pieces.append(CivilPiece(mid_fid, mx, my, _deck_z(lx_m) - 30.0, rx_b, ry_b, rz, None, "bridge"))
             pier_offsets = (-1024.0, 0.0, 1024.0)
         elif is_caravan_repaired:
             m1x, m1y = _local_to_world_xy(cx, cy, rz, -256.0, 0.0)
             m2x, m2y = _local_to_world_xy(cx, cy, rz, 256.0, 0.0)
-            pieces.append(CivilPiece(STAT_BRIDGE_MID_END_01, m1x, m1y, z_bridge, 0.0, 0.0, rz, None, "bridge"))
-            pieces.append(CivilPiece(STAT_BRIDGE_MID_END_02, m2x, m2y, z_bridge, 0.0, 0.0, rz, None, "bridge"))
+            pieces.append(CivilPiece(STAT_BRIDGE_MID_END_01, m1x, m1y, _deck_z(-256.0) - 30.0, rx_b, ry_b, rz, None, "bridge"))
+            pieces.append(CivilPiece(STAT_BRIDGE_MID_END_02, m2x, m2y, _deck_z(256.0) - 30.0, rx_b, ry_b, rz, None, "bridge"))
             rz_plank = (rz + math.pi / 2.0) % (2.0 * math.pi)
             for ly_pl in (-92.0, 92.0):
                 px_w, py_w = _local_to_world_xy(cx, cy, rz, 0.0, ly_pl)
                 pieces.append(
-                    CivilPiece(STAT_SHACK_BRIDGE_PLANK, px_w, py_w, z_bridge + 32.0, 0.0, 0.0, rz_plank, None, "bridge")
+                    CivilPiece(STAT_SHACK_BRIDGE_PLANK, px_w, py_w, z_bridge_center + 32.0, rx_b, ry_b, rz_plank, None, "bridge")
                 )
             for lx_fb in (-1580.0, 1580.0):
                 fbx, fby = _local_to_world_xy(cx, cy, rz, lx_fb, -340.0)
@@ -286,76 +358,111 @@ def _emit_bridge_network(
                 pieces.append(CivilPiece(STAT_FIRE_BARREL, fbx, fby, fbz, 0.0, 0.0, 0.0, None, "bridge"))
             pier_offsets = (-512.0, 512.0)
         else:
-            pieces.append(CivilPiece(STAT_BRIDGE_MID_01, cx, cy, z_bridge, 0.0, 0.0, rz, None, "bridge"))
+            pieces.append(CivilPiece(STAT_BRIDGE_MID_01, cx, cy, z_bridge_center, rx_b, ry_b, rz, None, "bridge"))
             pier_offsets = (-512.0, 512.0)
 
         for lx_p in pier_offsets:
             px_p, py_p = _local_to_world_xy(cx, cy, rz, lx_p, 0.0)
             pz_bed = global_california_height(px_p, py_p)
-            pieces.append(CivilPiece(STAT_BRIDGE_PIER, px_p, py_p, z_bridge - 400.0, 0.0, 0.0, rz, None, "bridge"))
+            pieces.append(CivilPiece(STAT_BRIDGE_PIER, px_p, py_p, _deck_z(lx_p) - 430.0, 0.0, 0.0, rz, None, "bridge"))
             pieces.append(CivilPiece(STAT_BRIDGE_PIER_BASE, px_p, py_p, pz_bed - 24.0, 0.0, 0.0, rz, None, "bridge"))
 
         if idx == 0:
-            # -X abutment embeds directly into rising hillside via -592u skirt; +X gets direct 484u sloped apron
+            # -X abutment connects via banked RuralRoadEnd02 apron into the rising hillside
+            xm_in, ym_in = _local_to_world_xy(cx, cy, rz, -half_len, 0.0)
+            zt_m0 = global_california_height(xm_in - 450.0 * ux, ym_in - 450.0 * uy)
+            zt_ml = global_california_height(xm_in - 450.0 * ux - 350.0 * uy, ym_in - 450.0 * uy + 350.0 * ux)
+            zt_mr = global_california_height(xm_in - 450.0 * ux + 350.0 * uy, ym_in - 450.0 * uy - 350.0 * ux)
+            sc_m0 = 0.5 * max(-0.08, min(0.08, (zt_ml - zt_mr) / 700.0))
+            z_tip_m0 = min(zt_m0 - 8.0, min(zt_ml - 350.0 * sc_m0, zt_mr + 350.0 * sc_m0) + 28.0)
+            s_end_m0 = max(-0.08, min(0.14, (z_m_deck - z_tip_m0) / 450.0))
+            rx_em0, ry_em0 = _pitch_and_roll_angles(ux, uy, s_end_m0, sc_m0)
+            pieces.append(CivilPiece(STAT_RURAL_ROAD_END_MINUS, xm_in, ym_in, z_m_deck, rx_em0, ry_em0, rz, None, "bridge"))
+
+            # +X gets a 1024u sloped road ramp + guardrails + RuralRoadEnd01 down to Shady Sands terrace
             xp_in, yp_in = _local_to_world_xy(cx, cy, rz, half_len, 0.0)
-            z_tip_p0 = global_california_height(xp_in + 450.0 * ux, yp_in + 450.0 * uy) - 10.0
-            s_end_p0 = max(-0.14, min(0.08, (z_tip_p0 - z_deck) / 450.0))
-            rx_ep0, ry_ep0 = _pitch_angles_along_heading(ux, uy, s_end_p0)
-            pieces.append(CivilPiece(STAT_RURAL_ROAD_END_PLUS, xp_in, yp_in, z_deck, rx_ep0, ry_ep0, rz, None, "bridge"))
-            bridge_specs.append(BridgeNavSpec(cx, cy, rz, 1024.0, 484.0, z_deck, zm, zp))
+            xp_out, yp_out = _local_to_world_xy(cx, cy, rz, half_len + ramp_len, 0.0)
+            zo_min, zo_max, sc_o, zo_c = _banked_road_elevation_limits(
+                xp_out, yp_out, ux, uy, min_center_clear=14.0, min_edge_clear=6.0, max_skirt_drop=50.0
+            )
+            z_plus_outer = min(zo_max, max(zo_c + 18.0, zo_min))
+            sc_ramp0 = 0.5 * sc_o
+            _add_ramped_road_tile(
+                pieces, STAT_RURAL_ROAD_STRAIGHTS[0], xp_in, yp_in, xp_out, yp_out, z_p_deck, z_plus_outer, ux, uy, rz, "bridge", s_cross=sc_ramp0
+            )
+            zt_p0 = global_california_height(xp_out + 450.0 * ux, yp_out + 450.0 * uy) - 12.0
+            s_end_p0 = max(-0.14, min(0.08, (zt_p0 - z_plus_outer) / 450.0))
+            rx_ep0, ry_ep0 = _pitch_and_roll_angles(ux, uy, s_end_p0, sc_o)
+            pieces.append(CivilPiece(STAT_RURAL_ROAD_END_PLUS, xp_out, yp_out, z_plus_outer, rx_ep0, ry_ep0, rz, None, "bridge"))
+
+            s_rmp_p0 = (z_plus_outer - z_p_deck) / ramp_len
+            rx_rp0, ry_rp0 = _pitch_and_roll_angles(ux, uy, s_rmp_p0, sc_ramp0)
+            z_rp0_mid = 0.5 * (z_p_deck + z_plus_outer) - 24.0
+            for ly_gr, gr_flip in ((-356.0, 0.0), (356.0, math.pi)):
+                gr_rz = (rz + gr_flip) % (2.0 * math.pi)
+                gxp, gyp = _local_to_world_xy(cx, cy, rz, half_len + 512.0, ly_gr)
+                pieces.append(CivilPiece(STAT_GRAIL_STR, gxp, gyp, z_rp0_mid + ly_gr * sc_ramp0, rx_rp0, ry_rp0, gr_rz, None, "bridge"))
+
+            bridge_specs.append(BridgeNavSpec(cx, cy, rz, half_len, ramp_len, z_deck, zm, z_plus_outer, z_m_deck, z_p_deck))
             excl_zones.append((cx, cy, half_len + 950.0))
-            road_block_boxes.append(_rotated_aabb(cx, cy, rz, -half_len - 250.0, half_len + 550.0, -640.0, 640.0))
+            road_block_boxes.append(_rotated_aabb(cx, cy, rz, -half_len - 450.0, half_len + ramp_len + 450.0, -640.0, 640.0))
         else:
-            # Concrete approach ramps (1024u) at -X and +X connecting ground to z_deck smoothly
+            # Concrete approach ramps (1024u) at -X and +X connecting ground to bridge ends with 2D banking
             xm_out, ym_out = _local_to_world_xy(cx, cy, rz, -half_len - ramp_len, 0.0)
             xm_in, ym_in = _local_to_world_xy(cx, cy, rz, -half_len, 0.0)
-            xm_l, ym_l = _local_to_world_xy(cx, cy, rz, -half_len - ramp_len, 350.0)
-            xm_r, ym_r = _local_to_world_xy(cx, cy, rz, -half_len - ramp_len, -350.0)
-            z_minus_outer = max(
-                global_california_height(xm_out, ym_out) + 22.0,
-                global_california_height(xm_l, ym_l) + 38.0,
-                global_california_height(xm_r, ym_r) + 38.0,
+            zmo_min, zmo_max, sc_mo, zmo_c = _banked_road_elevation_limits(
+                xm_out, ym_out, ux, uy, min_center_clear=14.0, min_edge_clear=6.0, max_skirt_drop=50.0
             )
+            zm_mid_r = global_california_height(cx - (half_len + 512.0) * ux, cy - (half_len + 512.0) * uy)
+            z_minus_outer = min(zmo_max, max(zmo_c + 20.0, zmo_min, 2.0 * (zm_mid_r + 6.0) - z_m_deck))
+            sc_ramp_m = 0.5 * sc_mo
             _add_ramped_road_tile(
-                pieces, STAT_RURAL_ROAD_STRAIGHTS[0], xm_out, ym_out, xm_in, ym_in, z_minus_outer, z_deck, ux, uy, rz, "bridge"
+                pieces, STAT_RURAL_ROAD_STRAIGHTS[0], xm_out, ym_out, xm_in, ym_in, z_minus_outer, z_m_deck, ux, uy, rz, "bridge", s_cross=sc_ramp_m
             )
             z_tip_m = global_california_height(xm_out - 450.0 * ux, ym_out - 450.0 * uy) - 14.0
-            s_end_m = max(-0.08, min(0.14, (z_minus_outer - z_tip_m) / 450.0))
-            rx_em, ry_em = _pitch_angles_along_heading(ux, uy, s_end_m)
+            zt_ml = global_california_height(xm_out - 450.0 * ux - 350.0 * uy, ym_out - 450.0 * uy + 350.0 * ux)
+            zt_mr = global_california_height(xm_out - 450.0 * ux + 350.0 * uy, ym_out - 450.0 * uy - 350.0 * ux)
+            sc_em = 0.5 * (sc_mo + max(-0.14, min(0.14, (zt_ml - zt_mr) / 700.0)))
+            s_end_m = max(-0.08, min(0.22, (z_minus_outer - z_tip_m) / 450.0))
+            rx_em, ry_em = _pitch_and_roll_angles(ux, uy, s_end_m, sc_em)
             pieces.append(CivilPiece(STAT_RURAL_ROAD_END_MINUS, xm_out, ym_out, z_minus_outer, rx_em, ry_em, rz, None, "bridge"))
 
             xp_in, yp_in = _local_to_world_xy(cx, cy, rz, half_len, 0.0)
             xp_out, yp_out = _local_to_world_xy(cx, cy, rz, half_len + ramp_len, 0.0)
-            xp_l, yp_l = _local_to_world_xy(cx, cy, rz, half_len + ramp_len, 350.0)
-            xp_r, yp_r = _local_to_world_xy(cx, cy, rz, half_len + ramp_len, -350.0)
-            z_plus_outer = max(
-                global_california_height(xp_out, yp_out) + 22.0,
-                global_california_height(xp_l, yp_l) + 38.0,
-                global_california_height(xp_r, yp_r) + 38.0,
+            zpo_min, zpo_max, sc_po, zpo_c = _banked_road_elevation_limits(
+                xp_out, yp_out, ux, uy, min_center_clear=14.0, min_edge_clear=6.0, max_skirt_drop=50.0
             )
+            zp_mid_r = global_california_height(cx + (half_len + 512.0) * ux, cy + (half_len + 512.0) * uy)
+            z_plus_outer = min(zpo_max, max(zpo_c + 20.0, zpo_min, 2.0 * (zp_mid_r + 6.0) - z_p_deck))
+            sc_ramp_p = 0.5 * sc_po
             _add_ramped_road_tile(
-                pieces, STAT_RURAL_ROAD_STRAIGHTS[0], xp_in, yp_in, xp_out, yp_out, z_deck, z_plus_outer, ux, uy, rz, "bridge"
+                pieces, STAT_RURAL_ROAD_STRAIGHTS[0], xp_in, yp_in, xp_out, yp_out, z_p_deck, z_plus_outer, ux, uy, rz, "bridge", s_cross=sc_ramp_p
             )
             z_tip_p = global_california_height(xp_out + 450.0 * ux, yp_out + 450.0 * uy) - 14.0
-            s_end_p = max(-0.14, min(0.08, (z_tip_p - z_plus_outer) / 450.0))
-            rx_ep, ry_ep = _pitch_angles_along_heading(ux, uy, s_end_p)
+            zt_pl = global_california_height(xp_out + 450.0 * ux - 350.0 * uy, yp_out + 450.0 * uy + 350.0 * ux)
+            zt_pr = global_california_height(xp_out + 450.0 * ux + 350.0 * uy, yp_out + 450.0 * uy - 350.0 * ux)
+            sc_ep = 0.5 * (sc_po + max(-0.14, min(0.14, (zt_pl - zt_pr) / 700.0)))
+            s_end_p = max(-0.22, min(0.08, (z_tip_p - z_plus_outer) / 450.0))
+            rx_ep, ry_ep = _pitch_and_roll_angles(ux, uy, s_end_p, sc_ep)
             pieces.append(CivilPiece(STAT_RURAL_ROAD_END_PLUS, xp_out, yp_out, z_plus_outer, rx_ep, ry_ep, rz, None, "bridge"))
 
             # Guardrails along both bridge ramps (|ly| = 356)
-            s_rmp_m = (z_deck - z_minus_outer) / ramp_len
-            rx_rm, ry_rm = _pitch_angles_along_heading(ux, uy, s_rmp_m)
-            z_rm_mid = 0.5 * (z_minus_outer + z_deck) - 24.0
-            s_rmp_p = (z_plus_outer - z_deck) / ramp_len
-            rx_rp, ry_rp = _pitch_angles_along_heading(ux, uy, s_rmp_p)
-            z_rp_mid = 0.5 * (z_deck + z_plus_outer) - 24.0
+            s_rmp_m = (z_m_deck - z_minus_outer) / ramp_len
+            rx_rm, ry_rm = _pitch_and_roll_angles(ux, uy, s_rmp_m, sc_ramp_m)
+            z_rm_mid = 0.5 * (z_minus_outer + z_m_deck) - 24.0
+            s_rmp_p = (z_plus_outer - z_p_deck) / ramp_len
+            rx_rp, ry_rp = _pitch_and_roll_angles(ux, uy, s_rmp_p, sc_ramp_p)
+            z_rp_mid = 0.5 * (z_p_deck + z_plus_outer) - 24.0
             for ly_gr, gr_flip in ((-356.0, 0.0), (356.0, math.pi)):
                 gr_rz = (rz + gr_flip) % (2.0 * math.pi)
                 gxm, gym = _local_to_world_xy(cx, cy, rz, -half_len - 512.0, ly_gr)
                 gxp, gyp = _local_to_world_xy(cx, cy, rz, half_len + 512.0, ly_gr)
-                pieces.append(CivilPiece(STAT_GRAIL_STR, gxm, gym, z_rm_mid, rx_rm, ry_rm, gr_rz, None, "bridge"))
-                pieces.append(CivilPiece(STAT_GRAIL_STR, gxp, gyp, z_rp_mid, rx_rp, ry_rp, gr_rz, None, "bridge"))
+                pieces.append(CivilPiece(STAT_GRAIL_STR, gxm, gym, z_rm_mid + ly_gr * sc_ramp_m, rx_rm, ry_rm, gr_rz, None, "bridge"))
+                pieces.append(CivilPiece(STAT_GRAIL_STR, gxp, gyp, z_rp_mid + ly_gr * sc_ramp_p, rx_rp, ry_rp, gr_rz, None, "bridge"))
 
-            bridge_specs.append(BridgeNavSpec(cx, cy, rz, half_len, ramp_len, z_deck, z_minus_outer, z_plus_outer))
+            bridge_specs.append(
+                BridgeNavSpec(cx, cy, rz, half_len, ramp_len, z_deck, z_minus_outer, z_plus_outer, z_m_deck, z_p_deck)
+            )
             excl_zones.append((cx, cy, half_len + 1450.0))
             road_block_boxes.append(_rotated_aabb(cx, cy, rz, -half_len - ramp_len - 450.0, half_len + ramp_len + 450.0, -680.0, 680.0))
 
@@ -658,67 +765,104 @@ def _emit_highways(
 
         for r_start, r_end in runs:
             k_len = r_end - r_start
-            # Exact joint heights H[0..k_len] so consecutive tiles have 0.00u step seams
+            # Exact joint heights H[0..k_len] with 2D cross-banking & skirt-depth cap
+            # so consecutive tiles have 0.00u step seams and berm skirts never hang in air.
             h_joints: list[float] = []
             h_mid_min: list[float] = []
+            h_mid_max: list[float] = []
+            s_cross_joints: list[float] = []
             for j in range(k_len + 1):
                 sj = usable_start + (r_start + j) * tile_step
                 jx, jy = x0 + sj * ux, y0 + sj * uy
-                zm_j = global_california_height(jx, jy)
-                zl_j = global_california_height(jx - 350.0 * uy, jy + 350.0 * ux)
-                zr_j = global_california_height(jx + 350.0 * uy, jy - 350.0 * ux)
-                h_mid_min.append(zm_j + 18.0)
-                h_joints.append(max(zm_j + 22.0, zl_j + 42.0, zr_j + 42.0))
+                z_min_j, z_max_j, sc_j, zm_j = _banked_road_elevation_limits(
+                    jx, jy, ux, uy, min_center_clear=14.0, min_edge_clear=6.0, max_skirt_drop=46.0
+                )
+                h_mid_min.append(z_min_j)
+                h_mid_max.append(z_max_j)
+                h_joints.append(min(z_max_j, max(z_min_j, zm_j + 20.0)))
+                s_cross_joints.append(sc_j)
 
-            # Mild interior Laplacian pass while never dipping below terrain + 18u
+            # Mild interior Laplacian pass clamped within [h_mid_min, h_mid_max]
             for _ in range(2):
                 new_h = list(h_joints)
                 for j in range(1, k_len):
                     sm = 0.5 * h_joints[j] + 0.25 * (h_joints[j - 1] + h_joints[j + 1])
-                    new_h[j] = max(h_mid_min[j], sm)
+                    new_h[j] = min(h_mid_max[j], max(h_mid_min[j], sm))
                 h_joints = new_h
+
+            # Clamp tile midpoints against local terrain hollows so -56u berm edges never overhang
+            for idx_t in range(k_len):
+                s_mid = usable_start + (r_start + idx_t + 0.5) * tile_step
+                mx_m, my_m = x0 + s_mid * ux, y0 + s_mid * uy
+                zm_m, zm_m_max, sc_m_mid, _ = _banked_road_elevation_limits(
+                    mx_m, my_m, ux, uy, min_center_clear=12.0, min_edge_clear=4.0, max_skirt_drop=46.0
+                )
+                z_mid_cur = 0.5 * (h_joints[idx_t] + h_joints[idx_t + 1])
+                if z_mid_cur > zm_m_max:
+                    excess = z_mid_cur - zm_m_max
+                    h_joints[idx_t] = max(h_mid_min[idx_t] - 6.0, h_joints[idx_t] - excess)
+                    h_joints[idx_t + 1] = max(h_mid_min[idx_t + 1] - 6.0, h_joints[idx_t + 1] - excess)
 
             for idx_t in range(k_len):
                 s0 = usable_start + (r_start + idx_t) * tile_step
                 s1 = s0 + tile_step
                 ax0, ay0 = x0 + s0 * ux, y0 + s0 * uy
                 ax1, ay1 = x0 + s1 * ux, y0 + s1 * uy
+                mx_t, my_t = 0.5 * (ax0 + ax1), 0.5 * (ay0 + ay1)
+                _z_t_min, _z_t_max, sc_t_mid, _ = _banked_road_elevation_limits(
+                    mx_t, my_t, ux, uy, min_center_clear=12.0, min_edge_clear=4.0, max_skirt_drop=50.0
+                )
+                sc_t = 0.5 * sc_t_mid + 0.25 * (s_cross_joints[idx_t] + s_cross_joints[idx_t + 1])
                 t_fid = STAT_RURAL_ROAD_STRAIGHTS[(corr_idx + r_start + idx_t) % len(STAT_RURAL_ROAD_STRAIGHTS)]
                 _add_ramped_road_tile(
-                    pieces, t_fid, ax0, ay0, ax1, ay1, h_joints[idx_t], h_joints[idx_t + 1], ux, uy, rz, "road"
+                    pieces, t_fid, ax0, ay0, ax1, ay1, h_joints[idx_t], h_joints[idx_t + 1], ux, uy, rz, "road", s_cross=sc_t
                 )
 
-                mx_t, my_t = 0.5 * (ax0 + ax1), 0.5 * (ay0 + ay1)
                 z_mid_t = 0.5 * (h_joints[idx_t] + h_joints[idx_t + 1])
                 z_left700 = global_california_height(mx_t - 700.0 * uy, my_t + 700.0 * ux)
                 z_right700 = global_california_height(mx_t + 700.0 * uy, my_t - 700.0 * ux)
                 s_t = (h_joints[idx_t + 1] - h_joints[idx_t]) / tile_step
-                rx_t, ry_t = _pitch_angles_along_heading(ux, uy, s_t)
-                for drop, ly_gr, flip_r in ((z_mid_t - z_right700, -356.0, 0.0), (z_mid_t - z_left700, 356.0, math.pi)):
-                    if drop >= 38.0:
+                rx_t, ry_t = _pitch_and_roll_angles(ux, uy, s_t, sc_t)
+                for drop, ly_gr, flip_r in (
+                    (z_mid_t - 350.0 * sc_t - z_right700, -356.0, 0.0),
+                    (z_mid_t + 350.0 * sc_t - z_left700, 356.0, math.pi),
+                ):
+                    if drop >= 24.0:
                         gx_w, gy_w = _local_to_world_xy(mx_t, my_t, rz, 0.0, ly_gr)
                         gr_rz = (rz + flip_r) % (2.0 * math.pi)
-                        pieces.append(CivilPiece(STAT_GRAIL_STR, gx_w, gy_w, z_mid_t - 24.0, rx_t, ry_t, gr_rz, None, "road"))
+                        pieces.append(CivilPiece(STAT_GRAIL_STR, gx_w, gy_w, z_mid_t + ly_gr * sc_t - 24.0, rx_t, ry_t, gr_rz, None, "road"))
                         if idx_t == 0:
                             e1x, e1y = _local_to_world_xy(mx_t, my_t, rz, -512.0 if flip_r == 0.0 else 512.0, ly_gr)
-                            pieces.append(CivilPiece(STAT_GRAIL_END_MINUS, e1x, e1y, h_joints[0] - 24.0, rx_t, ry_t, gr_rz, None, "road"))
+                            pieces.append(
+                                CivilPiece(STAT_GRAIL_END_MINUS, e1x, e1y, h_joints[0] + ly_gr * sc_t - 24.0, rx_t, ry_t, gr_rz, None, "road")
+                            )
                         if idx_t == k_len - 1:
                             e2x, e2y = _local_to_world_xy(mx_t, my_t, rz, 512.0 if flip_r == 0.0 else -512.0, ly_gr)
-                            pieces.append(CivilPiece(STAT_GRAIL_END_PLUS, e2x, e2y, h_joints[k_len] - 24.0, rx_t, ry_t, gr_rz, None, "road"))
+                            pieces.append(
+                                CivilPiece(STAT_GRAIL_END_PLUS, e2x, e2y, h_joints[k_len] + ly_gr * sc_t - 24.0, rx_t, ry_t, gr_rz, None, "road")
+                            )
 
-            # End caps at joint 0 (-X) and joint K (+X), dipping cleanly below sand
+            # End caps at joint 0 (-X) and joint K (+X), banked to terrain and dipping cleanly below sand
             jx0 = x0 + (usable_start + r_start * tile_step) * ux
             jy0 = y0 + (usable_start + r_start * tile_step) * uy
-            zt0 = global_california_height(jx0 - 450.0 * ux, jy0 - 450.0 * uy) - 14.0
+            zt0_c = global_california_height(jx0 - 450.0 * ux, jy0 - 450.0 * uy)
+            zt0_l = global_california_height(jx0 - 450.0 * ux - 350.0 * uy, jy0 - 450.0 * uy + 350.0 * ux)
+            zt0_r = global_california_height(jx0 - 450.0 * ux + 350.0 * uy, jy0 - 450.0 * uy - 350.0 * ux)
+            sc_e0 = 0.5 * (s_cross_joints[0] + max(-0.14, min(0.14, (zt0_l - zt0_r) / 700.0)))
+            zt0 = min(zt0_c - 10.0, min(zt0_l - 350.0 * sc_e0, zt0_r + 350.0 * sc_e0) + 42.0)
             s_e0 = max(-0.08, min(0.14, (h_joints[0] - zt0) / 450.0))
-            rx_e0, ry_e0 = _pitch_angles_along_heading(ux, uy, s_e0)
+            rx_e0, ry_e0 = _pitch_and_roll_angles(ux, uy, s_e0, sc_e0)
             pieces.append(CivilPiece(STAT_RURAL_ROAD_END_MINUS, jx0, jy0, h_joints[0], rx_e0, ry_e0, rz, None, "road"))
 
             jxK = x0 + (usable_start + r_end * tile_step) * ux
             jyK = y0 + (usable_start + r_end * tile_step) * uy
-            ztK = global_california_height(jxK + 450.0 * ux, jyK + 450.0 * uy) - 14.0
+            ztK_c = global_california_height(jxK + 450.0 * ux, jyK + 450.0 * uy)
+            ztK_l = global_california_height(jxK + 450.0 * ux - 350.0 * uy, jyK + 450.0 * uy + 350.0 * ux)
+            ztK_r = global_california_height(jxK + 450.0 * ux + 350.0 * uy, jyK + 450.0 * uy - 350.0 * ux)
+            sc_eK = 0.5 * (s_cross_joints[k_len] + max(-0.14, min(0.14, (ztK_l - ztK_r) / 700.0)))
+            ztK = min(ztK_c - 10.0, min(ztK_l - 350.0 * sc_eK, ztK_r + 350.0 * sc_eK) + 42.0)
             s_eK = max(-0.14, min(0.08, (ztK - h_joints[k_len]) / 450.0))
-            rx_eK, ry_eK = _pitch_angles_along_heading(ux, uy, s_eK)
+            rx_eK, ry_eK = _pitch_and_roll_angles(ux, uy, s_eK, sc_eK)
             pieces.append(CivilPiece(STAT_RURAL_ROAD_END_PLUS, jxK, jyK, h_joints[k_len], rx_eK, ry_eK, rz, None, "road"))
 
             # Overhead pre-war highway gantries on major runs (>= 3 tiles, spaced >= 7500u apart)
@@ -777,22 +921,26 @@ def eval_bridge_nav_height(
     Returns bridge deck/ramp Z across all 4 corners of central deck quads (`|ly| <= 456` so every
     quad centered in `|ly| <= 272` stays level at `z_deck`), ramping back to `default_z` at both toes.
     """
-    for cx, cy, rz, half_len, ramp_len, z_deck, _zm_out, _zp_out in bridge_specs:
-        dx = wx - cx
-        dy = wy - cy
-        if abs(dx) > (half_len + ramp_len + 550.0) and abs(dy) > (half_len + ramp_len + 550.0):
+    for bs in bridge_specs:
+        dx = wx - bs.cx
+        dy = wy - bs.cy
+        if abs(dx) > (bs.half_len + bs.ramp_len + 550.0) and abs(dy) > (bs.half_len + bs.ramp_len + 550.0):
             continue
-        c_r = math.cos(rz)
-        s_r = math.sin(rz)
+        c_r = math.cos(bs.rz)
+        s_r = math.sin(bs.rz)
         lx = dx * c_r - dy * s_r
         ly = dx * s_r + dy * c_r
+        z_m = bs.z_minus_deck if bs.z_minus_deck is not None else bs.z_deck
+        z_p = bs.z_plus_deck if bs.z_plus_deck is not None else bs.z_deck
         if abs(ly) <= 456.0:
             alx = abs(lx)
-            if alx <= half_len:
-                return max(default_z, z_deck)
-            if alx <= half_len + ramp_len:
-                t = (alx - half_len) / ramp_len
-                z_ramp = z_deck * (1.0 - t) + default_z * t
+            if alx <= bs.half_len:
+                u = (lx + bs.half_len) / (2.0 * bs.half_len)
+                return max(default_z, z_m * (1.0 - u) + z_p * u)
+            if alx <= bs.half_len + bs.ramp_len:
+                z_edge = z_m if lx < 0.0 else z_p
+                t = (alx - bs.half_len) / bs.ramp_len
+                z_ramp = z_edge * (1.0 - t) + default_z * t
                 return max(default_z, z_ramp)
     return default_z
 
@@ -808,16 +956,16 @@ def is_bridge_side_nav_cut(
     so central bridge lanes (`|ly| <= 272`) stay 100% connected across all 6 bridges while
     arroyo-bed NPCs never try to path sideways up sheer bridge piers/parapets.
     """
-    for cx, cy, rz, half_len, _ramp_len, _z_deck, _zm_out, _zp_out in bridge_specs:
-        dx = qxc - cx
-        dy = qyc - cy
-        if abs(dx) > (half_len + 700.0) and abs(dy) > (half_len + 700.0):
+    for bs in bridge_specs:
+        dx = qxc - bs.cx
+        dy = qyc - bs.cy
+        if abs(dx) > (bs.half_len + 700.0) and abs(dy) > (bs.half_len + 700.0):
             continue
-        c_r = math.cos(rz)
-        s_r = math.sin(rz)
+        c_r = math.cos(bs.rz)
+        s_r = math.sin(bs.rz)
         lx = dx * c_r - dy * s_r
         ly = dx * s_r + dy * c_r
-        if abs(lx) < (half_len - 320.0) and 272.0 < abs(ly) < 640.0:
+        if abs(lx) < (bs.half_len - 320.0) and 272.0 < abs(ly) < 640.0:
             return True
     return False
 

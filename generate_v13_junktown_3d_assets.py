@@ -17,8 +17,32 @@ TEX_OUT_DIR = os.path.join(JUNKTOWN_ASSETS_DIR, "Textures", "V13Chronicles", "Ju
 MAT_OUT_DIR = os.path.join(JUNKTOWN_ASSETS_DIR, "Materials", "V13Chronicles", "Junktown")
 MESH_OUT_DIR = os.path.join(JUNKTOWN_ASSETS_DIR, "Meshes", "V13Chronicles", "Junktown")
 
-BLENDER_EXE = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
-PYNIFLY_DIR = r"C:\Users\educa\AppData\Roaming\Blender Foundation\Blender\5.2\scripts\addons\io_scene_nifly"
+def _resolve_blender_and_pynifly() -> tuple[str, str]:
+    import glob as _glob
+    candidates = sorted(
+        _glob.glob(r"C:\Program Files\Blender Foundation\Blender *\blender.exe"),
+        reverse=True,
+    )
+    for b_exe in candidates:
+        if os.path.isfile(b_exe):
+            ver = os.path.basename(os.path.dirname(b_exe)).replace("Blender ", "").strip()
+            p_dir = os.path.join(
+                os.path.expanduser("~"),
+                "AppData", "Roaming", "Blender Foundation", "Blender",
+                ver, "scripts", "addons", "io_scene_nifly",
+            )
+            if os.path.isdir(p_dir):
+                return b_exe, p_dir
+    for b_exe in candidates:
+        if os.path.isfile(b_exe):
+            return b_exe, r"C:\Users\educa\AppData\Roaming\Blender Foundation\Blender\5.2\scripts\addons\io_scene_nifly"
+    return (
+        r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
+        r"C:\Users\educa\AppData\Roaming\Blender Foundation\Blender\5.2\scripts\addons\io_scene_nifly",
+    )
+
+
+BLENDER_EXE, PYNIFLY_DIR = _resolve_blender_and_pynifly()
 
 
 def encode_bc1_block_array(rgb_arr: np.ndarray) -> bytes:

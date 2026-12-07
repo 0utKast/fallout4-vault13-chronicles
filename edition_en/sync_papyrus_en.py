@@ -553,6 +553,20 @@ PSC_LINE_TRANSLATIONS: dict[str, str] = {
         'Debug.Notification("[Mariposa Vat Control] Self-destruct armed (180s)! Evacuate the base immediately!")',
     'Debug.Notification("[Seguridad de Mariposa] ¡Holocinta de Richard Grey (2102) descargada y campos de fuerza desactivados! (+200 XP)")':
         'Debug.Notification("[Mariposa Security] Richard Grey\'s Holotape (2102) downloaded and force fields disabled! (+200 XP)")',
+    'Debug.Notification("[Cámara del Teniente] Códigos Maestros de Encriptación obtenidos. Úsalos en la Consola de Control de las Cubas para destruir Mariposa.")':
+        'Debug.Notification("[Lieutenant\'s Vault] Master Encryption Codes acquired. Use them at the Vats Control Console to destroy Mariposa.")',
+    'Debug.Notification("[Enlace del Teniente] Códigos Maestros y Anulador Psíquico descargados. Selecciona una opción de autodestrucción en el terminal.")':
+        'Debug.Notification("[Lieutenant\'s Link] Master Codes and Psychic Nullifier downloaded. Select a self-destruct protocol on the terminal.")',
+    'Debug.Notification("[Control de Cubas de Mariposa] ¡Autodestrucción silenciosa armada (180 s)! ¡Sal al exterior inmediatamente!")':
+        'Debug.Notification("[Mariposa Vats Control] Silent self-destruct armed (180 s)! Get outside immediately!")',
+    'Debug.Notification("[Control de Cubas] Necesitas los Códigos Maestros del Teniente (en su cofre blindado o en su cadáver) para el armado silencioso.")':
+        'Debug.Notification("[Vats Control] You need the Lieutenant\'s Master Encryption Codes (from his armored chest or corpse) for silent arming.")',
+    'Debug.Notification("[Control de Cubas de Mariposa] ¡Reactor hackeado — autodestrucción en 180 s! ¡Evacúa la base inmediatamente!")':
+        'Debug.Notification("[Mariposa Vats Control] Reactor hacked - self-destruct in 180 s! Evacuate the base immediately!")',
+    'Debug.Notification("[Control de Cubas] Se requiere Ciencia, Inteligencia 6+ o el Holodisco de Richard Grey para hackear el reactor.")':
+        'Debug.Notification("[Vats Control] Requires the Science perk, Intelligence 6+, or Richard Grey\'s Holodisk to hack the reactor.")',
+    'Debug.Notification("[Control de Cubas de Mariposa] ¡Sobrecarga manual crítica (120 s)! ¡Alarma activada: corre hacia la salida!")':
+        'Debug.Notification("[Mariposa Vats Control] Critical manual overload (120 s)! Alarm triggered: run for the exit!")',
 
     # Chapter 2 — Act V The Cathedral, The Master & Exile Epilogue (2162)
     'Debug.Notification("[La Catedral] ¡Tu disfraz de los Hijos de la Catedral ha quedado al descubierto!")':
@@ -903,6 +917,14 @@ PSC_LINE_TRANSLATIONS: dict[str, str] = {
         'Debug.Notification("Khan Warrior: \'If you\'re here to negotiate or fight for the captives, talk to Warden Tolan.\'")',
     'Debug.Notification("Mercenario de Ciudad Vieja: «Largo de esta cabaña, forastero. Si vienes buscando al Iniciado Lorenzo, habla primero con la Hermandad en Lost Hills.»")':
         'Debug.Notification("Old Town Mercenary: \'Step away from this shack, stranger. If you\'re looking for Initiate Lorenzo, talk to the Brotherhood at Lost Hills first.\'")',
+    'Debug.Notification("Guardia de Ciudad Vieja: «¡Largo de esta cabaña, viajero! Este prisionero responde por sus deudas; si buscas saber más sobre la Hermandad del Acero, dirígete a su sede en Lost Hills.»")':
+        'Debug.Notification("Old Town Guard: \'Back off from this shack, traveler! This prisoner answers for his debts; if you want to know more about the Brotherhood of Steel, head to their headquarters in Lost Hills.\'")',
+    'Debug.Notification("Guardia de Ciudad Vieja: «¡Apártate de esa cerradura! Si quieres saber quién está dentro, pregunta en la sede de la Hermandad del Acero en Lost Hills.»")':
+        'Debug.Notification("Old Town Guard: \'Step away from that lock! If you want to know who is inside, ask at the Brotherhood of Steel headquarters in Lost Hills.\'")',
+    'Debug.Notification("Guardia de Ciudad Vieja: «No tenemos nada que negociar contigo, forastero. Si buscas a la Hermandad del Acero, ve a su búnker en Lost Hills.»")':
+        'Debug.Notification("Old Town Guard: \'We have nothing to negotiate with you, stranger. If you are looking for the Brotherhood of Steel, go to their bunker in Lost Hills.\'")',
+    'Debug.Notification("Mercenario de Ciudad Vieja: «Habla con nuestro jefe frente a la puerta si vienes por el prisionero.»")':
+        'Debug.Notification("Old Town Mercenary: \'Speak with our boss outside the door if you came for the prisoner.\'")',
     'Debug.Notification("Mercenario de Ciudad Vieja: «¡Alto ahí! El Iniciado Lorenzo no sale de esta cabaña hasta saldar su deuda.»")':
         'Debug.Notification("Old Town Mercenary: \'Hold it right there! Initiate Lorenzo isn\'t leaving this shack until his debt is settled.\'")',
     'Debug.Notification("Mercenario de Ciudad Vieja: «¡Quietos! ¡No toques esa cerradura mientras estemos de guardia! Habla con nosotros o prepárate a luchar.»")':
@@ -1035,6 +1057,74 @@ PSC_LINE_TRANSLATIONS: dict[str, str] = {
         'Debug.Notification("West Tek Reinforced Footlocker unlocked - Claim your experimental reward.")',
     'Debug.Notification("¡Misión completada: El Legado de West Tek y la IA ZAX 1.2! (+250 XP)")':
         'Debug.Notification("Quest completed: Legacy of West Tek and the ZAX 1.2 AI! (+250 XP)")',
+    'Debug.Notification("[Escriba Jefe Vree] ¡Los datos de West Tek y ZAX 1.2 corroboran al 100% la esterilidad del VEF! (+40 Células de Fusión / +250 XP)")':
+        'Debug.Notification("[Head Scribe Vree] The West Tek and ZAX 1.2 data corroborate 100% FEV sterility! (+40 Fusion Cells / +250 XP)")',
+    'Debug.Notification("[Alto Anciano John Maxson] «El diario original de mi abuelo Roger Maxson en West Tek... La Hermandad honra tu gesta.» (+500 Chapas / +250 XP)")':
+        'Debug.Notification("[High Elder John Maxson] \'My grandfather Roger Maxson\'s original diary from West Tek... The Brotherhood honors your deed.\' (+500 Caps / +250 XP)")',
+    'Debug.Notification("[ZAX 1.2] Holodisco de Simulación Genética VEF añadido al inventario (útil para Vree y La Catedral).")':
+        'Debug.Notification("[ZAX 1.2] FEV Genetic Simulation Holodisk added to inventory (useful for Vree and The Cathedral).")',
+    'Debug.Notification("[ZAX 1.2] «Jaque mate impresionante, humano.» ¡Cámara Acorazada Experimental abierta en la galería superior! (+300 XP)")':
+        'Debug.Notification("[ZAX 1.2] \'Impressive checkmate, human.\' Experimental Security Vault opened on the upper gallery! (+300 XP)")',
+    'Debug.Notification("[ZAX 1.2] Protocolo de emergencia aceptado. ¡Cámara Acorazada Experimental abierta en la galería superior! (+300 XP)")':
+        'Debug.Notification("[ZAX 1.2] Emergency override accepted. Experimental Security Vault opened on the upper gallery! (+300 XP)")',
+    'Debug.MessageBox("ZAX 1.2 — AJEDREZ TÁCTICO\\n\\n«Ya me derrotaste limpiamente con el Mate de Anastasia, humano. La Cámara Acorazada Experimental en la galería superior permanece abierta de par en par.»")':
+        'Debug.MessageBox("ZAX 1.2 - TACTICAL CHESS\\n\\n\'You have already defeated me cleanly with Anastasia\'s Mate, human. The Experimental Security Vault on the upper gallery remains wide open.\'")',
+    'Debug.MessageBox("ZAX 1.2 — ¡JAQUE MATE DE ANASTASIA (1. Dxh7+ Rxh7 2. Th3#)! \\n\\n«Movimientos magistrales, humano. Mis heurísticas reconocen una derrota absoluta.» (+300 XP)\\n\\nZAX 1.2 ha abierto la compuerta acristalada de la Cámara Acorazada Experimental en la galería superior (Prototipo de Rifle de Plasma YK42-WT, Rifle de Plasma, Holodisco VEF de ZAX y células/núcleos de fusión).")':
+        'Debug.MessageBox("ZAX 1.2 - ANASTASIA\'S MATE CHECKMATE (1. Qxh7+ Kxh7 2. Rh3#)! \\n\\n\'Masterful moves, human. My heuristics concede total defeat.\' (+300 XP)\\n\\nZAX 1.2 has opened the glass-walled Security Vault door on the upper gallery (YK42-WT Prototype Plasma Rifle, Plasma Rifle, ZAX FEV Holodisk, and fusion cells/cores).")',
+    'Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\\n\\nZAX 1.2: «2. Cf5+? permite que mi Rey escape a g8 (2... Rg8). Tu sacrificio de Dama queda sin remate.»\\n\\nPuedes reintentar el duelo táctico en cualquier momento desde la Consola Maestra.")':
+        'Debug.MessageBox("ZAX 1.2 - CHESS MATCH (REFUTATION)\\n\\nZAX 1.2: \'2. Nf5+? lets my King escape to g8 (2... Kg8). Your Queen sacrifice lacks a mate.\'\\n\\nYou can retry the tactical duel anytime from the Master Console.")',
+    'Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\\n\\nZAX 1.2: «2. Tg3+? queda bloqueado por 2... Dh6! y mantengo ventaja material decisiva.»\\n\\nPuedes reintentar el duelo táctico en cualquier momento desde la Consola Maestra.")':
+        'Debug.MessageBox("ZAX 1.2 - CHESS MATCH (REFUTATION)\\n\\nZAX 1.2: \'2. Rg3+? is parried by 2... Qh6! and I retain decisive material advantage.\'\\n\\nYou can retry the tactical duel anytime from the Master Console.")',
+    'Debug.Notification("[ZAX 1.2] Partida de ajedrez aplazada. Vuelve a la Consola Maestra cuando quieras.")':
+        'Debug.Notification("[ZAX 1.2] Chess match adjourned. Return to the Master Console whenever you wish.")',
+    'Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\\n\\nZAX 1.2: «1. Th3+? es un error táctico: mi Dama desde b2 juega 1... Dh6!, clavando tu Torre contra tu propia Dama.»\\n\\nVuelve a operar la Consola Maestra para intentarlo de nuevo.")':
+        'Debug.MessageBox("ZAX 1.2 - CHESS MATCH (REFUTATION)\\n\\nZAX 1.2: \'1. Rh3+? is a tactical blunder: my Queen from b2 plays 1... Qh6!, pinning your Rook to your own Queen.\'\\n\\nOperate the Master Console again to try another move.")',
+    'Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\\n\\nZAX 1.2: «1. Cg6+? falla ante 1... fxg6! Abres la casilla f7 y capturas una pieza sin compensación.»\\n\\nVuelve a operar la Consola Maestra para intentarlo de nuevo.")':
+        'Debug.MessageBox("ZAX 1.2 - CHESS MATCH (REFUTATION)\\n\\nZAX 1.2: \'1. Ng6+? fails to 1... fxg6! You free the f7 square and lose a piece without compensation.\'\\n\\nOperate the Master Console again to try another move.")',
+    'Debug.MessageBox("ZAX 1.2 — ¡JAQUE MATE DE ANASTASIA CALCULADO (INT 7+ / CIENCIA)!\\n\\n«Has ejecutado la variante 1. Dxh7+!! Rxh7 2. Th3# sin vacilación. Mis heurísticas reconocen la derrota.» (+300 XP)\\n\\nLa compuerta de la Cámara Acorazada Experimental en la galería superior se ha abierto con el Prototipo de Plasma YK42-WT.")':
+        'Debug.MessageBox("ZAX 1.2 - ANASTASIA\'S MATE CALCULATED (INT 7+ / SCIENCE!)\\n\\n\'You executed the line 1. Qxh7+!! Kxh7 2. Rh3# without hesitation. My heuristics concede defeat.\' (+300 XP)\\n\\nThe Experimental Security Vault door on the upper gallery is now open with the YK42-WT Prototype Plasma Rifle.")',
+    'Debug.MessageBox("ZAX 1.2 — CÁLCULO AUTOMÁTICO INSUFICIENTE\\n\\nNecesitas Inteligencia 7+ o el extra Ciencia para que tu análisis iguale al de ZAX automáticamente (puedes usar unos Mentats de la Taquilla de Descontaminación).\\n\\n¡O bien elige la Opción 1 en el tablero (1. Dxh7+!!) para resolver el sacrificio de Dama por ti mismo!")':
+        'Debug.MessageBox("ZAX 1.2 - INSUFFICIENT AUTO-CALCULATION\\n\\nYou need Intelligence 7+ or the Science! perk for your analysis to match ZAX automatically (you can take Mentats from the Decontamination Locker).\\n\\nOr pick Option 1 on the board (1. Qxh7+!!) to solve the Queen sacrifice yourself!")',
+    'Debug.Notification("[ZAX 1.2] Partida de ajedrez aplazada.")':
+        'Debug.Notification("[ZAX 1.2] Chess match adjourned.")',
+    'Debug.Notification("[Supercomputadora ZAX 1.2] «Batería al 4%. Restaura el Generador Auxiliar del laboratorio norte para operar mi Consola Maestra.»")':
+        'Debug.Notification("[ZAX 1.2 Supercomputer] \'Battery at 4%. Restore the Auxiliary Generator in the north lab to operate my Master Console.\'")',
+    'Debug.Notification("[Supercomputadora ZAX 1.2] «Energía al 100%. Inicia sesión primero en mi Consola Maestra contigua para autorizar el enlace de voz.»")':
+        'Debug.Notification("[ZAX 1.2 Supercomputer] \'Power at 100%. Log in first at my adjacent Master Console to authorize the voice uplink.\'")',
+    'Debug.Notification("[Cámara Acorazada de West Tek] Cerrada por seguridad. Restaura primero el Generador Auxiliar del laboratorio norte y opera la Consola Maestra de ZAX 1.2.")':
+        'Debug.Notification("[West Tek Security Vault] Sealed for security. First restore the north lab\'s Auxiliary Generator and operate ZAX 1.2\'s Master Console.")',
+    'Debug.Notification("[Cámara Acorazada de West Tek] Usa la Consola Maestra de ZAX 1.2 abajo (vence al ajedrez o anula la seguridad con la Tarjeta del Sgto. Allen / Ciencia).")':
+        'Debug.Notification("[West Tek Security Vault] Use ZAX 1.2\'s Master Console downstairs (win at chess or override security with Sgt. Allen\'s Passcard / Science!).")',
+    'Debug.MessageBox("ZAX 1.2 — ENERGÍA PRINCIPAL DESCONECTADA (4%)\\n\\nSe ha marcado en tu brújula la Consola del Generador Auxiliar en el laboratorio norte de West Tek.")':
+        'Debug.MessageBox("ZAX 1.2 - MAIN POWER OFFLINE (4%)\\n\\nThe Auxiliary Generator Console in West Tek\'s northern lab has been marked on your compass.")',
+    'Debug.MessageBox("ZAX 1.2 — CÁMARA ACORAZADA EXPERIMENTAL\\n\\nLa compuerta de la Cámara Acorazada Experimental en la galería superior ya está desbloqueada y abierta.")':
+        'Debug.MessageBox("ZAX 1.2 - EXPERIMENTAL SECURITY VAULT\\n\\nThe Experimental Security Vault door on the upper gallery is already unlocked and open.")',
+    'Debug.MessageBox("ZAX 1.2 — ANULACIÓN DE SEGURIDAD COMPLETADA\\n\\nCredenciales verificadas (+300 XP). La compuerta de la Cámara Acorazada Experimental (galería acristalada superior) ya está abierta con el Prototipo de Rifle de Plasma YK42-WT y suministros experimentales.")':
+        'Debug.MessageBox("ZAX 1.2 - SECURITY OVERRIDE COMPLETE\\n\\nCredentials verified (+300 XP). The Experimental Security Vault door (upper glass gallery) is now open with the YK42-WT Prototype Plasma Rifle and experimental supplies.")',
+    'Debug.MessageBox("ZAX 1.2 — ANULACIÓN DENEGADA\\n\\nNo dispones de autorización suficiente. Recoge la Tarjeta de Seguridad de West Tek del cadáver del Sargento Dennis Allen (pasillo superior, junto al Holodisco de la Hermandad), o alcanza Inteligencia 7+ / ventaja Ciencia.")':
+        'Debug.MessageBox("ZAX 1.2 - OVERRIDE DENIED\\n\\nInsufficient authorization. Recover the West Tek Security Passcard from Sergeant Dennis Allen\'s body (upper corridor, beside the Brotherhood Holodisk), or reach Intelligence 7+ / Science! perk.")',
+    'Debug.Notification("[ZAX 1.2] «Enlace neural de voz autorizado. Escucha mi informe sobre el Proyecto VEF y el Maestro.»")':
+        'Debug.Notification("[ZAX 1.2] \'Neural voice uplink authorized. Hear my report on Project FEV and the Master.\'")',
+    'Debug.Notification("Misión Secundaria: El Legado de West Tek y la IA ZAX 1.2 — Desciende al complejo subterráneo de El Resplandor.")':
+        'Debug.Notification("Side Quest: Legacy of West Tek and the ZAX 1.2 AI - Descend into the underground complex of The Glow.")',
+    'Debug.Notification("El Legado de West Tek — Restaura la energía en el Generador Auxiliar del laboratorio norte.")':
+        'Debug.Notification("Legacy of West Tek - Restore power at the Auxiliary Generator in the north lab.")',
+    'Debug.Notification("ZAX 1.2 con energía al 100% — Enlaza su módulo de voz en la Consola Maestra y consulta Virología.")':
+        'Debug.Notification("ZAX 1.2 at 100% power - Link its voice module at the Master Console and check Virology.")',
+    'Debug.Notification("Enlace de ZAX 1.2 autorizado — Conversa con la supercomputadora sobre el Proyecto VEF y el Maestro.")':
+        'Debug.Notification("ZAX 1.2 uplink authorized - Speak with the supercomputer about Project FEV and the Master.")',
+    'Debug.Notification("Consola Maestra de ZAX 1.2 — Rétale al ajedrez o anula la seguridad para abrir la Cámara Acorazada Experimental.")':
+        'Debug.Notification("ZAX 1.2 Master Console - Challenge it to chess or override security to open the Experimental Security Vault.")',
+    'Debug.Notification("¡Cámara Acorazada Experimental abierta! Sube a la galería acristalada y recoge los prototipos de West Tek.")':
+        'Debug.Notification("Experimental Security Vault open! Go up to the glass gallery and claim the West Tek prototypes.")',
+    'Debug.Notification("¡Misión completada: El Legado de West Tek y la IA ZAX 1.2! (+350 XP)")':
+        'Debug.Notification("Quest completed: Legacy of West Tek and the ZAX 1.2 AI! (+350 XP)")',
+    'Debug.Notification("[Consola Neuronal] Necesitas la Holocinta de Autopsia de Vree (Lost Hills) o la Simulación Genética VEF de ZAX 1.2 (West Tek).")':
+        'Debug.Notification("[Neural Console] You need Vree\'s Autopsy Holodisk (Lost Hills) or ZAX 1.2\'s FEV Genetic Simulation (West Tek).")',
+    'Debug.Notification("[Calendario Clásico 1997] Activo: invasiones mutantes en días 110-230 (reloj pausado en 2287).")':
+        'Debug.Notification("[1997 Classic Invasion Calendar] Active: mutant town invasions on Days 110-230 (clock paused in 2287).")',
+    'Debug.Notification("[Modo Exploración Libre] Activo: sin límite de tiempo en ciudades (reloj pausado en 2287).")':
+        'Debug.Notification("[Free Exploration Mode] Active: no town invasion timers (clock paused in 2287).")',
 }
 
 

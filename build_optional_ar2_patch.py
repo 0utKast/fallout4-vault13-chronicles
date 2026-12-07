@@ -13,7 +13,7 @@ clearing NW of Vault 111 at (-95400.0, 94300.0, 7650.0):
 
 Strictly leaves ALL Main Files & main release archives untouched.
 Outputs FOMOD-ready package to:
-  release_nexus/Vault13Chronicles_AR2_EntrancePatch_v1.0.4.zip
+  release_nexus/Vault13Chronicles_AR2_EntrancePatch_v2.0.0.zip
 
 Usage:
   python build_optional_ar2_patch.py                 # Build & run full QA locally
@@ -40,12 +40,13 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 import build_cronicas_refugio_13 as es_builder  # noqa: E402
+import pas_to_pex  # noqa: E402
 
 DX = -8050.0
 DY = 13550.0
 DZ = 370.0
 
-PATCH_VERSION = "1.0.4"
+PATCH_VERSION = "2.0.0"
 PATCH_ESP_NAME = "Vault13Chronicles_AR2_Patch.esp"
 PATCH_BA2_NAME = "Vault13Chronicles_AR2_Patch - Main.ba2"
 PATCH_ZIP_NAME = f"Vault13Chronicles_AR2_EntrancePatch_v{PATCH_VERSION}.zip"
@@ -57,8 +58,10 @@ PATCH_ZIP_PATH = os.path.join(RELEASE_DIR, PATCH_ZIP_NAME)
 MAIN_PROTECTED_FILES = (
     os.path.join(THIS_DIR, "release_out", "Vault13Chronicles.esp"),
     os.path.join(THIS_DIR, "edition_en", "release_out", "Vault13Chronicles.esp"),
-    os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v1.0.4.zip"),
-    os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v1.0.4.zip"),
+    os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.0.zip"),
+    os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.0.zip"),
+    os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v1.0.6.zip"),
+    os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v1.0.6.zip"),
 )
 
 EDITIONS = {
@@ -90,7 +93,7 @@ EDITIONS = {
 
 README_AR2_PATCH = """===============================================================================
 VAULT 13 CHRONICLES / CRONICAS DEL REFUGIO 13
-Optional America Rising 2 Entrance Relocation Patch (v1.0.4)
+Optional America Rising 2 Entrance Relocation Patch (v2.0.0)
 ===============================================================================
 
 [ENGLISH]
@@ -108,7 +111,7 @@ Key Technical Notes:
   (no America Rising 2 master dependency required).
 - Universal Compatibility: HEDR v1.00 + BTDX v1 (GNRL) BA2 archive, compatible
   with both Fallout 4 1.10.163 (Pre-Next-Gen / GOG) and 1.10.980+ (Next-Gen / AE).
-- Safe for BOTH new games and ongoing v1.0.x saves (existing saves auto-shift
+- Safe for BOTH new games and ongoing v2.0.0+ saves (existing saves auto-shift
   the exterior bunker on load).
 
 Installation:
@@ -135,7 +138,7 @@ Notas tecnicas:
   depende de America Rising 2 como maestro).
 - Compatibilidad universal: cabecera HEDR v1.00 y archivo BA2 BTDX v1 (GNRL),
   valido tanto para Fallout 4 1.10.163 (Pre-Next-Gen / GOG) como 1.10.980+.
-- Compatible tanto con partidas nuevas como con partidas en curso v1.0.x
+- Compatible tanto con partidas nuevas como con partidas en curso v2.0.0+
   (reubica automaticamente las piezas exteriores al cargar).
 
 Instalacion:
@@ -466,14 +469,13 @@ def build_patch_ba2(edition_key: str, cfg: dict[str, str]) -> str:
         wf.write(text)
 
     base_scripts = os.path.join(es_builder.FO4_DATA_DIR, "Scripts", "Source", "Base")
-    cmd = [
+    import_dirs = f"{cfg['patch_psc_dir']};{base_scripts};{cfg['src_psc_dir']}"
+    pas_to_pex.compile_psc_dir_to_pex(
+        cfg["patch_psc_dir"],
+        cfg["patch_pex_dir"],
+        import_dirs,
         es_builder.PAPYRUS_COMPILER,
-        "V13Act1QuestScript.psc",
-        "-f=Institute_Papyrus_Flags.flg",
-        f"-i={cfg['patch_psc_dir']};{base_scripts};{cfg['src_psc_dir']}",
-        f"-o={cfg['patch_pex_dir']}",
-    ]
-    subprocess.run(cmd, check=True, cwd=cfg["patch_psc_dir"])
+    )
 
     dst_pex = os.path.join(cfg["patch_pex_dir"], "V13Act1QuestScript.pex")
     if not os.path.isfile(dst_pex):
@@ -737,7 +739,7 @@ def publish_optional_patch_to_nexus() -> None:
             "Optional lightweight zero-slot (ESPFE) patch for players running America Rising 2 - "
             "Legacy of the Enclave. Relocates the Vault-Tec Mnemosyne Historical Archive exterior "
             "bunker to an unobstructed NW clearing (-95400, 94300, 7650) with FOMOD selector for "
-            "English and Spanish editions. Safe for new & ongoing v1.0.x saves; 1.10.163 + Next-Gen/AE."
+            "English and Spanish editions. Compiled against v2.0.0; 1.10.163 + Next-Gen/AE."
         ),
         category="optional",
         primary_mod_manager_download=False,
@@ -778,7 +780,7 @@ def main() -> None:
     zip_path = package_fomod_zip(built_paths)
     verify_optional_zip(zip_path)
     verify_protected_files_unchanged(before_snap)
-    print("[PROTECT] PASS: All 4 main release files/archives remain 100% untouched.")
+    print(f"[PROTECT] PASS: All {len(before_snap)} main release files/archives remain 100% untouched.")
 
 
 if __name__ == "__main__":

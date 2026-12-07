@@ -292,17 +292,28 @@ Function RefreshJunktownSyndicateLayout()
     if pJSyn == None || caliJSyn == None || pJSyn.GetWorldSpace() != caliJSyn
         return
     endif
+    ObjectReference junkFTSyn = Game.GetFormFromFile(0x0000351C, "Vault13Chronicles.esp") as ObjectReference
+    if junkFTSyn != None
+        if Math.Abs(junkFTSyn.GetPositionX() - 7500.0) > 10.0 || Math.Abs(junkFTSyn.GetPositionY() - 5500.0) > 10.0 || Math.Abs(junkFTSyn.GetPositionZ() - 80.0) > 10.0
+            junkFTSyn.SetPosition(7500.0, 5500.0, 80.0)
+        endif
+    endif
     Actor nealAct = Game.GetFormFromFile(0x000035DC, "Vault13Chronicles.esp") as Actor
     if nealAct != None && !nealAct.IsDead()
         if nealAct.IsDisabled()
             nealAct.EnableNoWait()
         endif
-        if nealAct.Is3DLoaded() && !nealAct.IsInCombat()
+        if nealAct.Is3DLoaded() && !nealAct.IsInCombat() && !nealAct.IsTalking() && !nealAct.IsInDialogueWithPlayer()
             nealAct.AllowPCDialogue(True)
             nealAct.BlockActivation(False, False)
-            if Math.Abs(nealAct.GetPositionX() - 7550.0) > 450.0 || Math.Abs(nealAct.GetPositionY() - 7450.0) > 450.0
-                nealAct.SetPosition(7550.0, 7450.0, 80.0)
-                nealAct.SetAngle(0.0, 0.0, 180.0)
+            if Math.Abs(nealAct.GetPositionX() - 8040.0) > 350.0 || Math.Abs(nealAct.GetPositionY() - 7860.0) > 350.0 || Math.Abs(nealAct.GetPositionZ() - 86.5) > 18.0
+                if junkFTSyn != None
+                    nealAct.MoveTo(junkFTSyn, 540.0, 2360.0, 6.5, false)
+                else
+                    nealAct.SetPosition(8040.0, 7860.0, 86.5)
+                endif
+                nealAct.SetAngle(0.0, 0.0, 270.0)
+                nealAct.EvaluatePackage(True)
             endif
             EquipSyndicateActorGear(nealAct, 0x00001031, 0x00237685, 0, 0x000A740B)
         endif
@@ -313,12 +324,17 @@ Function RefreshJunktownSyndicateLayout()
         if morbidAct.IsDisabled()
             morbidAct.EnableNoWait()
         endif
-        if morbidAct.Is3DLoaded() && !morbidAct.IsInCombat()
+        if morbidAct.Is3DLoaded() && !morbidAct.IsInCombat() && !morbidAct.IsTalking() && !morbidAct.IsInDialogueWithPlayer()
             morbidAct.AllowPCDialogue(True)
             morbidAct.BlockActivation(False, False)
-            if Math.Abs(morbidAct.GetPositionX() - 9150.0) > 450.0 || Math.Abs(morbidAct.GetPositionY() - 3650.0) > 450.0
-                morbidAct.SetPosition(9150.0, 3650.0, 80.0)
+            if Math.Abs(morbidAct.GetPositionX() - 9150.0) > 450.0 || Math.Abs(morbidAct.GetPositionY() - 3650.0) > 450.0 || Math.Abs(morbidAct.GetPositionZ() - 80.0) > 18.0
+                if junkFTSyn != None
+                    morbidAct.MoveTo(junkFTSyn, 1650.0, -1850.0, 0.0, false)
+                else
+                    morbidAct.SetPosition(9150.0, 3650.0, 80.0)
+                endif
                 morbidAct.SetAngle(0.0, 0.0, 315.0)
+                morbidAct.EvaluatePackage(True)
             endif
             EquipSyndicateActorGear(morbidAct, 0x00001032, 0x001E8CAB, 0, 0x00178B68)
         endif
@@ -346,14 +362,14 @@ Function RefreshJunktownSyndicateLayout()
         if gizmoAct.IsDisabled() && Self.GetStage() < 40 && !bFinalRewardGranted
             gizmoAct.EnableNoWait()
         endif
-        if !gizmoAct.IsDead() && gizmoAct.Is3DLoaded()
+        if !gizmoAct.IsDead() && gizmoAct.Is3DLoaded() && !gizmoAct.IsTalking() && !gizmoAct.IsInDialogueWithPlayer()
             if confAV != None
                 gizmoAct.SetValue(confAV, 4.0)
             endif
-            if asstAV != None
-                gizmoAct.SetValue(asstAV, 0.0)
-            endif
             if !bStg28Done && !bGizmoResolved
+                if asstAV != None
+                    gizmoAct.SetValue(asstAV, 0.0)
+                endif
                 if raiderFact != None && gizmoAct.IsInFaction(raiderFact)
                     gizmoAct.RemoveFromFaction(raiderFact)
                 endif
@@ -392,10 +408,10 @@ Function RefreshJunktownSyndicateLayout()
             if confAV != None
                 izoAct.SetValue(confAV, 4.0)
             endif
-            if asstAV != None
-                izoAct.SetValue(asstAV, 0.0)
-            endif
             if !bStg28Done && !bGizmoResolved
+                if asstAV != None
+                    izoAct.SetValue(asstAV, 0.0)
+                endif
                 if raiderFact != None && izoAct.IsInFaction(raiderFact)
                     izoAct.RemoveFromFaction(raiderFact)
                 endif
@@ -428,10 +444,10 @@ Function RefreshJunktownSyndicateLayout()
             if confAV != None
                 vinnieAct.SetValue(confAV, 4.0)
             endif
-            if asstAV != None
-                vinnieAct.SetValue(asstAV, 0.0)
-            endif
             if !bStg24Done
+                if asstAV != None
+                    vinnieAct.SetValue(asstAV, 0.0)
+                endif
                 if raiderFact != None && vinnieAct.IsInFaction(raiderFact)
                     vinnieAct.RemoveFromFaction(raiderFact)
                 endif
@@ -846,23 +862,28 @@ Event OnStageSet(int auiStageID, int auiItemID)
         StopAllSyndicateScenesExcept(0)
         Actor player = Game.GetPlayer()
         Actor vinnieAct = Game.GetFormFromFile(0x000035EC, "Vault13Chronicles.esp") as Actor
+        Faction playerFactV = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
         Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
         ActorValue aggAV = Game.GetFormFromFile(0x000002BC, "Fallout4.esm") as ActorValue
         ActorValue confAV = Game.GetFormFromFile(0x000002BD, "Fallout4.esm") as ActorValue
         ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
         if vinnieAct != None && !vinnieAct.IsDead() && player != None && !player.IsDead()
-            if raiderFact != None
+            if playerFactV != None && vinnieAct.IsInFaction(playerFactV)
+                vinnieAct.RemoveFromFaction(playerFactV)
+            endif
+            if raiderFact != None && !vinnieAct.IsInFaction(raiderFact)
                 vinnieAct.AddToFaction(raiderFact)
             endif
             if confAV != None
                 vinnieAct.SetValue(confAV, 4.0)
             endif
             if asstAV != None
-                vinnieAct.SetValue(asstAV, 0.0)
+                vinnieAct.SetValue(asstAV, 2.0)
             endif
             if aggAV != None
-                vinnieAct.SetValue(aggAV, 2.0)
+                vinnieAct.SetValue(aggAV, 1.0)
             endif
+            vinnieAct.EvaluatePackage()
             vinnieAct.StartCombat(player)
         endif
     elseif auiStageID == 25
@@ -878,34 +899,56 @@ Event OnStageSet(int auiStageID, int auiItemID)
         Actor player = Game.GetPlayer()
         Actor gizmoAct = Game.GetFormFromFile(0x000035DE, "Vault13Chronicles.esp") as Actor
         Actor izoAct = Game.GetFormFromFile(0x000035DF, "Vault13Chronicles.esp") as Actor
+        Faction playerFactG = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
         Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
         ActorValue aggAV = Game.GetFormFromFile(0x000002BC, "Fallout4.esm") as ActorValue
         ActorValue confAV = Game.GetFormFromFile(0x000002BD, "Fallout4.esm") as ActorValue
         ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
-        if gizmoAct != None && !gizmoAct.IsDead() && player != None && !player.IsDead()
-            if raiderFact != None
+        if gizmoAct != None && !gizmoAct.IsDead()
+            if playerFactG != None && gizmoAct.IsInFaction(playerFactG)
+                gizmoAct.RemoveFromFaction(playerFactG)
+            endif
+            if raiderFact != None && !gizmoAct.IsInFaction(raiderFact)
                 gizmoAct.AddToFaction(raiderFact)
             endif
             if confAV != None
                 gizmoAct.SetValue(confAV, 4.0)
             endif
             if asstAV != None
-                gizmoAct.SetValue(asstAV, 0.0)
+                gizmoAct.SetValue(asstAV, 2.0)
             endif
             if aggAV != None
-                gizmoAct.SetValue(aggAV, 2.0)
+                gizmoAct.SetValue(aggAV, 1.0)
             endif
-            gizmoAct.StartCombat(player)
+            gizmoAct.EvaluatePackage()
         endif
-        if izoAct != None && !izoAct.IsDead() && player != None && !player.IsDead()
+        if izoAct != None && !izoAct.IsDead()
+            if playerFactG != None && izoAct.IsInFaction(playerFactG)
+                izoAct.RemoveFromFaction(playerFactG)
+            endif
+            if raiderFact != None && !izoAct.IsInFaction(raiderFact)
+                izoAct.AddToFaction(raiderFact)
+            endif
             if confAV != None
                 izoAct.SetValue(confAV, 4.0)
             endif
             if asstAV != None
-                izoAct.SetValue(asstAV, 0.0)
+                izoAct.SetValue(asstAV, 2.0)
             endif
             if aggAV != None
-                izoAct.SetValue(aggAV, 2.0)
+                izoAct.SetValue(aggAV, 1.0)
+            endif
+            izoAct.EvaluatePackage()
+        endif
+        if gizmoAct != None && !gizmoAct.IsDead() && player != None && !player.IsDead()
+            if izoAct != None && gizmoAct.GetCombatTarget() == izoAct
+                gizmoAct.StopCombat()
+            endif
+            gizmoAct.StartCombat(player)
+        endif
+        if izoAct != None && !izoAct.IsDead() && player != None && !player.IsDead()
+            if gizmoAct != None && izoAct.GetCombatTarget() == gizmoAct
+                izoAct.StopCombat()
             endif
             izoAct.StartCombat(player)
         endif
@@ -1116,16 +1159,21 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             return
         endif
         if Self.GetStage() < 20 && !gizmoAct.IsInCombat()
-            if Self.GetStage() < 15
-                Self.SetStage(15)
+            Quest killianQAct = Game.GetFormFromFile(0x00010000, "Vault13Chronicles.esp") as Quest
+            if killianQAct != None && killianQAct.GetStage() >= 20
+                Self.SetStage(20)
+            else
+                if Self.GetStage() < 15
+                    Self.SetStage(15)
+                endif
+                ForceQuestAlias(0, 0x000035DC)
+                if !Self.IsObjectiveDisplayed(15)
+                    Self.SetObjectiveDisplayed(15, True, False)
+                    Self.SetActive(True)
+                endif
+                Debug.Notification("Gizmo: «¿Un morador husmeando en mi casino? Primero entérate en El Pozo de la Escoria de quién manda en Junktown.»")
+                return
             endif
-            ForceQuestAlias(0, 0x000035DC)
-            if !Self.IsObjectiveDisplayed(15)
-                Self.SetObjectiveDisplayed(15, True, False)
-                Self.SetActive(True)
-            endif
-            Debug.Notification("Gizmo: «¿Un morador husmeando en mi casino? Primero entérate en El Pozo de la Escoria de quién manda en Junktown.»")
-            return
         endif
         if !bGizmoResolved
             if vinnieAct != None && !bStg24Done && !vinnieAct.IsDead()
@@ -1247,6 +1295,9 @@ Event OnTimer(int aiTimerID)
                 ForceAllSyndicateAliases()
                 StopAllSyndicateScenesExcept(1)
                 gizmoScn.Start()
+            elseif !gizmoScn.IsPlaying() && sceneWaitTicks < 15
+                sceneWaitTicks += 1
+                StartTimer(1.0, 91)
             endif
         endif
     elseif aiTimerID == 92
@@ -1257,6 +1308,9 @@ Event OnTimer(int aiTimerID)
                 ForceAllSyndicateAliases()
                 StopAllSyndicateScenesExcept(2)
                 nealScn.Start()
+            elseif !nealScn.IsPlaying() && sceneWaitTicks < 15
+                sceneWaitTicks += 1
+                StartTimer(1.0, 92)
             endif
         endif
     elseif aiTimerID == 93
@@ -1267,6 +1321,9 @@ Event OnTimer(int aiTimerID)
                 ForceAllSyndicateAliases()
                 StopAllSyndicateScenesExcept(3)
                 vinnieScn.Start()
+            elseif !vinnieScn.IsPlaying() && sceneWaitTicks < 15
+                sceneWaitTicks += 1
+                StartTimer(1.0, 93)
             endif
         endif
     elseif aiTimerID == 94
@@ -1277,6 +1334,9 @@ Event OnTimer(int aiTimerID)
                 ForceAllSyndicateAliases()
                 StopAllSyndicateScenesExcept(4)
                 morbidScn.Start()
+            elseif !morbidScn.IsPlaying() && sceneWaitTicks < 15
+                sceneWaitTicks += 1
+                StartTimer(1.0, 94)
             endif
         endif
     elseif aiTimerID == 95

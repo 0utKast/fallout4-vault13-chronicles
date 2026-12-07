@@ -11,6 +11,7 @@ bool bStg29Done = False
 bool bStg30Done = False
 bool bStg40Done = False
 bool bPetroxResolved = False
+bool bSpokeToAradeshStg15 = False
 
 Function ForceQuestAlias(int aiAliasID, int aiFormID)
     ObjectReference targetRef = Game.GetFormFromFile(aiFormID, "Vault13Chronicles.esp") as ObjectReference
@@ -117,11 +118,21 @@ Function SetupTandiRescueListeners()
     ElseIf !Self.IsCompleted() && !Self.IsStageDone(40) && !bStg40Done && GetStage() < 15
         Actor aradeshCheck = aradeshRef as Actor
         Actor tandiCheck = tandiRef as Actor
-        if player != None && (aradeshCheck == None || !aradeshCheck.IsTalking())
-            if player.IsInInterior() || ((aradeshCheck == None || player.GetDistance(aradeshCheck) >= 3200.0) && (tandiCheck == None || player.GetDistance(tandiCheck) >= 2800.0))
+        if player != None && (aradeshCheck == None || (!aradeshCheck.IsTalking() && !aradeshCheck.IsInDialogueWithPlayer()))
+            if player.IsInInterior() || ((aradeshCheck == None || player.GetDistance(aradeshCheck) >= 2200.0) && (tandiCheck == None || player.GetDistance(tandiCheck) >= 2000.0))
                 SetStage(15)
             endif
         endif
+    EndIf
+    If !Self.IsCompleted() && !Self.IsStageDone(40) && !bStg40Done && GetStage() == 20 && !bSpokeToAradeshStg15 && !bPetroxResolved && !IsStageDone(26) && !IsStageDone(27) && !IsStageDone(28) && !IsStageDone(29) && !IsStageDone(30)
+        If player == None || petroxAct == None || player.GetDistance(petroxAct) > 3500.0
+            SetObjectiveDisplayed(20, False, False)
+            SetObjectiveCompleted(15, False)
+            ForceQuestAlias(0, 0x000035A0)
+            If !IsObjectiveDisplayed(15)
+                SetObjectiveDisplayed(15, True, False)
+            EndIf
+        EndIf
     EndIf
 EndFunction
 
@@ -364,18 +375,30 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     ObjectReference guard2Ref = Game.GetFormFromFile(0x000035DA, "Vault13Chronicles.esp") as ObjectReference
 
     If akSender == aradeshRef
-        If st == 15
+        If st == 15 || (st == 20 && !bSpokeToAradeshStg15 && !bPetroxResolved && !IsStageDone(26) && !IsStageDone(27) && !IsStageDone(28) && !IsStageDone(29) && !IsStageDone(30))
+            bSpokeToAradeshStg15 = True
             sceneWaitTicks = 0
             StartTimer(1.2, 91)
-            StartTimer(22.0, 94)
+            If st == 20
+                StartTimer(1.5, 95)
+            EndIf
         ElseIf st == 30
             Utility.Wait(0.5)
             If GetStage() < 40
                 SetStage(40)
             EndIf
         EndIf
-    ElseIf akSender == sethRef && st == 15
-        StartTimer(8.0, 94)
+    ElseIf akSender == sethRef && (st == 15 || (st == 20 && !bSpokeToAradeshStg15 && !bPetroxResolved))
+        bSpokeToAradeshStg15 = True
+        If st == 20
+            SetObjectiveCompleted(15, True)
+            SetObjectiveDisplayed(15, False, False)
+            ForceQuestAlias(1, 0x000035D8)
+            If !IsObjectiveDisplayed(20)
+                SetObjectiveDisplayed(20, True, False)
+                Self.SetActive(True)
+            EndIf
+        EndIf
     ElseIf (akSender == petroxRef || (guard1Ref != None && akSender == guard1Ref) || (guard2Ref != None && akSender == guard2Ref)) && st < 20
         Actor campAct = akSender as Actor
         If campAct != None && !campAct.IsDead() && !campAct.IsInCombat()
@@ -409,10 +432,15 @@ Event OnTimer(int aiTimerID)
     If aiTimerID == 91
         Scene aradeshScene = Game.GetFormFromFile(0x00018100, "Vault13Chronicles.esp") as Scene
         Actor aradeshActor = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
-        If aradeshScene != None && GetStage() == 15
+        int curStg91 = GetStage()
+        bool canAradeshTalk = (curStg91 == 15) || (curStg91 == 20 && bSpokeToAradeshStg15 && !bPetroxResolved && !IsStageDone(26) && !IsStageDone(27) && !IsStageDone(28) && !IsStageDone(29) && !IsStageDone(30))
+        If aradeshScene != None && canAradeshTalk
             If !aradeshScene.IsPlaying() && !Utility.IsInMenuMode() && (aradeshActor == None || (!aradeshActor.IsInDialogueWithPlayer() && !aradeshActor.IsTalking()))
                 ForceAllTandiRescueAliases()
                 aradeshScene.Start()
+            ElseIf sceneWaitTicks < 14
+                sceneWaitTicks += 1
+                StartTimer(1.0, 91)
             EndIf
         EndIf
     ElseIf aiTimerID == 92
@@ -422,16 +450,27 @@ Event OnTimer(int aiTimerID)
             If !petroxScene.IsPlaying() && !Utility.IsInMenuMode() && (petroxActor == None || (!petroxActor.IsDead() && !petroxActor.IsInCombat() && !petroxActor.IsInDialogueWithPlayer() && !petroxActor.IsTalking()))
                 ForceAllTandiRescueAliases()
                 petroxScene.Start()
+            ElseIf sceneWaitTicks < 14 && petroxActor != None && !petroxActor.IsDead() && !petroxActor.IsInCombat()
+                sceneWaitTicks += 1
+                StartTimer(1.0, 92)
             EndIf
         EndIf
     ElseIf aiTimerID == 94
-        Scene aradeshSceneCheck = Game.GetFormFromFile(0x00018100, "Vault13Chronicles.esp") as Scene
-        If aradeshSceneCheck != None && aradeshSceneCheck.IsPlaying()
-            StartTimer(6.0, 94)
+        Return
+    ElseIf aiTimerID == 95
+        Scene aradeshScene95 = Game.GetFormFromFile(0x00018100, "Vault13Chronicles.esp") as Scene
+        Actor aradeshActor95 = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
+        If (aradeshScene95 != None && aradeshScene95.IsPlaying()) || Utility.IsInMenuMode() || (aradeshActor95 != None && (aradeshActor95.IsInDialogueWithPlayer() || aradeshActor95.IsTalking()))
+            StartTimer(1.0, 95)
             Return
         EndIf
-        If GetStage() == 15
-            SetStage(20)
+        If GetStage() == 20 && bSpokeToAradeshStg15 && !bPetroxResolved
+            SetObjectiveCompleted(15, True)
+            ForceQuestAlias(1, 0x000035D8)
+            If !IsObjectiveDisplayed(20)
+                SetObjectiveDisplayed(20, True, False)
+                Self.SetActive(True)
+            EndIf
         EndIf
     ElseIf aiTimerID == 97
         Scene petroxScene97 = Game.GetFormFromFile(0x00018101, "Vault13Chronicles.esp") as Scene
@@ -594,19 +633,10 @@ Event OnStageSet(int auiStageID, int auiItemID)
         Else
             Debug.Notification("¡Incursores Khans han secuestrado a Tandi en Arenas Sombrías! Habla con Aradesh de inmediato.")
         EndIf
-        Actor aradeshStageAct = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
-        Topic helloTopStage = Game.GetFormFromFile(0x00018001, "Vault13Chronicles.esp") as Topic
-        If aradeshStageAct != None && player != None && player.GetDistance(aradeshStageAct) < 1200.0 && helloTopStage != None
-            If !aradeshStageAct.IsTalking()
-                aradeshStageAct.Say(helloTopStage, None, False, None)
-            EndIf
-            sceneWaitTicks = 0
-            StartTimer(3.2, 91)
-            StartTimer(24.0, 94)
-        EndIf
         StartTimer(3.0, 101)
 
     ElseIf auiStageID == 20
+        bSpokeToAradeshStg15 = True
         SetupCampActors(True)
         MoveTandiToCamp()
         SetObjectiveCompleted(15, True)

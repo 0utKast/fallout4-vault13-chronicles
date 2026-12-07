@@ -57,7 +57,7 @@ Event OnActivate(ObjectReference akActionRef)
                 endif
             elseif wChoice == 1
                 Perk sciPerk = Game.GetFormFromFile(0x000264D9, "Fallout4.esm") as Perk
-                ActorValue intAV = Game.GetFormFromFile(0x000002C5, "Fallout4.esm") as ActorValue
+                ActorValue intAV = Game.GetFormFromFile(0x000002C6, "Fallout4.esm") as ActorValue
                 bool canHack = ((sciPerk != None && player.HasPerk(sciPerk)) || (intAV != None && player.GetValue(intAV) >= 7.0))
                 if canHack
                     if act5S != None
@@ -77,12 +77,13 @@ Event OnActivate(ObjectReference akActionRef)
         int choice = masterMenu.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         if choice == 0
             Form vreeHolo = Game.GetFormFromFile(0x00001113, "Vault13Chronicles.esp")
-            if vreeHolo != None && player.GetItemCount(vreeHolo) > 0
+            Form zaxHolo = Game.GetFormFromFile(0x00001523, "Vault13Chronicles.esp")
+            if (vreeHolo != None && player.GetItemCount(vreeHolo) > 0) || (zaxHolo != None && player.GetItemCount(zaxHolo) > 0)
                 if act5S != None
                     act5S.StartCathedralNuclearCountdown(1)
                 endif
             else
-                Debug.Notification("[Neural Console] You need Scribe Vree's Autopsy Holotape (Lost Hills) to prove mutant sterility.")
+                Debug.Notification("[Neural Console] You need Vree's Autopsy Holodisk (Lost Hills) or ZAX 1.2's FEV Genetic Simulation (West Tek).")
             endif
         elseif choice == 1
             Actor theMaster = Game.GetFormFromFile(0x00002D11, "Vault13Chronicles.esp") as Actor

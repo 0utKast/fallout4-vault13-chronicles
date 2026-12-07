@@ -33,6 +33,129 @@ Function ForceQuestAlias(int aiAliasID, int aiFormID)
     endif
 EndFunction
 
+bool Function IsPlayerInMariposa(Actor akPlayer)
+    if akPlayer == None
+        return false
+    endif
+    Cell mariposaCell = Game.GetFormFromFile(0x00002C00, "Vault13Chronicles.esp") as Cell
+    return (mariposaCell != None && akPlayer.GetParentCell() == mariposaCell)
+EndFunction
+
+bool Function IsMariposaCountdownActive()
+    return bCountdownActive
+EndFunction
+
+bool Function IsMariposaCollapsed()
+    return bMariposaCollapsed
+EndFunction
+
+bool Function IsMariposaWaitingFlash()
+    return (bMariposaCinematicActive && iMariposaCinePhase < 2)
+EndFunction
+
+bool Function IsSecurityGridOffline()
+    return bSecurityGridOffline
+EndFunction
+
+Function SyncMariposaExteriorDestruction(bool abDestroyed)
+    Actor playerChk = Game.GetPlayer()
+    if abDestroyed && ((playerChk != None && IsPlayerInMariposa(playerChk)) || (bCountdownActive && !bMariposaCollapsed) || (bMariposaCinematicActive && iMariposaCinePhase < 2))
+        abDestroyed = false
+    endif
+
+    int iLeg = 0
+    while iLeg < 8
+        ObjectReference legRef = Game.GetFormFromFile(0x000B07A0 + iLeg, "Vault13Chronicles.esp") as ObjectReference
+        if legRef != None && !legRef.IsDisabled()
+            legRef.DisableNoWait()
+        endif
+        iLeg += 1
+    endwhile
+
+    ObjectReference surfDoor = Game.GetFormFromFile(0x00003508, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference v13MpDoor = Game.GetFormFromFile(0x00002144, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference extSentry = Game.GetFormFromFile(0x0000358D, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference fireA = Game.GetFormFromFile(0x00009942, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference fireB = Game.GetFormFromFile(0x00009943, "Vault13Chronicles.esp") as ObjectReference
+
+    if abDestroyed
+        if surfDoor != None
+            surfDoor.SetLockLevel(253)
+            surfDoor.Lock(true, false)
+            if !surfDoor.IsDisabled()
+                surfDoor.DisableNoWait()
+            endif
+        endif
+        if v13MpDoor != None
+            v13MpDoor.SetLockLevel(253)
+            v13MpDoor.Lock(true, false)
+        endif
+        if extSentry != None && !extSentry.IsDisabled()
+            extSentry.DisableNoWait()
+        endif
+
+        int iIntact = 0
+        while iIntact < 8
+            ObjectReference intactRef = Game.GetFormFromFile(0x00009975 + iIntact, "Vault13Chronicles.esp") as ObjectReference
+            if intactRef != None && !intactRef.IsDisabled()
+                intactRef.DisableNoWait()
+            endif
+            iIntact += 1
+        endwhile
+
+        int iRuin = 0
+        while iRuin < 12
+            ObjectReference ruinRef = Game.GetFormFromFile(0x0000997D + iRuin, "Vault13Chronicles.esp") as ObjectReference
+            if ruinRef != None && ruinRef.IsDisabled()
+                ruinRef.EnableNoWait()
+            endif
+            iRuin += 1
+        endwhile
+
+        if fireA != None
+            if fireA.IsDisabled()
+                fireA.EnableNoWait()
+            endif
+            if fireA.Is3DLoaded() && (Math.abs(fireA.GetPositionX() - (-31420.0)) > 5.0 || Math.abs(fireA.GetPositionY() - 30950.0) > 5.0 || Math.abs(fireA.GetPositionZ() - 276.0) > 5.0)
+                fireA.SetPosition(-31420.0, 30950.0, 276.0)
+            endif
+        endif
+        if fireB != None
+            if fireB.IsDisabled()
+                fireB.EnableNoWait()
+            endif
+            if fireB.Is3DLoaded() && (Math.abs(fireB.GetPositionX() - (-30580.0)) > 5.0 || Math.abs(fireB.GetPositionY() - 30950.0) > 5.0 || Math.abs(fireB.GetPositionZ() - 276.0) > 5.0)
+                fireB.SetPosition(-30580.0, 30950.0, 276.0)
+            endif
+        endif
+    else
+        int iIntactEn = 0
+        while iIntactEn < 8
+            ObjectReference intactRefEn = Game.GetFormFromFile(0x00009975 + iIntactEn, "Vault13Chronicles.esp") as ObjectReference
+            if intactRefEn != None && intactRefEn.IsDisabled()
+                intactRefEn.EnableNoWait()
+            endif
+            iIntactEn += 1
+        endwhile
+
+        int iRuinDis = 0
+        while iRuinDis < 12
+            ObjectReference ruinRefDis = Game.GetFormFromFile(0x0000997D + iRuinDis, "Vault13Chronicles.esp") as ObjectReference
+            if ruinRefDis != None && !ruinRefDis.IsDisabled()
+                ruinRefDis.DisableNoWait()
+            endif
+            iRuinDis += 1
+        endwhile
+
+        if fireA != None && !fireA.IsDisabled()
+            fireA.DisableNoWait()
+        endif
+        if fireB != None && !fireB.IsDisabled()
+            fireB.DisableNoWait()
+        endif
+    endif
+EndFunction
+
 bool Function IsPlayerDisguisedAsCathedral()
     if bMariposaDisguiseBlown
         return false
@@ -126,34 +249,40 @@ Function SyncMariposaMutantHostilityAndGear()
     while idx < 7
         Actor nk = Game.GetFormFromFile(nkFids[idx], "Vault13Chronicles.esp") as Actor
         if nk != None
-            if idx < 4 && nk.IsDisabled()
-                nk.EnableNoWait()
-            endif
-            if raiderFac != None && nk.IsInFaction(raiderFac)
-                nk.RemoveFromFaction(raiderFac)
-            endif
-            if smFac != None && !nk.IsInFaction(smFac)
-                nk.AddToFaction(smFac)
-            endif
-            if !nk.IsDead()
-                nk.SetValue(Game.GetAggressionAV(), 1.0)
-                if techAct != None && nk.IsInCombat() && nk.GetCombatTarget() == techAct
-                    nk.StopCombat()
-                    nk.StopCombatAlarm()
+            if idx == 6 && bMariposaCollapsed
+                if !nk.IsDisabled()
+                    nk.DisableNoWait()
                 endif
-            endif
-            if fxSD != None
-                fxSD.Stop(nk)
-            endif
-            if !nk.IsDead() && wMinigun != None
-                if nk.GetItemCount(wMinigun) == 0
-                    nk.AddItem(wMinigun, 1, true)
+            else
+                if idx < 4 && nk.IsDisabled()
+                    nk.EnableNoWait()
                 endif
-                if a5mm != None && nk.GetItemCount(a5mm) < 100
-                    nk.AddItem(a5mm, 250, true)
+                if raiderFac != None && nk.IsInFaction(raiderFac)
+                    nk.RemoveFromFaction(raiderFac)
                 endif
-                if !nk.IsEquipped(wMinigun)
-                    nk.EquipItem(wMinigun, false, true)
+                if smFac != None && !nk.IsInFaction(smFac)
+                    nk.AddToFaction(smFac)
+                endif
+                if !nk.IsDead()
+                    nk.SetValue(Game.GetAggressionAV(), 1.0)
+                    if techAct != None && nk.IsInCombat() && nk.GetCombatTarget() == techAct
+                        nk.StopCombat()
+                        nk.StopCombatAlarm()
+                    endif
+                endif
+                if fxSD != None
+                    fxSD.Stop(nk)
+                endif
+                if !nk.IsDead() && wMinigun != None
+                    if nk.GetItemCount(wMinigun) == 0
+                        nk.AddItem(wMinigun, 1, true)
+                    endif
+                    if a5mm != None && nk.GetItemCount(a5mm) < 100
+                        nk.AddItem(a5mm, 250, true)
+                    endif
+                    if !nk.IsEquipped(wMinigun)
+                        nk.EquipItem(wMinigun, false, true)
+                    endif
                 endif
             endif
         endif
@@ -352,15 +481,105 @@ Function HandleForcefieldEmitterActivate(ObjectReference akEmitter)
     endif
 EndFunction
 
-Function ArmMariposaSelfDestructCountdown()
+Function GrantMariposaSabotageItems(Actor akPlayer)
+    if akPlayer == None
+        return
+    endif
+    Form mariposaCodes = Game.GetFormFromFile(0x00001114, "Vault13Chronicles.esp")
+    Form report4 = Game.GetFormFromFile(0x00001144, "Vault13Chronicles.esp")
+    Form psychicNullifier = Game.GetFormFromFile(0x00001333, "Vault13Chronicles.esp")
+    if mariposaCodes != None && akPlayer.GetItemCount(mariposaCodes) == 0
+        akPlayer.AddItem(mariposaCodes, 1, false)
+    endif
+    if report4 != None && akPlayer.GetItemCount(report4) == 0
+        akPlayer.AddItem(report4, 1, false)
+    endif
+    if psychicNullifier != None && akPlayer.GetItemCount(psychicNullifier) == 0
+        akPlayer.AddItem(psychicNullifier, 1, false)
+    endif
+EndFunction
+
+Function StartMariposaSelfDestruct(int aiSeconds, bool abSilent)
     if bCountdownActive || bMariposaCollapsed
         return
     endif
+    Actor player = Game.GetPlayer()
     bCountdownActive = true
-    iCountdownSecondsLeft = 180
-    BlowCathedralDisguise()
-    Game.ShakeCamera(Game.GetPlayer(), 0.55, 1.8)
+    iCountdownSecondsLeft = aiSeconds
+    if !Self.IsRunning()
+        Self.Start()
+    endif
+    GrantMariposaSabotageItems(player)
+    if !abSilent
+        BlowCathedralDisguise()
+    endif
+    if Self.GetStage() < 29
+        Self.SetStage(29)
+    endif
+    ApplyV13Act4Stage(29)
+    if player != None
+        Sound sirenStart = Game.GetFormFromFile(0x001B9C63, "Fallout4.esm") as Sound
+        if sirenStart != None
+            sirenStart.Play(player)
+        endif
+        Game.ShakeCamera(player, 0.55, 1.8)
+    endif
     StartTimer(5.0, 77)
+EndFunction
+
+bool Function HandleMariposaVatsMenuOption(int aiOption)
+    if bCountdownActive || bMariposaCollapsed
+        return false
+    endif
+    if !CanSabotageMariposaVats()
+        EnforceLieutenantBeforeSabotage()
+        return false
+    endif
+    if !Self.IsRunning()
+        Self.Start()
+    endif
+    if Self.GetStage() < 20
+        Self.SetStage(20)
+    endif
+    Actor player = Game.GetPlayer()
+    if player == None
+        return false
+    endif
+    if aiOption == 0
+        Form mariposaCodes = Game.GetFormFromFile(0x00001114, "Vault13Chronicles.esp")
+        Actor lou = Game.GetFormFromFile(0x00002C11, "Vault13Chronicles.esp") as Actor
+        bool hasCodes = (mariposaCodes != None && player.GetItemCount(mariposaCodes) > 0) || (lou == None || lou.IsDead())
+        if hasCodes
+            StartMariposaSelfDestruct(180, true)
+            Debug.Notification("[Control de Cubas de Mariposa] ¡Autodestrucción silenciosa armada (180 s)! ¡Sal al exterior inmediatamente!")
+            return true
+        else
+            Debug.Notification("[Control de Cubas] Necesitas los Códigos Maestros del Teniente (en su cofre blindado o en su cadáver) para el armado silencioso.")
+            return false
+        endif
+    elseif aiOption == 1
+        Perk sciPerk = Game.GetFormFromFile(0x000264D9, "Fallout4.esm") as Perk
+        ActorValue intAV = Game.GetFormFromFile(0x000002C6, "Fallout4.esm") as ActorValue
+        Form greyHolo = Game.GetFormFromFile(0x00001565, "Vault13Chronicles.esp")
+        bool canHack = bSecurityGridOffline || (sciPerk != None && player.HasPerk(sciPerk)) || (intAV != None && player.GetValue(intAV) >= 6.0) || (greyHolo != None && player.GetItemCount(greyHolo) > 0)
+        if canHack
+            StartMariposaSelfDestruct(180, false)
+            Debug.Notification("[Control de Cubas de Mariposa] ¡Reactor hackeado — autodestrucción en 180 s! ¡Evacúa la base inmediatamente!")
+            return true
+        else
+            Debug.Notification("[Control de Cubas] Se requiere Ciencia, Inteligencia 6+ o el Holodisco de Richard Grey para hackear el reactor.")
+            return false
+        endif
+    elseif aiOption == 2
+        StartMariposaSelfDestruct(120, false)
+        Debug.Notification("[Control de Cubas de Mariposa] ¡Sobrecarga manual crítica (120 s)! ¡Alarma activada: corre hacia la salida!")
+        return true
+    endif
+    return false
+EndFunction
+
+Function ArmMariposaSelfDestructCountdown()
+    StartMariposaSelfDestruct(180, false)
 EndFunction
 
 Function CleanupMariposaCinematicSafety()
@@ -394,8 +613,13 @@ Function TriggerMariposaDestructionFinale()
     CancelTimer(77)
     ObjectReference surfDoor = Game.GetFormFromFile(0x00003508, "Vault13Chronicles.esp") as ObjectReference
     if surfDoor != None
+        surfDoor.SetLockLevel(253)
         surfDoor.Lock(true, false)
-        surfDoor.SetLockLevel(255)
+    endif
+    ObjectReference v13MpDoor = Game.GetFormFromFile(0x00002144, "Vault13Chronicles.esp") as ObjectReference
+    if v13MpDoor != None
+        v13MpDoor.SetLockLevel(253)
+        v13MpDoor.Lock(true, false)
     endif
     Actor player = Game.GetPlayer()
     WorldSpace ws2161 = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
@@ -408,19 +632,19 @@ Function TriggerMariposaDestructionFinale()
         StartTimer(0.45, 90)
         return
     endif
-    ObjectReference fireA = Game.GetFormFromFile(0x00009942, "Vault13Chronicles.esp") as ObjectReference
-    if fireA != None
-        fireA.Enable(false)
-    endif
-    ObjectReference fireB = Game.GetFormFromFile(0x00009943, "Vault13Chronicles.esp") as ObjectReference
-    if fireB != None
-        fireB.Enable(false)
+    SyncMariposaExteriorDestruction(true)
+    V13Act1QuestScript act1Fin = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+    if act1Fin != None
+        act1Fin.SyncVault13ExpeditionDoors()
     endif
     if player != None
         Game.ShakeCamera(player, 0.9, 3.0)
     endif
     Game.RewardPlayerXP(500, false)
     Debug.Notification("[Base Militar Mariposa] ¡BOOM! ¡Las Cubas de VEF han colapsado bajo toneladas de roca! (+500 XP)")
+    if Self.GetStage() < 30
+        Self.SetStage(30)
+    endif
 EndFunction
 
 Function CheckDeployBrotherhoodPaladins()
@@ -488,7 +712,32 @@ Function RegisterPlayerEvents()
     if act4RetScReg != None
         RegisterForRemoteEvent(act4RetScReg, "OnEnd")
     endif
+    Terminal vatsTerm = Game.GetFormFromFile(0x00001136, "Vault13Chronicles.esp") as Terminal
+    if vatsTerm != None
+        RegisterForRemoteEvent(vatsTerm, "OnMenuItemRun")
+    endif
 EndFunction
+
+Event Terminal.OnMenuItemRun(Terminal akSender, int auiMenuItemID, ObjectReference akTerminalRef)
+    Terminal vatsTerm = Game.GetFormFromFile(0x00001136, "Vault13Chronicles.esp") as Terminal
+    if vatsTerm == None || akSender != vatsTerm
+        return
+    endif
+    if bCountdownActive || bMariposaCollapsed || Self.GetStage() >= 29
+        return
+    endif
+    if !CanSabotageMariposaVats()
+        EnforceLieutenantBeforeSabotage()
+        return
+    endif
+    if auiMenuItemID == 2
+        GrantMariposaSabotageItems(Game.GetPlayer())
+        ForceAllAct4Aliases()
+        Debug.Notification("[Enlace del Teniente] Códigos Maestros y Anulador Psíquico descargados. Selecciona una opción de autodestrucción en el terminal.")
+    elseif auiMenuItemID >= 3 && auiMenuItemID <= 5
+        HandleMariposaVatsMenuOption(auiMenuItemID - 3)
+    endif
+EndEvent
 
 Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked, string apMaterial)
     if akAggressor == Game.GetPlayer()
@@ -638,6 +887,10 @@ Function SetMariposaState(bool abEnabled)
                 lieutenant.EnableNoWait()
             endif
             if !lieutenant.IsDead()
+                Form mariposaCodesLoot = Game.GetFormFromFile(0x00001114, "Vault13Chronicles.esp")
+                if mariposaCodesLoot != None && lieutenant.GetItemCount(mariposaCodesLoot) == 0 && (playerRef == None || playerRef.GetItemCount(mariposaCodesLoot) == 0) && (ltChest == None || ltChest.GetItemCount(mariposaCodesLoot) == 0)
+                    lieutenant.AddItem(mariposaCodesLoot, 1, true)
+                endif
                 if winchesterP94 != None
                     if lieutenant.GetItemCount(winchesterP94) > 1
                         lieutenant.RemoveItem(winchesterP94, lieutenant.GetItemCount(winchesterP94) - 1, true, None)
@@ -742,7 +995,7 @@ EndFunction
 Function ForceAllAct4Aliases()
     ForceQuestAlias(0, 0x00002110)
     if CanSabotageMariposaVats()
-        ForceQuestAlias(1, 0x00002C10)
+        ForceQuestAlias(1, 0x00002C30)
     else
         ForceQuestAlias(1, 0x00002C11)
     endif
@@ -793,7 +1046,7 @@ Function ApplyV13Act4Stage(int auiStage)
             Self.SetObjectiveDisplayed(15, true, false)
             Self.SetActive(true)
         endif
-    elseif auiStage >= 20 && auiStage < 30
+    elseif auiStage >= 20 && auiStage < 29
         if Self.IsObjectiveDisplayed(15)
             Self.SetObjectiveCompleted(15, true)
             Self.SetObjectiveDisplayed(15, false, false)
@@ -825,7 +1078,33 @@ Function ApplyV13Act4Stage(int auiStage)
                 Self.SetActive(true)
             endif
         endif
+    elseif auiStage == 29
+        if Self.IsObjectiveDisplayed(15)
+            Self.SetObjectiveCompleted(15, true)
+            Self.SetObjectiveDisplayed(15, false, false)
+        endif
+        if !Self.IsObjectiveCompleted(20)
+            Self.SetObjectiveCompleted(20, true)
+        endif
+        if Self.IsObjectiveDisplayed(20)
+            Self.SetObjectiveDisplayed(20, false, false)
+        endif
+        if !Self.IsObjectiveCompleted(21)
+            Self.SetObjectiveCompleted(21, true)
+        endif
+        if Self.IsObjectiveDisplayed(21)
+            Self.SetObjectiveDisplayed(21, false, false)
+        endif
+        if !Self.IsObjectiveDisplayed(29)
+            Self.SetObjectiveDisplayed(29, true, false)
+            Self.SetActive(true)
+        endif
     elseif auiStage >= 30 && auiStage < 40
+        Actor player30 = Game.GetPlayer()
+        if !bCountdownActive && !IsPlayerInMariposa(player30)
+            bMariposaCollapsed = true
+            SyncMariposaExteriorDestruction(true)
+        endif
         if !bStage30Done
             bStage30Done = true
             if Self.IsObjectiveDisplayed(15)
@@ -844,6 +1123,12 @@ Function ApplyV13Act4Stage(int auiStage)
             if Self.IsObjectiveDisplayed(21)
                 Self.SetObjectiveDisplayed(21, false, false)
             endif
+            if !Self.IsObjectiveCompleted(29)
+                Self.SetObjectiveCompleted(29, true)
+            endif
+            if Self.IsObjectiveDisplayed(29)
+                Self.SetObjectiveDisplayed(29, false, false)
+            endif
             Quest act5Check = Game.GetFormFromFile(0x00008000, "Vault13Chronicles.esp") as Quest
             if act5Check != None && act5Check.GetStage() >= 30
                 lastAppliedAct4Stage = auiStage
@@ -857,6 +1142,11 @@ Function ApplyV13Act4Stage(int auiStage)
             endif
         endif
     elseif auiStage >= 40
+        Actor player40 = Game.GetPlayer()
+        if !bCountdownActive && !IsPlayerInMariposa(player40)
+            bMariposaCollapsed = true
+            SyncMariposaExteriorDestruction(true)
+        endif
         if !bStage40Rewarded
             bStage40Rewarded = true
             rewardsGiven = true
@@ -877,6 +1167,12 @@ Function ApplyV13Act4Stage(int auiStage)
         endif
         if Self.IsObjectiveDisplayed(21)
             Self.SetObjectiveDisplayed(21, false, false)
+        endif
+        if !Self.IsObjectiveCompleted(29)
+            Self.SetObjectiveCompleted(29, true)
+        endif
+        if Self.IsObjectiveDisplayed(29)
+            Self.SetObjectiveDisplayed(29, false, false)
         endif
         if !Self.IsObjectiveCompleted(30)
             Self.SetObjectiveCompleted(30, true)
@@ -953,6 +1249,7 @@ Function CheckProgressionAndLevelGate()
             Self.SetObjectiveDisplayed(15, false, false)
             Self.SetObjectiveDisplayed(20, false, false)
             Self.SetObjectiveDisplayed(21, false, false)
+            Self.SetObjectiveDisplayed(29, false, false)
             Self.Reset()
             Self.Stop()
         endif
@@ -967,10 +1264,12 @@ Function CheckProgressionAndLevelGate()
     endif
     Actor player = Game.GetPlayer()
     Cell mariposaCell = Game.GetFormFromFile(0x00002C00, "Vault13Chronicles.esp") as Cell
+    WorldSpace wsGate = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
     if player != None && mariposaCell != None && player.GetParentCell() == mariposaCell
         CheckDeployBrotherhoodPaladins()
         EnsurePaladinsPositioned()
         SyncMariposaMutantHostilityAndGear()
+        ForceAllAct4Aliases()
         Actor lou = Game.GetFormFromFile(0x00002C11, "Vault13Chronicles.esp") as Actor
         if lou != None && !lou.IsDead()
             if IsPlayerDisguisedAsCathedral() && !bLouConfronted
@@ -985,6 +1284,13 @@ Function CheckProgressionAndLevelGate()
                     StartTimer(0.25, 79)
                 endif
             endif
+        endif
+    elseif player != None && wsGate != None && player.GetWorldSpace() == wsGate
+        if bMariposaCollapsed || (!bCountdownActive && (curStg >= 30 || Self.IsCompleted() || Self.IsStageDone(40)))
+            bMariposaCollapsed = true
+            SyncMariposaExteriorDestruction(true)
+        else
+            SyncMariposaExteriorDestruction(false)
         endif
     endif
     if curStg >= 15 && (curStg < 40 || !rewardsGiven || !Self.IsCompleted())
@@ -1034,12 +1340,22 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
     if bMariposaCinematicActive
         CleanupMariposaCinematicSafety()
         Game.FadeOutGame(false, true, 0.0, 0.5, false)
+        if bMariposaCollapsed && Self.GetStage() < 30
+            Self.SetStage(30)
+        endif
     endif
     V13Act1QuestScript act1Unstick4 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
     if act1Unstick4 != None
         act1Unstick4.UnstickOrphanedJacorenScenes()
     endif
     RegisterPlayerEvents()
+    Actor pLoad = Game.GetPlayer()
+    if !bCountdownActive && !IsPlayerInMariposa(pLoad) && (bMariposaCollapsed || Self.IsCompleted() || Self.GetStage() >= 30 || Self.IsStageDone(40))
+        bMariposaCollapsed = true
+        SyncMariposaExteriorDestruction(true)
+    elseif !bMariposaCollapsed
+        SyncMariposaExteriorDestruction(false)
+    endif
     StartTimer(2.5, 1)
     if bCountdownActive && !bMariposaCollapsed
         StartTimer(5.0, 77)
@@ -1064,6 +1380,13 @@ Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLo
     WorldSpace ws2161 = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
     if bCountdownActive && !bMariposaCollapsed && player != None && ws2161 != None && player.GetWorldSpace() == ws2161
         TriggerMariposaDestructionFinale()
+    elseif ws2161 != None && player != None && player.GetWorldSpace() == ws2161
+        if bMariposaCollapsed || (!bCountdownActive && (Self.IsCompleted() || Self.GetStage() >= 30 || Self.IsStageDone(40)))
+            bMariposaCollapsed = true
+            SyncMariposaExteriorDestruction(true)
+        else
+            SyncMariposaExteriorDestruction(false)
+        endif
     endif
     SyncMariposaMutantHostilityAndGear()
     if Self.GetStage() >= 15 && Self.GetStage() < 40
@@ -1122,7 +1445,7 @@ Event OnTimer(int aiTimerID)
             return
         endif
         iCountdownSecondsLeft -= 5
-        if iCountdownSecondsLeft == 120 || iCountdownSecondsLeft == 60 || iCountdownSecondsLeft == 30 || iCountdownSecondsLeft == 15 || iCountdownSecondsLeft == 5
+        if iCountdownSecondsLeft == 120 || iCountdownSecondsLeft == 90 || iCountdownSecondsLeft == 60 || iCountdownSecondsLeft == 30 || iCountdownSecondsLeft == 15 || iCountdownSecondsLeft == 5
             if player != None
                 Game.ShakeCamera(player, 0.35, 1.0)
             endif
@@ -1137,9 +1460,9 @@ Event OnTimer(int aiTimerID)
                         player.DamageValue(hpAV, curHP * 0.75)
                     endif
                 endif
-                ObjectReference extExit = Game.GetFormFromFile(0x00003419, "Vault13Chronicles.esp") as ObjectReference
+                ObjectReference extExit = Game.GetFormFromFile(0x00009940, "Vault13Chronicles.esp") as ObjectReference
                 if extExit != None
-                    player.MoveTo(extExit, 0.0, -220.0, 10.0, true)
+                    player.MoveTo(extExit, 0.0, 0.0, 8.0, true)
                 endif
             endif
             TriggerMariposaDestructionFinale()
@@ -1201,6 +1524,9 @@ Event OnTimer(int aiTimerID)
             cinePlayer.SetAlpha(0.0, false)
             ObjectReference blastAnchor1 = Game.GetFormFromFile(0x00009941, "Vault13Chronicles.esp") as ObjectReference
             if blastAnchor1 != None
+                if blastAnchor1.Is3DLoaded() && (Math.abs(blastAnchor1.GetPositionX() - (-31000.0)) > 5.0 || Math.abs(blastAnchor1.GetPositionY() - 30960.0) > 5.0 || Math.abs(blastAnchor1.GetPositionZ() - 295.0) > 5.0)
+                    blastAnchor1.SetPosition(-31000.0, 30960.0, 295.0)
+                endif
                 cinePlayer.SetAngle(0.0, 0.0, cinePlayer.GetAngleZ() + cinePlayer.GetHeadingAngle(blastAnchor1))
             endif
             Sound sirenSnd = Game.GetFormFromFile(0x001B9C63, "Fallout4.esm") as Sound
@@ -1208,40 +1534,64 @@ Event OnTimer(int aiTimerID)
                 iMariposaSirenInstance = sirenSnd.Play(cinePlayer)
             endif
             iMariposaCinePhase = 2
-            StartTimer(1.5, 90)
+            StartTimer(1.6, 90)
         elseif iMariposaCinePhase == 2
+            Form libertyNuke = Game.GetFormFromFile(0x001D9C16, "Fallout4.esm")
+            Form fatManNuke = Game.GetFormFromFile(0x001A7FF2, "Fallout4.esm")
             Form nukeExpl = Game.GetFormFromFile(0x001844BC, "Fallout4.esm")
             ObjectReference blastAnchor = Game.GetFormFromFile(0x00009941, "Vault13Chronicles.esp") as ObjectReference
+            ObjectReference roofAnchor = Game.GetFormFromFile(0x00009989, "Vault13Chronicles.esp") as ObjectReference
+            if blastAnchor != None && blastAnchor.Is3DLoaded() && (Math.abs(blastAnchor.GetPositionX() - (-31000.0)) > 5.0 || Math.abs(blastAnchor.GetPositionY() - 30960.0) > 5.0 || Math.abs(blastAnchor.GetPositionZ() - 295.0) > 5.0)
+                blastAnchor.SetPosition(-31000.0, 30960.0, 295.0)
+            endif
+            if libertyNuke != None && blastAnchor != None
+                blastAnchor.PlaceAtMe(libertyNuke, 1, false, false)
+            endif
+            if fatManNuke != None && roofAnchor != None
+                roofAnchor.PlaceAtMe(fatManNuke, 1, false, false)
+            endif
             if nukeExpl != None && blastAnchor != None
                 blastAnchor.PlaceAtMe(nukeExpl, 1, false, false)
             endif
+            SyncMariposaExteriorDestruction(true)
             ImageSpaceModifier hugeImod = Game.GetFormFromFile(0x001844BD, "Fallout4.esm") as ImageSpaceModifier
             if hugeImod != None
                 hugeImod.Apply(1.0)
             endif
-            ObjectReference fire1 = Game.GetFormFromFile(0x00009942, "Vault13Chronicles.esp") as ObjectReference
-            if fire1 != None
-                fire1.Enable(false)
-            endif
-            ObjectReference fire2 = Game.GetFormFromFile(0x00009943, "Vault13Chronicles.esp") as ObjectReference
-            if fire2 != None
-                fire2.Enable(false)
-            endif
-            Game.ShakeCamera(cinePlayer, 1.0, 3.0)
+            Game.ShakeCamera(cinePlayer, 1.0, 3.5)
             iMariposaCinePhase = 3
-            StartTimer(2.0, 90)
+            StartTimer(2.2, 90)
         elseif iMariposaCinePhase == 3
+            Form vertibirdExpl3 = Game.GetFormFromFile(0x00020023, "Fallout4.esm")
+            Form fatManNuke3 = Game.GetFormFromFile(0x001A7FF2, "Fallout4.esm")
+            ObjectReference blastAnchor3 = Game.GetFormFromFile(0x00009941, "Vault13Chronicles.esp") as ObjectReference
+            ObjectReference roofAnchor3 = Game.GetFormFromFile(0x00009989, "Vault13Chronicles.esp") as ObjectReference
+            if vertibirdExpl3 != None && blastAnchor3 != None
+                blastAnchor3.PlaceAtMe(vertibirdExpl3, 1, false, false)
+            endif
+            if fatManNuke3 != None && roofAnchor3 != None
+                roofAnchor3.PlaceAtMe(fatManNuke3, 1, false, false)
+            endif
+            SyncMariposaExteriorDestruction(true)
             ImageSpaceModifier shockImod = Game.GetFormFromFile(0x001851A2, "Fallout4.esm") as ImageSpaceModifier
             if shockImod != None
-                shockImod.Apply(0.85)
+                shockImod.Apply(0.9)
             endif
-            Game.ShakeCamera(cinePlayer, 0.8, 2.5)
+            Game.ShakeCamera(cinePlayer, 0.85, 2.5)
             iMariposaCinePhase = 4
-            StartTimer(2.6, 90)
+            StartTimer(2.5, 90)
         else
             CleanupMariposaCinematicSafety()
+            SyncMariposaExteriorDestruction(true)
+            V13Act1QuestScript act1Done4 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
+            if act1Done4 != None
+                act1Done4.SyncVault13ExpeditionDoors()
+            endif
             Game.RewardPlayerXP(500, false)
             Debug.Notification("[Base Militar Mariposa] ¡BOOM! ¡Las Cubas de VEF han colapsado bajo toneladas de roca! (+500 XP)")
+            if Self.GetStage() < 30
+                Self.SetStage(30)
+            endif
         endif
     elseif aiTimerID == 80
         if !Self.IsRunning() || Self.IsCompleted()
@@ -1272,25 +1622,14 @@ Function SilentCompleteAct4ForJump()
     bMariposaCollapsed = true
     bCountdownActive = false
     CancelTimer(77)
-    ObjectReference fire1J = Game.GetFormFromFile(0x00009942, "Vault13Chronicles.esp") as ObjectReference
-    if fire1J != None
-        fire1J.Enable(false)
-    endif
-    ObjectReference fire2J = Game.GetFormFromFile(0x00009943, "Vault13Chronicles.esp") as ObjectReference
-    if fire2J != None
-        fire2J.Enable(false)
-    endif
-    ObjectReference surfDoor = Game.GetFormFromFile(0x00003508, "Vault13Chronicles.esp") as ObjectReference
-    if surfDoor != None
-        surfDoor.Lock(true, false)
-        surfDoor.SetLockLevel(255)
-    endif
+    SyncMariposaExteriorDestruction(true)
     if !Self.IsRunning() && !Self.IsCompleted()
         Self.Start()
     endif
     Self.SetObjectiveDisplayed(15, false, false)
     Self.SetObjectiveDisplayed(20, false, false)
     Self.SetObjectiveDisplayed(21, false, false)
+    Self.SetObjectiveDisplayed(29, false, false)
     Self.SetObjectiveDisplayed(30, false, false)
     bApplyingAct4Stage = true
     Self.SetStage(40)

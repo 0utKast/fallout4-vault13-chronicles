@@ -1367,17 +1367,44 @@ def run_full_qa_audit() -> int:
                     civ_actor_hits.append(
                         f"ACHR 0x{ra.fid:08X} ({ax:.0f},{ay:.0f},{az:.0f}) demasiado cerca ({d_xy:.1f}u) de REFR 0x{rc.fid:08X} (base 0x{bc:08X})"
                     )
+    civ_skirt_hits: list[str] = []
+    for rc, bc, cx_r, cy_r, cz_r in civ_refrs:
+        if bc not in _road_fids or (rc.flags & 0x0800) != 0:
+            continue
+        d_full = next((sv for st, sv in rc.subs if st == "DATA" and len(sv) >= 24), None)
+        if d_full is None:
+            continue
+        wx_r, wy_r, wz_r, rx_r, ry_r, rz_r = struct.unpack_from("<6f", d_full, 0)
+        th_r = -rz_r
+        ux_r, uy_r = math.cos(th_r), math.sin(th_r)
+        xs_r = (
+            (0.0, 240.0, 450.0)
+            if bc == STAT_RURAL_ROAD_END_PLUS
+            else ((-450.0, -240.0, 0.0) if bc == STAT_RURAL_ROAD_END_MINUS else (-480.0, 0.0, 480.0))
+        )
+        t_ry, t_rx = math.tan(ry_r), math.tan(rx_r)
+        for lx_r in xs_r:
+            for ly_r in (-350.0, 0.0, 350.0):
+                wx_p = wx_r + lx_r * ux_r - ly_r * uy_r
+                wy_p = wy_r + lx_r * uy_r + ly_r * ux_r
+                z_surf = wz_r + t_ry * (wx_p - wx_r) - t_rx * (wy_p - wy_r)
+                drop = (z_surf - 56.0) - global_california_height(wx_p, wy_p)
+                if drop > 4.0:
+                    civ_skirt_hits.append(
+                        f"Faldón flotante >4u ({drop:.1f}u) en REFR 0x{rc.fid:08X} (base 0x{bc:08X}) en ({wx_p:.0f},{wy_p:.0f})"
+                    )
     if (
         civ_roads >= 80
         and civ_bridges >= 16
         and civ_viaducts >= 14
         and civ_canals_aq >= 45
         and not civ_actor_hits
+        and not civ_skirt_hits
     ):
         report.ok(
             f"Ingeniería civil Fase 2 (0x010F0000+) verificada: {len(civ_refrs)} piezas activas "
             f"(carreteras 3D={civ_roads}, tableros puente={civ_bridges}, viaductos HW={civ_viaducts}, "
-            f"canales/acueductos={civ_canals_aq}) y 0 colisiones < 380u con NPCs/criaturas."
+            f"canales/acueductos={civ_canals_aq}), 0 faldones flotantes (>4u) y 0 colisiones < 380u con NPCs/criaturas."
         )
     else:
         if civ_roads < 80:
@@ -1390,6 +1417,8 @@ def run_full_qa_audit() -> int:
             report.err(f"Fase 2 canales/acueductos insuficientes: {civ_canals_aq} (esperados >= 45)")
         for cah in civ_actor_hits[:10]:
             report.err(cah)
+        for csh in civ_skirt_hits[:10]:
+            report.err(csh)
 
     # 4.8. Phase 3 Horizon Landmarks & Regional Biome Differentiation (0x01100000+)
     _cat3 = get_phase3_category_fids()
@@ -1886,12 +1915,155 @@ def run_full_qa_audit() -> int:
 
     for or_fid in (
         0x010D7150, 0x010D7151, 0x010053AA, 0x010053BA, 0x010053C9, 0x010053CA,
-        0x0100836E, 0x010D7251, 0x010D7351, 0x010D7051, 0x010D7451, 0x010D7551, 0x010D7651,
+        0x0100836D, 0x0100836E, 0x010D7251, 0x010D7351, 0x010D7051, 0x010D7451, 0x010D7551, 0x010D7651,
     ):
         o_rec = info_by_fid.get(or_fid)
         o_ctdas = [sv for st, sv in o_rec.subs if st == "CTDA"] if o_rec else []
         if len(o_ctdas) != 2 or (o_ctdas[0][0] & 0x01) != 0x01:
             qa10_errors.append(f"INFO 0x{or_fid:08X} carece de bit OR (0x01) en CTDA[0]")
+
+    # (g) Syndicate/Hub greeting exclusivity, TandiRescue Timer 94 no-auto-skip, boulder-vs-building clearance, & Shady Archive assets
+    n9011 = info_by_fid.get(0x01019011)
+    n9011_ok = False
+    if n9011 is not None:
+        for st, sv in n9011.subs:
+            if st == "CTDA" and len(sv) >= 20:
+                if (sv[0] & 0xE0) == 0x60 and struct.unpack_from("<H", sv, 8)[0] == 58 and struct.unpack_from("<f", sv, 4)[0] >= 30.0:
+                    n9011_ok = True
+    if not n9011_ok:
+        qa10_errors.append("Neal post-quest INFO 0x01019011 debe exigir GetStage >= 30.0 (no >= 29.0)")
+
+    for syn_fid in (0x01019013, 0x01019015, 0x0101A018):
+        srec_g = info_by_fid.get(syn_fid)
+        gsd_ctdas = [
+            sv for st, sv in (srec_g.subs if srec_g else ())
+            if st == "CTDA" and len(sv) >= 20 and struct.unpack_from("<H", sv, 8)[0] == 0x003B
+        ]
+        if len(gsd_ctdas) < 3 or sum(1 for sv in gsd_ctdas if (sv[0] & 0x01) == 0x01) < 2:
+            qa10_errors.append(f"INFO 0x{syn_fid:08X} carece de cadena OR GetStageDone (0x003B) exclusiva")
+
+    lh_i6014 = info_by_fid.get(0x010D6014)
+    lh_i7411 = info_by_fid.get(0x010D7411)
+    lh_6014_ctdas = [sv for st, sv in (lh_i6014.subs if lh_i6014 else ()) if st == "CTDA" and len(sv) >= 20]
+    lh_7411_ctdas = [sv for st, sv in (lh_i7411.subs if lh_i7411 else ()) if st == "CTDA" and len(sv) >= 20]
+    if not (
+        lh_6014_ctdas
+        and (lh_6014_ctdas[0][0] & 0x01) == 0x01
+        and any(struct.unpack_from("<H", sv, 8)[0] == 0x003B and struct.unpack_from("<I", sv, 12)[0] == 0x010D1000 and struct.unpack_from("<I", sv, 16)[0] == 11 and (sv[0] & 0xE0) == 0x00 and abs(struct.unpack_from("<f", sv, 4)[0] - 0.0) < 0.01 for sv in lh_6014_ctdas)
+    ):
+        qa10_errors.append("INFO 0x010D6014 debe exigir (GetStage < 20 OR GetStageDone(11) == 0)")
+    if not any(
+        struct.unpack_from("<H", sv, 8)[0] == 0x003B and struct.unpack_from("<I", sv, 12)[0] == 0x010D1000 and struct.unpack_from("<I", sv, 16)[0] == 11 and (sv[0] & 0xE0) == 0x00 and abs(struct.unpack_from("<f", sv, 4)[0] - 1.0) < 0.01
+        for sv in lh_7411_ctdas
+    ):
+        qa10_errors.append("INFO 0x010D7411 debe exigir GetStageDone(0x010D1000, 11) == 1")
+
+    tr_psc_path = os.path.join(SCRIPT_DIR, "papyrus_src", "V13SideQuestTandiRescueScript.psc")
+    if os.path.isfile(tr_psc_path):
+        with open(tr_psc_path, "r", encoding="utf-8") as _tf:
+            _tr_src = _tf.read()
+        if "elseif aiTimerID == 94" in _tr_src:
+            _t94_blk = _tr_src.split("elseif aiTimerID == 94", 1)[1].split("elseif ", 1)[0].split("EndEvent", 1)[0]
+            if "SetStage(20)" in _t94_blk:
+                qa10_errors.append("V13SideQuestTandiRescueScript.psc no debe auto-saltar SetStage(20) en OnTimer(94)")
+
+    major_bldg_radii = {
+        0x0006FD6E: 290.0,  # Cabin01
+        0x001F9795: 310.0,  # Quonset02
+        0x000F397A: 340.0,  # RedR_SmBldg01
+        0x01001D05: 420.0,  # StatV13ShadySandsAdobeHall
+        0x01001D06: 290.0,  # StatV13ShadySandsAdobeHouse
+        0x001F97BE: 240.0,  # ShackWood01
+        0x001AE17A: 230.0,  # ShackGuardTower
+        0x0002F425: 240.0,  # DinerEntranceSinglet01
+        0x01001325: 210.0,  # Bunker Wall Ext
+    }
+    bldg_pts_qa: list[tuple[int, int, float, float, float]] = [
+        (r.fid, bf, x, y, major_bldg_radii[bf])
+        for r, bf, x, y, z in ext_refrs
+        if (r.flags & 0x0800) == 0 and z > -1000.0 and bf in major_bldg_radii
+    ]
+    large_boulders_qa = {0x000FDB9A, 0x0020A6F2, 0x0020A6F3, 0x0020A6F4, 0x000969CA}
+    bldg_grid10: dict[tuple[int, int], list[tuple[int, int, float, float, float]]] = defaultdict(list)
+    for bfid_r, bbf_r, bx_r, by_r, brad_r in bldg_pts_qa:
+        bldg_grid10[(int(math.floor(bx_r / 512.0)), int(math.floor(by_r / 512.0)))].append((bfid_r, bbf_r, bx_r, by_r, brad_r))
+    for rfid, rbf, rx, ry in ext_rock_pts:
+        if rbf not in large_boulders_qa:
+            continue
+        rgx, rgy = int(math.floor(rx / 512.0)), int(math.floor(ry / 512.0))
+        for gx in range(rgx - 1, rgx + 2):
+            for gy in range(rgy - 1, rgy + 2):
+                for bfid_r, bbf_r, bx_r, by_r, brad_r in bldg_grid10.get((gx, gy), ()):
+                    dist_rb = math.hypot(rx - bx_r, ry - by_r)
+                    if dist_rb < brad_r:
+                        qa10_errors.append(
+                            f"Roca grande 0x{rfid:08X} (0x{rbf:08X}) incrustada en edificio 0x{bfid_r:08X} (0x{bbf_r:08X}): {dist_rb:.1f}u < {brad_r:.0f}u"
+                        )
+
+    ext_placed_bases_qa = {bf for r, bf, _x, _y, z in ext_refrs if (r.flags & 0x0800) == 0 and z > -1000.0}
+    for arc_fid in range(0x01009930, 0x01009938):
+        if arc_fid not in mod_records_by_fid:
+            qa10_errors.append(f"Registro del Archivo Fundacional de Shady Sands faltante en ESP: 0x{arc_fid:08X}")
+        elif arc_fid not in ext_placed_bases_qa:
+            qa10_errors.append(f"Objeto del Archivo Fundacional 0x{arc_fid:08X} sin REFR exterior en WRLD 0x01003400")
+
+    # Vault 15 (CELL 0x01002500): no CONT/TERM on movable Havok table 0x001793E8 & 0x01002578 disabled
+    cont_fids_qa = {rec.fid for rec in records if rec.rtype == "CONT"} | {0x0004B6E9, 0x0100112D}
+    v15_dyn_tables: list[tuple[int, float, float, float]] = []
+    v15_cont_terms: list[tuple[int, int, float, float, float]] = []
+    r2578_found = None
+    for r in records:
+        if r.parent_cell != 0x01002500 or r.rtype != "REFR":
+            continue
+        if r.fid == 0x01002578:
+            r2578_found = r
+        if (r.flags & 0x0800) != 0:
+            continue
+        rb = next((struct.unpack("<I", sv)[0] for st, sv in r.subs if st == "NAME" and len(sv) == 4), 0)
+        rxyz = next((struct.unpack_from("<3f", sv, 0) for st, sv in r.subs if st == "DATA" and len(sv) >= 12), None)
+        if rxyz is None:
+            continue
+        if rb == 0x001793E8:
+            v15_dyn_tables.append((r.fid, *rxyz))
+        elif rb in cont_fids_qa or rb in term_fids:
+            v15_cont_terms.append((r.fid, rb, *rxyz))
+    if r2578_found is None or (r2578_found.flags & 0x0800) == 0:
+        qa10_errors.append("REFR 0x01002578 en Vault 15 debe estar Initially Disabled (0x0800)")
+    for cfid_v, cb_v, cx_v, cy_v, cz_v in v15_cont_terms:
+        for tfid_v, tx_v, ty_v, tz_v in v15_dyn_tables:
+            if math.hypot(cx_v - tx_v, cy_v - ty_v) < 60.0 and 20.0 <= (cz_v - tz_v) <= 90.0:
+                qa10_errors.append(
+                    f"Vault 15 CONT/TERM 0x{cfid_v:08X} (base 0x{cb_v:08X}) apoyado sobre mesa Havok dinámica 0x{tfid_v:08X} (0x001793E8)"
+                )
+
+    # Human corpses XRGD+0x00000600 & UFO aliens/blaster clear of deadshrubGS02 (0x000F40F1)
+    by_fid_qa = {r.fid: r for r in records if r.rtype in ("ACHR", "REFR")}
+    for hc_fid in (0x01002589, 0x01002810, 0x01003560):
+        hc_r = by_fid_qa.get(hc_fid)
+        if hc_r is None or (hc_r.flags & 0x00000600) != 0x00000600 or (hc_r.flags & 0x00020000) != 0:
+            qa10_errors.append(f"Cadáver humano 0x{hc_fid:08X} debe usar flags 0x00000600 (sin 0x00020000)")
+        elif not any(st == "XRGD" and len(sv) == 504 for st, sv in hc_r.subs) or not any(
+            st == "XRGB" and len(sv) == 12 for st, sv in hc_r.subs
+        ):
+            qa10_errors.append(f"Cadáver humano 0x{hc_fid:08X} carece de XRGD (504B) + XRGB (12B)")
+    shrub_pts_qa = [
+        (x, y) for r, b, x, y, _z in ext_refrs if b == 0x000F40F1 and (r.flags & 0x0800) == 0
+    ]
+    for ufo_fid in (0x01003542, 0x01003543, 0x01003548):
+        ur = by_fid_qa.get(ufo_fid)
+        if ur is None or (ur.flags & 0x0800) != 0:
+            qa10_errors.append(f"Referencia Platillo 0x{ufo_fid:08X} ausente o deshabilitada")
+            continue
+        if ur.rtype == "ACHR" and (ur.flags & 0x00020000) != 0:
+            qa10_errors.append(f"Alienígena 0x{ufo_fid:08X} conserva flag corrupto 0x00020000")
+        uxyz = next((struct.unpack_from("<2f", sv, 0) for st, sv in ur.subs if st == "DATA" and len(sv) >= 8), None)
+        if uxyz is not None:
+            for sx_q, sy_q in shrub_pts_qa:
+                d_sh = math.hypot(uxyz[0] - sx_q, uxyz[1] - sy_q)
+                if d_sh <= 120.0:
+                    qa10_errors.append(
+                        f"Referencia Platillo 0x{ufo_fid:08X} a solo {d_sh:.1f}u del arbusto colisionador 0x000F40F1 (<=120u)"
+                    )
 
     if not qa10_errors:
         report.ok(

@@ -53,6 +53,11 @@ Event OnActivate(ObjectReference akActionRef)
             if sAlien != None
                 sAlien.NotifyTardisTerminalRead()
             endif
+        elseif Self.GetBaseObject() == (Game.GetFormFromFile(0x00001535, "Vault13Chronicles.esp") as Terminal) || Self.GetBaseObject() == (Game.GetFormFromFile(0x00001536, "Vault13Chronicles.esp") as Terminal) || Self.GetBaseObject() == (Game.GetFormFromFile(0x00001537, "Vault13Chronicles.esp") as Terminal)
+            V13SideQuestGlowScript sGlowAct = Game.GetFormFromFile(0x00013000, "Vault13Chronicles.esp") as V13SideQuestGlowScript
+            if sGlowAct != None
+                sGlowAct.RegisterWestTekTerminalListeners()
+            endif
         endif
     endif
 EndEvent
@@ -101,6 +106,17 @@ Event Terminal.OnMenuItemRun(Terminal akSender, int auiMenuItemID, ObjectReferen
             act1S.ActivateTemporalPortal()
         elseif q1 != None && !q1.IsRunning() && q1.GetStage() < 16
             q1.SetStage(16)
+        endif
+    elseif (akSender == mnemoBase || akSender == overseerBase || akSender == None) && (auiMenuItemID == 25 || auiMenuItemID == 26)
+        if q1 == None || !q1.IsRunning()
+            Quest qInvMenu = Game.GetFormFromFile(0x000D5000, "Vault13Chronicles.esp") as Quest
+            if qInvMenu != None && !qInvMenu.IsRunning()
+                qInvMenu.Start()
+            endif
+            V13MutantInvasionScript invMenuS = qInvMenu as V13MutantInvasionScript
+            if invMenuS != None
+                invMenuS.SetStrict1997InvasionMode(auiMenuItemID == 26)
+            endif
         endif
     elseif (akSender == mnemoBase || akSender == None) && auiMenuItemID >= 5 && auiMenuItemID <= 11
         if act2S != None && (q1 == None || !q1.IsRunning())
@@ -206,30 +222,8 @@ Event Terminal.OnMenuItemRun(Terminal akSender, int auiMenuItemID, ObjectReferen
         if sPCT != None
             sPCT.NotifyTardisTerminalRead()
         endif
-    elseif akSender == Game.GetFormFromFile(0x00001535, "Vault13Chronicles.esp") as Terminal
-        Quest qGlowG = Game.GetFormFromFile(0x00013000, "Vault13Chronicles.esp") as Quest
-        V13SideQuestGlowScript sGlowG = qGlowG as V13SideQuestGlowScript
-        if sGlowG != None && auiMenuItemID == 1
-            sGlowG.RepairWestTekGenerator()
-        endif
-    elseif akSender == Game.GetFormFromFile(0x00001536, "Vault13Chronicles.esp") as Terminal
-        Quest qGlowF = Game.GetFormFromFile(0x00013000, "Vault13Chronicles.esp") as Quest
-        V13SideQuestGlowScript sGlowF = qGlowF as V13SideQuestGlowScript
-        if sGlowF != None && auiMenuItemID == 1
-            sGlowF.DownloadMaxsonAndFEVLogs()
-        endif
-    elseif akSender == Game.GetFormFromFile(0x00001537, "Vault13Chronicles.esp") as Terminal
-        Quest qGlowZ = Game.GetFormFromFile(0x00013000, "Vault13Chronicles.esp") as Quest
-        V13SideQuestGlowScript sGlowZ = qGlowZ as V13SideQuestGlowScript
-        if sGlowZ != None
-            if auiMenuItemID == 1
-                sGlowZ.QueryZAXPhilosophy()
-            elseif auiMenuItemID == 2
-                sGlowZ.PlayChessWithZAX()
-            elseif auiMenuItemID == 3
-                sGlowZ.OverrideZAXSecurityVault()
-            endif
-        endif
+    elseif akSender == Game.GetFormFromFile(0x00001535, "Vault13Chronicles.esp") as Terminal || akSender == Game.GetFormFromFile(0x00001536, "Vault13Chronicles.esp") as Terminal || akSender == Game.GetFormFromFile(0x00001537, "Vault13Chronicles.esp") as Terminal
+        ; Handled centrally by V13SideQuestGlowScript to prevent duplicate dispatch and guarantee saved-game registration
     elseif akSender == Game.GetFormFromFile(0x00001538, "Vault13Chronicles.esp") as Terminal
         Quest qLHPA = Game.GetFormFromFile(0x000D1000, "Vault13Chronicles.esp") as Quest
         V13SideQuestLostHillsPAScript sLHPA = qLHPA as V13SideQuestLostHillsPAScript

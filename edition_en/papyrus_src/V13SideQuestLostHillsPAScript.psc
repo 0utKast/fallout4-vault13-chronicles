@@ -13,6 +13,7 @@ bool bOldTownCampHostile = False
 bool bOldTownCampTruce = False
 bool bCaptorMenuBusy = False
 bool bShackApproachCooldown = False
+bool bAuthorizedByBrotherhood = False
 int sceneWaitTicks = 0
 
 Function ForceQuestAlias(int aiAliasID, int aiFormID)
@@ -56,6 +57,85 @@ Function ForceAllLostHillsPAAliases()
     ForceQuestAlias(13, 0x00003611) ; Old Town Captor Leader
 EndFunction
 
+bool Function IsLorenzoMissionAuthorized()
+    if bAuthorizedByBrotherhood || Self.IsStageDone(22) || Self.IsStageDone(25) || Self.IsStageDone(30) || Self.IsStageDone(40) || Self.IsCompleted() || bRewardGranted
+        return True
+    endif
+    if Self.GetStage() >= 20 && Self.IsStageDone(11)
+        return True
+    endif
+    return False
+EndFunction
+
+Function DirectPlayerToBrotherhoodHQ()
+    Scene confSceneStop = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
+    if confSceneStop != None && confSceneStop.IsPlaying()
+        confSceneStop.Stop()
+    endif
+    if Self.GetStage() == 20 && !Self.IsStageDone(11)
+        if IsObjectiveDisplayed(20)
+            SetObjectiveDisplayed(20, False, False)
+        endif
+        if IsObjectiveDisplayed(21)
+            SetObjectiveDisplayed(21, False, False)
+        endif
+        bStg20Notified = False
+    endif
+    if Self.GetStage() < 12
+        Self.SetStage(12)
+    endif
+    ObjectReference lhMk = Game.GetFormFromFile(0x00003418, "Vault13Chronicles.esp") as ObjectReference
+    if lhMk != None
+        lhMk.EnableNoWait()
+        if !lhMk.IsMapMarkerVisible()
+            lhMk.AddToMap(False)
+        endif
+    endif
+    ForceQuestAlias(0, 0x00002B33)
+    if !IsObjectiveDisplayed(12)
+        SetObjectiveDisplayed(12, True, False)
+        Self.SetActive(True)
+    endif
+    SanitizeOldTownCampPeace()
+    RefreshLorenzoShackDoorGuard()
+EndFunction
+
+Function ActivateBrotherhoodStage20()
+    bAuthorizedByBrotherhood = True
+    if !Self.IsStageDone(11)
+        Self.SetStage(11)
+    endif
+    if Self.GetStage() < 20
+        Self.SetStage(20)
+    endif
+    if IsObjectiveDisplayed(11)
+        SetObjectiveCompleted(11, True)
+        SetObjectiveDisplayed(11, False, False)
+    endif
+    if IsObjectiveDisplayed(12)
+        SetObjectiveCompleted(12, True)
+        SetObjectiveDisplayed(12, False, False)
+    endif
+    ObjectReference hubMk = Game.GetFormFromFile(0x0000341D, "Vault13Chronicles.esp") as ObjectReference
+    if hubMk != None
+        hubMk.EnableNoWait()
+        if !hubMk.IsMapMarkerVisible()
+            hubMk.AddToMap(False)
+        endif
+    endif
+    if Self.GetStage() < 22 && !IsObjectiveDisplayed(20)
+        SetObjectiveDisplayed(20, True, False)
+    endif
+    if !IsObjectiveDisplayed(21) && Self.GetStage() < 25
+        SetObjectiveDisplayed(21, True, False)
+    endif
+    Self.SetActive(True)
+    if !bStg20Notified && Self.GetStage() == 20
+        bStg20Notified = True
+        Debug.Notification("Side Quest: Lost Hills Honor of Steel - Obtain a Systolic Motivator (Level 1) or rescue Initiate Lorenzo in Old Town (The Hub) to earn a T-51b.")
+    endif
+EndFunction
+
 Function SyncPowerArmorFrameLock()
     ObjectReference paRef = Game.GetFormFromFile(0x00002B42, "Vault13Chronicles.esp") as ObjectReference
     Actor player = Game.GetPlayer()
@@ -84,7 +164,12 @@ Function RefreshLorenzoShackDoorGuard()
     Actor captor1 = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
     Actor captor2 = Game.GetFormFromFile(0x00003612, "Vault13Chronicles.esp") as Actor
     bool captorsAlive = (captor1 != None && !captor1.IsDead()) || (captor2 != None && !captor2.IsDead())
-    if !bOldTownCampTruce && !bLorenzoRescued && Self.GetStage() < 30 && captorsAlive
+    if !IsLorenzoMissionAuthorized()
+        shackDoor.BlockActivation(True, True)
+        if !shackDoor.IsLocked()
+            shackDoor.Lock(True, False)
+        endif
+    elseif !bOldTownCampTruce && !bLorenzoRescued && Self.GetStage() < 30 && captorsAlive
         shackDoor.BlockActivation(True, True)
     else
         shackDoor.BlockActivation(False, False)
@@ -101,6 +186,16 @@ Function NotifyPlayerApproachedOldTownShack()
         RefreshLorenzoShackDoorGuard()
         return
     endif
+    if !IsLorenzoMissionAuthorized()
+        bShackApproachCooldown = True
+        StartTimer(25.0, 96)
+        if !Self.IsRunning()
+            Self.Start()
+        endif
+        DirectPlayerToBrotherhoodHQ()
+        Debug.Notification("Old Town Guard: 'Back off from this shack, traveler! This prisoner answers for his debts; if you want to know more about the Brotherhood of Steel, head to their headquarters in Lost Hills.'")
+        return
+    endif
     bShackApproachCooldown = True
     StartTimer(12.0, 96)
     if !Self.IsRunning()
@@ -115,6 +210,7 @@ Function NotifyPlayerApproachedOldTownShack()
         captor1.AllowPCDialogue(True)
     endif
     Debug.Notification("Old Town Mercenary: 'Hold it right there! Initiate Lorenzo isn't leaving this shack until his debt is settled.'")
+    sceneWaitTicks = 0
     StartTimer(0.6, 92)
 EndFunction
 
@@ -134,6 +230,9 @@ Function SetupLostHillsPAListeners(bool abRefreshLayout = True)
         endif
     endif
     ForceAllLostHillsPAAliases()
+    if !IsLorenzoMissionAuthorized() && Self.GetStage() == 20 && !Self.IsStageDone(11)
+        DirectPlayerToBrotherhoodHQ()
+    endif
     Actor pLH = Game.GetPlayer()
     WorldSpace caliLH = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
     Cell lhCell = Game.GetFormFromFile(0x00002B00, "Vault13Chronicles.esp") as Cell
@@ -291,13 +390,15 @@ Function RequestSystolicMotivatorFromTerminal()
             authorized = True
         endif
     endif
+    bAuthorizedByBrotherhood = True
+    if !Self.IsStageDone(11)
+        Self.SetStage(11)
+    endif
     if authorized
         GrantSystolicMotivator()
         Debug.Notification("[Lost Hills Quartermaster] Requisition approved: T-51b Systolic Motivator withdrawn from stores. Deliver it to Knight Kyle on Level 2.")
     else
-        if Self.GetStage() < 20
-            Self.SetStage(20)
-        endif
+        ActivateBrotherhoodStage20()
         Debug.Notification("[Lost Hills Quartermaster] Restricted to Initiates (Trial of The Glow) or technical specialists (INT 7 / Science / CHA 6). Alternative: rescue Initiate Lorenzo in Old Town (The Hub).")
     endif
 EndFunction
@@ -407,33 +508,59 @@ Function TriggerOldTownCampHostile()
     endif
     Actor player = Game.GetPlayer()
     Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     ActorValue confAV = Game.GetConfidenceAV()
+    ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
     Actor captor1 = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
     Actor captor2 = Game.GetFormFromFile(0x00003612, "Vault13Chronicles.esp") as Actor
     if captor1 != None && !captor1.IsDead()
         if playerFact != None && captor1.IsInFaction(playerFact)
             captor1.RemoveFromFaction(playerFact)
         endif
+        if raiderFact != None && !captor1.IsInFaction(raiderFact)
+            captor1.AddToFaction(raiderFact)
+        endif
         if aggrAV != None
-            captor1.SetValue(aggrAV, 2.0)
+            captor1.SetValue(aggrAV, 1.0)
         endif
         if confAV != None
             captor1.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            captor1.SetValue(asstAV, 2.0)
+        endif
+        captor1.EvaluatePackage()
+    endif
+    if captor2 != None && !captor2.IsDead()
+        if playerFact != None && captor2.IsInFaction(playerFact)
+            captor2.RemoveFromFaction(playerFact)
+        endif
+        if raiderFact != None && !captor2.IsInFaction(raiderFact)
+            captor2.AddToFaction(raiderFact)
+        endif
+        if aggrAV != None
+            captor2.SetValue(aggrAV, 1.0)
+        endif
+        if confAV != None
+            captor2.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            captor2.SetValue(asstAV, 2.0)
+        endif
+        captor2.EvaluatePackage()
+    endif
+    if captor1 != None && !captor1.IsDead()
+        if captor2 != None && captor1.GetCombatTarget() == captor2
+            captor1.StopCombat()
         endif
         if player != None && captor1.Is3DLoaded()
             captor1.StartCombat(player)
         endif
     endif
     if captor2 != None && !captor2.IsDead()
-        if playerFact != None && captor2.IsInFaction(playerFact)
-            captor2.RemoveFromFaction(playerFact)
-        endif
-        if aggrAV != None
-            captor2.SetValue(aggrAV, 2.0)
-        endif
-        if confAV != None
-            captor2.SetValue(confAV, 4.0)
+        if captor1 != None && captor2.GetCombatTarget() == captor1
+            captor2.StopCombat()
         endif
         if player != None && captor2.Is3DLoaded()
             captor2.StartCombat(player)
@@ -458,6 +585,10 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
     ObjectReference c1Hit = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference c2Hit = Game.GetFormFromFile(0x00003612, "Vault13Chronicles.esp") as ObjectReference
     if (c1Hit != None && akTarget == c1Hit) || (c2Hit != None && akTarget == c2Hit)
+        if !IsLorenzoMissionAuthorized()
+            DirectPlayerToBrotherhoodHQ()
+            return
+        endif
         TriggerOldTownCampHostile()
     endif
 EndEvent
@@ -466,10 +597,14 @@ Event Actor.OnDeath(Actor akSender, Actor akKiller)
     Actor captor1 = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
     Actor captor2 = Game.GetFormFromFile(0x00003612, "Vault13Chronicles.esp") as Actor
     if akSender == captor1 || akSender == captor2
-        if Self.GetStage() < 20
-            Self.SetStage(20)
+        if IsLorenzoMissionAuthorized()
+            if Self.GetStage() < 20
+                Self.SetStage(20)
+            endif
+        else
+            DirectPlayerToBrotherhoodHQ()
         endif
-        if (captor1 == None || captor1.IsDead()) && (captor2 == None || captor2.IsDead())
+        if (captor1 == None || captor1.IsDead()) && (captor2 == None || captor2.IsDead()) && IsLorenzoMissionAuthorized()
             ObjectReference shackDoor = Game.GetFormFromFile(0x00003615, "Vault13Chronicles.esp") as ObjectReference
             if shackDoor != None
                 shackDoor.BlockActivation(False, False)
@@ -509,6 +644,11 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         Actor c1Door = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
         Actor c2Door = Game.GetFormFromFile(0x00003612, "Vault13Chronicles.esp") as Actor
         if !bOldTownCampTruce && !bLorenzoRescued && curStage < 30 && ((c1Door != None && !c1Door.IsDead()) || (c2Door != None && !c2Door.IsDead()))
+            if !IsLorenzoMissionAuthorized()
+                DirectPlayerToBrotherhoodHQ()
+                Debug.Notification("Old Town Guard: 'Step away from that lock! If you want to know who is inside, ask at the Brotherhood of Steel headquarters in Lost Hills.'")
+                return
+            endif
             if curStage < 20
                 Self.SetStage(20)
             endif
@@ -520,6 +660,7 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
                     if c1Door != None && !c1Door.IsDead()
                         c1Door.AllowPCDialogue(True)
                     endif
+                    sceneWaitTicks = 0
                     StartTimer(0.5, 92)
                 endif
             endif
@@ -528,6 +669,15 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     endif
 
     if captor2Obj != None && akSender == captor2Obj
+        Actor c2Act = akSender as Actor
+        if c2Act != None && !c2Act.IsDead() && !c2Act.IsInCombat() && !bOldTownCampHostile
+            if !IsLorenzoMissionAuthorized()
+                DirectPlayerToBrotherhoodHQ()
+                Debug.Notification("Old Town Guard: 'We have nothing to negotiate with you, stranger. If you are looking for the Brotherhood of Steel, go to their bunker in Lost Hills.'")
+            else
+                Debug.Notification("Old Town Mercenary: 'Speak with our boss outside the door if you came for the prisoner.'")
+            endif
+        endif
         return
     endif
 
@@ -535,10 +685,15 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         Actor captorAct = akSender as Actor
         Scene c1SceneLH = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
         if captorAct != None && !captorAct.IsDead() && !captorAct.IsInCombat() && !bOldTownCampHostile
+            if !IsLorenzoMissionAuthorized()
+                DirectPlayerToBrotherhoodHQ()
+                return
+            endif
             if curStage >= 20 && curStage < 25 && !bOldTownCampTruce && !bLorenzoRescued && !Self.IsStageDone(16) && !Self.IsStageDone(17) && !Self.IsStageDone(18) && !Self.IsStageDone(21)
                 if c1SceneLH == None || !c1SceneLH.IsPlaying()
                     ForceQuestAlias(13, 0x00003611)
                     captorAct.AllowPCDialogue(True)
+                    sceneWaitTicks = 0
                     StartTimer(0.5, 92)
                 endif
             endif
@@ -555,9 +710,7 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             CompletePowerArmorUnlock(False)
             return
         endif
-        if curStage < 20
-            Self.SetStage(20)
-        endif
+        ActivateBrotherhoodStage20()
         Debug.Notification("[T-51b Power Armor - Uncalibrated] Missing a Systolic Motivator. Speak with Knight Kyle here: obtain one from Quartermaster Michael (Level 1) or rescue Initiate Lorenzo in The Hub.")
         return
     endif
@@ -598,7 +751,11 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             if curStage < 40
                 CompletePowerArmorUnlock(True)
             endif
-        elseif curStage < 20
+        elseif curStage < 25
+            bAuthorizedByBrotherhood = True
+            if !Self.IsStageDone(11)
+                Self.SetStage(11)
+            endif
             StartTimer(2.0, 94)
         endif
         return
@@ -613,6 +770,10 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         elseif hasMotivator || curStage == 25
             CompletePowerArmorUnlock(False)
         elseif curStage < 25
+            bAuthorizedByBrotherhood = True
+            if !Self.IsStageDone(11)
+                Self.SetStage(11)
+            endif
             sceneWaitTicks = 0
             StartTimer(1.2, 91)
         endif
@@ -628,7 +789,7 @@ Event OnTimer(int aiTimerID)
                 if !Utility.IsInMenuMode() && (kyleAct == None || (!kyleAct.IsInDialogueWithPlayer() && !kyleAct.IsTalking()))
                     ForceAllLostHillsPAAliases()
                     introScene.Start()
-                elseif sceneWaitTicks < 4
+                elseif sceneWaitTicks < 15
                     sceneWaitTicks += 1
                     StartTimer(1.5, 91)
                 endif
@@ -637,11 +798,14 @@ Event OnTimer(int aiTimerID)
     elseif aiTimerID == 92
         Scene confSceneLH = Game.GetFormFromFile(0x000D7400, "Vault13Chronicles.esp") as Scene
         Actor captorAct = Game.GetFormFromFile(0x00003611, "Vault13Chronicles.esp") as Actor
-        if Self.IsRunning() && confSceneLH != None && Self.GetStage() >= 20 && Self.GetStage() < 25 && !bOldTownCampTruce && !bLorenzoRescued && !bOldTownCampHostile && !Self.IsStageDone(16) && !Self.IsStageDone(17) && !Self.IsStageDone(18) && !Self.IsStageDone(21)
+        if Self.IsRunning() && confSceneLH != None && IsLorenzoMissionAuthorized() && Self.GetStage() >= 20 && Self.GetStage() < 25 && !bOldTownCampTruce && !bLorenzoRescued && !bOldTownCampHostile && !Self.IsStageDone(16) && !Self.IsStageDone(17) && !Self.IsStageDone(18) && !Self.IsStageDone(21)
             if !confSceneLH.IsPlaying() && !Utility.IsInMenuMode() && captorAct != None && !captorAct.IsDead() && !captorAct.IsInCombat() && !captorAct.IsInDialogueWithPlayer() && !captorAct.IsTalking()
                 ForceQuestAlias(13, 0x00003611)
                 captorAct.AllowPCDialogue(True)
                 confSceneLH.Start()
+            elseif !confSceneLH.IsPlaying() && sceneWaitTicks < 15 && captorAct != None && !captorAct.IsDead() && !captorAct.IsInCombat()
+                sceneWaitTicks += 1
+                StartTimer(1.0, 92)
             endif
         endif
     elseif aiTimerID == 97
@@ -661,8 +825,8 @@ Event OnTimer(int aiTimerID)
         Actor kyleAct94 = Game.GetFormFromFile(0x00002B33, "Vault13Chronicles.esp") as Actor
         if (introScene94 != None && introScene94.IsPlaying()) || Utility.IsInMenuMode() || (kyleAct94 != None && (kyleAct94.IsInDialogueWithPlayer() || kyleAct94.IsTalking()))
             StartTimer(3.0, 94)
-        elseif Self.GetStage() < 20
-            Self.SetStage(20)
+        elseif Self.GetStage() < 20 || !IsLorenzoMissionAuthorized()
+            ActivateBrotherhoodStage20()
         endif
     elseif aiTimerID == 96
         bShackApproachCooldown = False
@@ -749,33 +913,24 @@ Event OnStageSet(int auiStageID, int auiItemID)
             StartTimer(0.25, 98)
         endif
     elseif auiStageID == 20
-        if IsObjectiveDisplayed(11)
-            SetObjectiveCompleted(11, True)
-            SetObjectiveDisplayed(11, False, False)
-        endif
-        if IsObjectiveDisplayed(12)
-            SetObjectiveCompleted(12, True)
-            SetObjectiveDisplayed(12, False, False)
-        endif
-        ObjectReference hubMk = Game.GetFormFromFile(0x0000341D, "Vault13Chronicles.esp") as ObjectReference
-        if hubMk != None
-            hubMk.EnableNoWait()
-            if !hubMk.IsMapMarkerVisible()
-                hubMk.AddToMap(False)
+        Actor pl20 = Game.GetPlayer()
+        Cell lhC20 = Game.GetFormFromFile(0x00002B00, "Vault13Chronicles.esp") as Cell
+        if pl20 != None && lhC20 != None && pl20.GetParentCell() == lhC20
+            bAuthorizedByBrotherhood = True
+            if !Self.IsStageDone(11)
+                Self.SetStage(11)
             endif
         endif
-        if !IsObjectiveDisplayed(20)
-            SetObjectiveDisplayed(20, True, False)
+        if !IsLorenzoMissionAuthorized()
+            DirectPlayerToBrotherhoodHQ()
+            return
         endif
-        if !IsObjectiveDisplayed(21)
-            SetObjectiveDisplayed(21, True, False)
-        endif
-        Self.SetActive(True)
-        if !bStg20Notified
-            bStg20Notified = True
-            Debug.Notification("Side Quest: Lost Hills Honor of Steel - Obtain a Systolic Motivator (Level 1) or rescue Initiate Lorenzo in Old Town (The Hub) to earn a T-51b.")
-        endif
+        ActivateBrotherhoodStage20()
     elseif auiStageID == 22
+        bAuthorizedByBrotherhood = True
+        if !Self.IsStageDone(11)
+            Self.SetStage(11)
+        endif
         if IsObjectiveDisplayed(11)
             SetObjectiveCompleted(11, True)
             SetObjectiveDisplayed(11, False, False)

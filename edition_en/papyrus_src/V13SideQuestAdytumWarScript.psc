@@ -115,6 +115,10 @@ Function RefreshAdytumWarLayout()
         return
     endif
     Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
+    ActorValue aggrLayAV = Game.GetFormFromFile(0x000002BC, "Fallout4.esm") as ActorValue
+    ActorValue confLayAV = Game.GetFormFromFile(0x000002BD, "Fallout4.esm") as ActorValue
+    ActorValue asstLayAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
     Actor zimmAct = Game.GetFormFromFile(0x00003621, "Vault13Chronicles.esp") as Actor
     if zimmAct != None && !zimmAct.IsDead() && zimmAct.Is3DLoaded()
         if !zimmAct.IsInCombat() && !zimmAct.IsTalking()
@@ -131,33 +135,145 @@ Function RefreshAdytumWarLayout()
                 razorAct.SetPosition(2200.0, -31600.0, 40.0)
                 razorAct.SetAngle(0.0, 0.0, 270.0)
             endif
+            Form roadLeathers = Game.GetFormFromFile(0x000AF0E2, "Fallout4.esm")
+            if roadLeathers != None && !razorAct.IsEquipped(roadLeathers)
+                Outfit razorOtft = Game.GetFormFromFile(0x0000103B, "Vault13Chronicles.esp") as Outfit
+                if razorOtft != None
+                    razorAct.SetOutfit(razorOtft, False)
+                endif
+                if razorAct.GetItemCount(roadLeathers) == 0
+                    razorAct.AddItem(roadLeathers, 1, True)
+                endif
+                razorAct.EquipItem(roadLeathers, False, True)
+                int[] razorPieces = new int[5]
+                razorPieces[0] = 0x0007B9C6
+                razorPieces[1] = 0x0007B9C7
+                razorPieces[2] = 0x0007B9C3
+                razorPieces[3] = 0x0007B9C4
+                razorPieces[4] = 0x0007B9C5
+                int rpIdx = 0
+                while rpIdx < 5
+                    Form rpItem = Game.GetFormFromFile(razorPieces[rpIdx], "Fallout4.esm")
+                    if rpItem != None
+                        if razorAct.GetItemCount(rpItem) == 0
+                            razorAct.AddItem(rpItem, 1, True)
+                        endif
+                        razorAct.EquipItem(rpItem, False, True)
+                    endif
+                    rpIdx += 1
+                endwhile
+                Form oldGreaser = Game.GetFormFromFile(0x0014BF50, "Fallout4.esm")
+                if oldGreaser != None && razorAct.GetItemCount(oldGreaser) > 0
+                    razorAct.RemoveItem(oldGreaser, razorAct.GetItemCount(oldGreaser), True)
+                endif
+            endif
+        endif
+    endif
+    Actor bladesMAct = Game.GetFormFromFile(0x0000366A, "Vault13Chronicles.esp") as Actor
+    if bladesMAct != None && !bladesMAct.IsDead() && bladesMAct.Is3DLoaded()
+        if !bladesMAct.IsInCombat() && !bladesMAct.IsTalking()
+            if Math.Abs(bladesMAct.GetPositionX() - 2340.0) > 55.0 || Math.Abs(bladesMAct.GetPositionY() + 31440.0) > 55.0
+                bladesMAct.SetPosition(2340.0, -31440.0, 40.0)
+                bladesMAct.SetAngle(0.0, 0.0, 255.0)
+            endif
+        endif
+    endif
+    Actor bladesFAct = Game.GetFormFromFile(0x0000366B, "Vault13Chronicles.esp") as Actor
+    if bladesFAct != None && !bladesFAct.IsDead() && bladesFAct.Is3DLoaded()
+        if !bladesFAct.IsInCombat() && !bladesFAct.IsTalking()
+            if Math.Abs(bladesFAct.GetPositionX() - 2340.0) > 55.0 || Math.Abs(bladesFAct.GetPositionY() + 31760.0) > 55.0
+                bladesFAct.SetPosition(2340.0, -31760.0, 40.0)
+                bladesFAct.SetAngle(0.0, 0.0, 285.0)
+            endif
         endif
     endif
     Actor calebAct = Game.GetFormFromFile(0x00003622, "Vault13Chronicles.esp") as Actor
+    Actor regGuardAct = Game.GetFormFromFile(0x00003623, "Vault13Chronicles.esp") as Actor
     if calebAct != None && !calebAct.IsDead()
         if !bRegulatorsTurnedHostile && Self.GetStage() < 30
-            if calebAct.Is3DLoaded() && playerFact != None && !calebAct.IsInFaction(playerFact)
-                calebAct.AddToFaction(playerFact)
-            endif
-            if calebAct.Is3DLoaded() && !calebAct.IsInCombat() && !calebAct.IsTalking()
-                if Math.Abs(calebAct.GetPositionX() + 8400.0) > 55.0 || Math.Abs(calebAct.GetPositionY() + 34650.0) > 55.0
-                    calebAct.SetPosition(-8400.0, -34650.0, 40.0)
-                    calebAct.SetAngle(0.0, 0.0, 45.0)
+            if calebAct.Is3DLoaded()
+                if raiderFact != None && calebAct.IsInFaction(raiderFact)
+                    calebAct.RemoveFromFaction(raiderFact)
                 endif
+                if playerFact != None && !calebAct.IsInFaction(playerFact)
+                    calebAct.AddToFaction(playerFact)
+                endif
+                if aggrLayAV != None
+                    calebAct.SetValue(aggrLayAV, 0.0)
+                endif
+                if !calebAct.IsInCombat() && !calebAct.IsTalking()
+                    if Math.Abs(calebAct.GetPositionX() + 8400.0) > 55.0 || Math.Abs(calebAct.GetPositionY() + 34650.0) > 55.0
+                        calebAct.SetPosition(-8400.0, -34650.0, 40.0)
+                        calebAct.SetAngle(0.0, 0.0, 45.0)
+                    endif
+                endif
+            endif
+        elseif bRegulatorsTurnedHostile || Self.GetStage() == 30
+            if playerFact != None && calebAct.IsInFaction(playerFact)
+                calebAct.RemoveFromFaction(playerFact)
+            endif
+            if raiderFact != None && !calebAct.IsInFaction(raiderFact)
+                calebAct.AddToFaction(raiderFact)
+            endif
+            if aggrLayAV != None
+                calebAct.SetValue(aggrLayAV, 1.0)
+            endif
+            if confLayAV != None
+                calebAct.SetValue(confLayAV, 4.0)
+            endif
+            if asstLayAV != None
+                calebAct.SetValue(asstLayAV, 2.0)
+            endif
+            calebAct.EvaluatePackage()
+            if regGuardAct != None && calebAct.GetCombatTarget() == regGuardAct
+                calebAct.StopCombat()
+            endif
+            if calebAct.Is3DLoaded() && !calebAct.IsInCombat()
+                calebAct.StartCombat(pWar)
             endif
         endif
     endif
-    Actor regGuardAct = Game.GetFormFromFile(0x00003623, "Vault13Chronicles.esp") as Actor
     if regGuardAct != None && !regGuardAct.IsDead()
         if !bRegulatorsTurnedHostile && Self.GetStage() < 30
-            if regGuardAct.Is3DLoaded() && playerFact != None && !regGuardAct.IsInFaction(playerFact)
-                regGuardAct.AddToFaction(playerFact)
+            if regGuardAct.Is3DLoaded()
+                if raiderFact != None && regGuardAct.IsInFaction(raiderFact)
+                    regGuardAct.RemoveFromFaction(raiderFact)
+                endif
+                if playerFact != None && !regGuardAct.IsInFaction(playerFact)
+                    regGuardAct.AddToFaction(playerFact)
+                endif
+                if aggrLayAV != None
+                    regGuardAct.SetValue(aggrLayAV, 0.0)
+                endif
+                if !regGuardAct.IsInCombat()
+                    if Math.Abs(regGuardAct.GetPositionX() + 8220.0) > 55.0 || Math.Abs(regGuardAct.GetPositionY() + 34520.0) > 55.0
+                        regGuardAct.SetPosition(-8220.0, -34520.0, 40.0)
+                        regGuardAct.SetAngle(0.0, 0.0, 45.0)
+                    endif
+                endif
+            endif
+        elseif bRegulatorsTurnedHostile || Self.GetStage() == 30
+            if playerFact != None && regGuardAct.IsInFaction(playerFact)
+                regGuardAct.RemoveFromFaction(playerFact)
+            endif
+            if raiderFact != None && !regGuardAct.IsInFaction(raiderFact)
+                regGuardAct.AddToFaction(raiderFact)
+            endif
+            if aggrLayAV != None
+                regGuardAct.SetValue(aggrLayAV, 1.0)
+            endif
+            if confLayAV != None
+                regGuardAct.SetValue(confLayAV, 4.0)
+            endif
+            if asstLayAV != None
+                regGuardAct.SetValue(asstLayAV, 2.0)
+            endif
+            regGuardAct.EvaluatePackage()
+            if calebAct != None && regGuardAct.GetCombatTarget() == calebAct
+                regGuardAct.StopCombat()
             endif
             if regGuardAct.Is3DLoaded() && !regGuardAct.IsInCombat()
-                if Math.Abs(regGuardAct.GetPositionX() + 8220.0) > 55.0 || Math.Abs(regGuardAct.GetPositionY() + 34520.0) > 55.0
-                    regGuardAct.SetPosition(-8220.0, -34520.0, 40.0)
-                    regGuardAct.SetAngle(0.0, 0.0, 45.0)
-                endif
+                regGuardAct.StartCombat(pWar)
             endif
         endif
     endif
@@ -171,33 +287,59 @@ Function TurnRegulatorsHostile()
     endif
     Actor player = Game.GetPlayer()
     Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggressionAV = Game.GetFormFromFile(0x000002BC, "Fallout4.esm") as ActorValue
     ActorValue confidenceAV = Game.GetFormFromFile(0x000002BD, "Fallout4.esm") as ActorValue
+    ActorValue assistanceAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
     Actor calebAct = Game.GetFormFromFile(0x00003622, "Vault13Chronicles.esp") as Actor
     Actor regGuardAct = Game.GetFormFromFile(0x00003623, "Vault13Chronicles.esp") as Actor
     if calebAct != None && !calebAct.IsDead()
         if playerFact != None && calebAct.IsInFaction(playerFact)
             calebAct.RemoveFromFaction(playerFact)
         endif
+        if raiderFact != None && !calebAct.IsInFaction(raiderFact)
+            calebAct.AddToFaction(raiderFact)
+        endif
         if aggressionAV != None
-            calebAct.SetValue(aggressionAV, 2.0)
+            calebAct.SetValue(aggressionAV, 1.0)
         endif
         if confidenceAV != None
             calebAct.SetValue(confidenceAV, 4.0)
+        endif
+        if assistanceAV != None
+            calebAct.SetValue(assistanceAV, 2.0)
+        endif
+        calebAct.EvaluatePackage()
+    endif
+    if regGuardAct != None && !regGuardAct.IsDead()
+        if playerFact != None && regGuardAct.IsInFaction(playerFact)
+            regGuardAct.RemoveFromFaction(playerFact)
+        endif
+        if raiderFact != None && !regGuardAct.IsInFaction(raiderFact)
+            regGuardAct.AddToFaction(raiderFact)
+        endif
+        if aggressionAV != None
+            regGuardAct.SetValue(aggressionAV, 1.0)
+        endif
+        if confidenceAV != None
+            regGuardAct.SetValue(confidenceAV, 4.0)
+        endif
+        if assistanceAV != None
+            regGuardAct.SetValue(assistanceAV, 2.0)
+        endif
+        regGuardAct.EvaluatePackage()
+    endif
+    if calebAct != None && !calebAct.IsDead()
+        if regGuardAct != None && calebAct.GetCombatTarget() == regGuardAct
+            calebAct.StopCombat()
         endif
         if player != None && calebAct.Is3DLoaded()
             calebAct.StartCombat(player)
         endif
     endif
     if regGuardAct != None && !regGuardAct.IsDead()
-        if playerFact != None && regGuardAct.IsInFaction(playerFact)
-            regGuardAct.RemoveFromFaction(playerFact)
-        endif
-        if aggressionAV != None
-            regGuardAct.SetValue(aggressionAV, 2.0)
-        endif
-        if confidenceAV != None
-            regGuardAct.SetValue(confidenceAV, 4.0)
+        if calebAct != None && regGuardAct.GetCombatTarget() == calebAct
+            regGuardAct.StopCombat()
         endif
         if player != None && regGuardAct.Is3DLoaded()
             regGuardAct.StartCombat(player)
@@ -240,6 +382,26 @@ Function GrantBladesWeapons()
         endif
         if aCell != None && razorAct.GetItemCount(aCell) < 40
             razorAct.AddItem(aCell, 60, True)
+        endif
+    endif
+    Actor bladesMG = Game.GetFormFromFile(0x0000366A, "Vault13Chronicles.esp") as Actor
+    if bladesMG != None && !bladesMG.IsDead()
+        if wLaser != None && bladesMG.GetItemCount(wLaser) == 0
+            bladesMG.AddItem(wLaser, 1, True)
+            bladesMG.EquipItem(wLaser, False, True)
+        endif
+        if aCell != None && bladesMG.GetItemCount(aCell) < 40
+            bladesMG.AddItem(aCell, 60, True)
+        endif
+    endif
+    Actor bladesFG = Game.GetFormFromFile(0x0000366B, "Vault13Chronicles.esp") as Actor
+    if bladesFG != None && !bladesFG.IsDead()
+        if wLaser != None && bladesFG.GetItemCount(wLaser) == 0
+            bladesFG.AddItem(wLaser, 1, True)
+            bladesFG.EquipItem(wLaser, False, True)
+        endif
+        if aCell != None && bladesFG.GetItemCount(aCell) < 40
+            bladesFG.AddItem(aCell, 60, True)
         endif
     endif
     if IsObjectiveDisplayed(26)

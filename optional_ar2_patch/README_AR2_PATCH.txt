@@ -1,6 +1,6 @@
 ===============================================================================
 VAULT 13 CHRONICLES / CRONICAS DEL REFUGIO 13
-Optional America Rising 2 Entrance Relocation Patch (v1.0.4)
+Optional America Rising 2 Entrance Relocation Patch (v2.0.0)
 ===============================================================================
 
 [ENGLISH]
@@ -18,7 +18,7 @@ Key Technical Notes:
   (no America Rising 2 master dependency required).
 - Universal Compatibility: HEDR v1.00 + BTDX v1 (GNRL) BA2 archive, compatible
   with both Fallout 4 1.10.163 (Pre-Next-Gen / GOG) and 1.10.980+ (Next-Gen / AE).
-- Safe for BOTH new games and ongoing v1.0.x saves (existing saves auto-shift
+- Safe for BOTH new games and ongoing v2.0.0+ saves (existing saves auto-shift
   the exterior bunker on load).
 
 Installation:
@@ -45,7 +45,7 @@ Notas tecnicas:
   depende de America Rising 2 como maestro).
 - Compatibilidad universal: cabecera HEDR v1.00 y archivo BA2 BTDX v1 (GNRL),
   valido tanto para Fallout 4 1.10.163 (Pre-Next-Gen / GOG) como 1.10.980+.
-- Compatible tanto con partidas nuevas como con partidas en curso v1.0.x
+- Compatible tanto con partidas nuevas como con partidas en curso v2.0.0+
   (reubica automaticamente las piezas exteriores al cargar).
 
 Instalacion:

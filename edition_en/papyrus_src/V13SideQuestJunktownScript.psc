@@ -124,9 +124,18 @@ Function EnsureKillianStage30Marker()
             killianAct.AllowPCDialogue(True)
             killianAct.BlockActivation(False, False)
             if !killianAct.IsInCombat() && !killianAct.IsTalking()
-                if Math.Abs(killianAct.GetPositionX() - 8980.0) > 120.0 || Math.Abs(killianAct.GetPositionY() - 5750.0) > 120.0
-                    killianAct.SetPosition(8980.0, 5750.0, 80.0)
+                if Math.Abs(killianAct.GetPositionX() - 8980.0) > 120.0 || Math.Abs(killianAct.GetPositionY() - 5750.0) > 120.0 || Math.Abs(killianAct.GetPositionZ() - 80.0) > 18.0
+                    ObjectReference junkFT30 = Game.GetFormFromFile(0x0000351C, "Vault13Chronicles.esp") as ObjectReference
+                    if junkFT30 != None
+                        if Math.Abs(junkFT30.GetPositionX() - 7500.0) > 10.0 || Math.Abs(junkFT30.GetPositionY() - 5500.0) > 10.0 || Math.Abs(junkFT30.GetPositionZ() - 80.0) > 10.0
+                            junkFT30.SetPosition(7500.0, 5500.0, 80.0)
+                        endif
+                        killianAct.MoveTo(junkFT30, 1480.0, 250.0, 0.0, false)
+                    else
+                        killianAct.SetPosition(8980.0, 5750.0, 80.0)
+                    endif
                     killianAct.SetAngle(0.0, 0.0, 270.0)
+                    killianAct.EvaluatePackage(True)
                 endif
             endif
         endif
@@ -499,13 +508,13 @@ Function DismissTychoToJunktown(bool abShowNotification)
         if followerStateAV != None
             tychoAct.SetValue(followerStateAV, 2.0)
         endif
-        if junkFT != None && (v13Wrld == None || tychoAct.GetWorldSpace() != v13Wrld || tychoAct.IsInInterior() || abShowNotification)
-            tychoAct.MoveTo(junkFT, 120.0, 220.0, 0.0, false)
+        if junkFT != None && (v13Wrld == None || tychoAct.GetWorldSpace() != v13Wrld || tychoAct.IsInInterior() || abShowNotification || Math.Abs(tychoAct.GetPositionX() - 5750.0) > 600.0 || Math.Abs(tychoAct.GetPositionY() - 5850.0) > 600.0 || Math.Abs(tychoAct.GetPositionZ() - 80.0) > 24.0)
+            if Math.Abs(junkFT.GetPositionX() - 7500.0) > 10.0 || Math.Abs(junkFT.GetPositionY() - 5500.0) > 10.0 || Math.Abs(junkFT.GetPositionZ() - 80.0) > 10.0
+                junkFT.SetPosition(7500.0, 5500.0, 80.0)
+            endif
+            tychoAct.MoveTo(junkFT, -1750.0, 350.0, 0.0, false)
         endif
-        if v13Wrld != None && tychoAct.GetWorldSpace() == v13Wrld && tychoAct.Is3DLoaded()
-            tychoAct.SetPosition(5750.0, 5850.0, 80.0)
-            tychoAct.SetAngle(0.0, 0.0, 90.0)
-        endif
+        tychoAct.SetAngle(0.0, 0.0, 90.0)
         tychoAct.EvaluatePackage(True)
     endif
     if abShowNotification
@@ -2398,33 +2407,59 @@ Function TriggerKenjiCampHostile()
     endif
     Actor player = Game.GetPlayer()
     Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     ActorValue confAV = Game.GetConfidenceAV()
+    ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
     Actor kenjiAct = Game.GetFormFromFile(0x000035C4, "Vault13Chronicles.esp") as Actor
     Actor skullAct = Game.GetFormFromFile(0x000035C5, "Vault13Chronicles.esp") as Actor
     if kenjiAct != None && !kenjiAct.IsDead()
         if playerFact != None && kenjiAct.IsInFaction(playerFact)
             kenjiAct.RemoveFromFaction(playerFact)
         endif
+        if raiderFact != None && !kenjiAct.IsInFaction(raiderFact)
+            kenjiAct.AddToFaction(raiderFact)
+        endif
         if aggrAV != None
-            kenjiAct.SetValue(aggrAV, 2.0)
+            kenjiAct.SetValue(aggrAV, 1.0)
         endif
         if confAV != None
             kenjiAct.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            kenjiAct.SetValue(asstAV, 2.0)
+        endif
+        kenjiAct.EvaluatePackage()
+    endif
+    if skullAct != None && !skullAct.IsDead()
+        if playerFact != None && skullAct.IsInFaction(playerFact)
+            skullAct.RemoveFromFaction(playerFact)
+        endif
+        if raiderFact != None && !skullAct.IsInFaction(raiderFact)
+            skullAct.AddToFaction(raiderFact)
+        endif
+        if aggrAV != None
+            skullAct.SetValue(aggrAV, 1.0)
+        endif
+        if confAV != None
+            skullAct.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            skullAct.SetValue(asstAV, 2.0)
+        endif
+        skullAct.EvaluatePackage()
+    endif
+    if kenjiAct != None && !kenjiAct.IsDead()
+        if skullAct != None && kenjiAct.GetCombatTarget() == skullAct
+            kenjiAct.StopCombat()
         endif
         if player != None && kenjiAct.Is3DLoaded()
             kenjiAct.StartCombat(player)
         endif
     endif
     if skullAct != None && !skullAct.IsDead()
-        if playerFact != None && skullAct.IsInFaction(playerFact)
-            skullAct.RemoveFromFaction(playerFact)
-        endif
-        if aggrAV != None
-            skullAct.SetValue(aggrAV, 2.0)
-        endif
-        if confAV != None
-            skullAct.SetValue(confAV, 4.0)
+        if kenjiAct != None && skullAct.GetCombatTarget() == kenjiAct
+            skullAct.StopCombat()
         endif
         if player != None && skullAct.Is3DLoaded()
             skullAct.StartCombat(player)
@@ -2464,6 +2499,12 @@ Function RefreshJunktownSettlementLayout()
     if !IsPlayerInVault13Space()
         return
     endif
+    ObjectReference junkFT = Game.GetFormFromFile(0x0000351C, "Vault13Chronicles.esp") as ObjectReference
+    if junkFT != None
+        if Math.Abs(junkFT.GetPositionX() - 7500.0) > 10.0 || Math.Abs(junkFT.GetPositionY() - 5500.0) > 10.0 || Math.Abs(junkFT.GetPositionZ() - 80.0) > 10.0
+            junkFT.SetPosition(7500.0, 5500.0, 80.0)
+        endif
+    endif
     Actor killianAct = Game.GetFormFromFile(0x000035C0, "Vault13Chronicles.esp") as Actor
     if killianAct != None && !killianAct.IsDead()
         if killianAct.IsDisabled()
@@ -2473,10 +2514,14 @@ Function RefreshJunktownSettlementLayout()
             killianAct.AllowPCDialogue(True)
             killianAct.BlockActivation(False, False)
             if !killianAct.IsInCombat() && !killianAct.IsTalking()
-                if Math.Abs(killianAct.GetPositionX() - 8980.0) > 45.0 || Math.Abs(killianAct.GetPositionY() - 5750.0) > 45.0
-                    killianAct.SetPosition(8980.0, 5750.0, 80.0)
+                if Math.Abs(killianAct.GetPositionX() - 8980.0) > 60.0 || Math.Abs(killianAct.GetPositionY() - 5750.0) > 60.0 || Math.Abs(killianAct.GetPositionZ() - 80.0) > 18.0
+                    if junkFT != None
+                        killianAct.MoveTo(junkFT, 1480.0, 250.0, 0.0, false)
+                    else
+                        killianAct.SetPosition(8980.0, 5750.0, 80.0)
+                    endif
                     killianAct.SetAngle(0.0, 0.0, 270.0)
-                    killianAct.EvaluatePackage()
+                    killianAct.EvaluatePackage(True)
                 elseif Math.Abs(killianAct.GetAngleZ() - 270.0) > 35.0 && Math.Abs(killianAct.GetAngleZ() - 270.0) < 325.0
                     killianAct.SetAngle(0.0, 0.0, 270.0)
                 endif
@@ -2494,10 +2539,14 @@ Function RefreshJunktownSettlementLayout()
             larsAct.AllowPCDialogue(True)
             larsAct.BlockActivation(False, False)
             if !larsAct.IsInCombat() && !larsAct.IsTalking()
-                if Math.Abs(larsAct.GetPositionX() - 5950.0) > 45.0 || Math.Abs(larsAct.GetPositionY() - 3650.0) > 45.0
-                    larsAct.SetPosition(5950.0, 3650.0, 80.0)
+                if Math.Abs(larsAct.GetPositionX() - 5950.0) > 60.0 || Math.Abs(larsAct.GetPositionY() - 3650.0) > 60.0 || Math.Abs(larsAct.GetPositionZ() - 80.0) > 18.0
+                    if junkFT != None
+                        larsAct.MoveTo(junkFT, -1550.0, -1850.0, 0.0, false)
+                    else
+                        larsAct.SetPosition(5950.0, 3650.0, 80.0)
+                    endif
                     larsAct.SetAngle(0.0, 0.0, 45.0)
-                    larsAct.EvaluatePackage()
+                    larsAct.EvaluatePackage(True)
                 elseif Math.Abs(larsAct.GetAngleZ() - 45.0) > 35.0 && Math.Abs(larsAct.GetAngleZ() - 45.0) < 325.0
                     larsAct.SetAngle(0.0, 0.0, 45.0)
                 endif
@@ -2515,9 +2564,14 @@ Function RefreshJunktownSettlementLayout()
         if IsPlayerInVault13Space()
             RefreshTychoCompanionGear(tychoAct)
             if TychoState == 0 && iSavedTychoState == 0 && tychoAct.Is3DLoaded() && !tychoAct.IsInCombat()
-                if Math.Abs(tychoAct.GetPositionX() - 5750.0) > 600.0 || Math.Abs(tychoAct.GetPositionY() - 5850.0) > 600.0
-                    tychoAct.SetPosition(5750.0, 5850.0, 80.0)
+                if Math.Abs(tychoAct.GetPositionX() - 5750.0) > 600.0 || Math.Abs(tychoAct.GetPositionY() - 5850.0) > 600.0 || Math.Abs(tychoAct.GetPositionZ() - 80.0) > 24.0
+                    if junkFT != None
+                        tychoAct.MoveTo(junkFT, -1750.0, 350.0, 0.0, false)
+                    else
+                        tychoAct.SetPosition(5750.0, 5850.0, 80.0)
+                    endif
                     tychoAct.SetAngle(0.0, 0.0, 90.0)
+                    tychoAct.EvaluatePackage(True)
                 endif
             endif
         else
@@ -2572,8 +2626,12 @@ Function RefreshJunktownSettlementLayout()
         if noteRef == None
             noteRef = Game.FindClosestReferenceOfType(noteBase, 7920.0, 5700.0, 80.0, 600.0)
         endif
-        if noteRef != None && noteRef.GetContainer() == None
-            noteRef.SetPosition(9210.0, 5916.0, 136.5)
+        if noteRef != None && noteRef.Is3DLoaded() && noteRef.GetContainer() == None
+            if Math.Abs(noteRef.GetPositionX() - 9210.0) > 25.0 || Math.Abs(noteRef.GetPositionY() - 5916.0) > 25.0 || noteRef.GetPositionZ() < 126.0 || noteRef.GetPositionZ() > 146.0
+                noteRef.SetPosition(9210.0, 5916.0, 136.5)
+                noteRef.SetAngle(0.0, 0.0, 0.0)
+            endif
+            noteRef.SetMotionType(noteRef.Motion_Keyframed, False)
         endif
     endif
 EndFunction

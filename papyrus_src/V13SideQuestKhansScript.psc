@@ -135,7 +135,11 @@ Function RefreshKhansSettlementLayout()
     if noteBase != None
         ObjectReference noteRef = Game.FindClosestReferenceOfType(noteBase, 21640.0, 18580.0, 200.0, 400.0)
         if noteRef != None && noteRef.Is3DLoaded() && noteRef.GetContainer() == None
-            noteRef.SetPosition(21670.0, 18576.0, 256.5)
+            if Math.Abs(noteRef.GetPositionX() - 21670.0) > 25.0 || Math.Abs(noteRef.GetPositionY() - 18576.0) > 25.0 || noteRef.GetPositionZ() < 246.0 || noteRef.GetPositionZ() > 266.0
+                noteRef.SetPosition(21670.0, 18576.0, 256.5)
+                noteRef.SetAngle(0.0, 0.0, 0.0)
+            endif
+            noteRef.SetMotionType(noteRef.Motion_Keyframed, False)
         endif
     endif
     Actor tolanAct = Game.GetFormFromFile(0x000035CE, "Vault13Chronicles.esp") as Actor
@@ -434,33 +438,59 @@ Function TriggerTolanCampHostile()
     endif
     Actor player = Game.GetPlayer()
     Faction playerFact = Game.GetFormFromFile(0x0001C21C, "Fallout4.esm") as Faction
+    Faction raiderFact = Game.GetFormFromFile(0x0001CBED, "Fallout4.esm") as Faction
     ActorValue aggrAV = Game.GetAggressionAV()
     ActorValue confAV = Game.GetConfidenceAV()
+    ActorValue asstAV = Game.GetFormFromFile(0x000002BF, "Fallout4.esm") as ActorValue
     Actor tolanAct = Game.GetFormFromFile(0x000035CE, "Vault13Chronicles.esp") as Actor
     Actor khanAct = Game.GetFormFromFile(0x000035CF, "Vault13Chronicles.esp") as Actor
     if tolanAct != None && !tolanAct.IsDead()
         if playerFact != None && tolanAct.IsInFaction(playerFact)
             tolanAct.RemoveFromFaction(playerFact)
         endif
+        if raiderFact != None && !tolanAct.IsInFaction(raiderFact)
+            tolanAct.AddToFaction(raiderFact)
+        endif
         if aggrAV != None
-            tolanAct.SetValue(aggrAV, 2.0)
+            tolanAct.SetValue(aggrAV, 1.0)
         endif
         if confAV != None
             tolanAct.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            tolanAct.SetValue(asstAV, 2.0)
+        endif
+        tolanAct.EvaluatePackage()
+    endif
+    if khanAct != None && !khanAct.IsDead()
+        if playerFact != None && khanAct.IsInFaction(playerFact)
+            khanAct.RemoveFromFaction(playerFact)
+        endif
+        if raiderFact != None && !khanAct.IsInFaction(raiderFact)
+            khanAct.AddToFaction(raiderFact)
+        endif
+        if aggrAV != None
+            khanAct.SetValue(aggrAV, 1.0)
+        endif
+        if confAV != None
+            khanAct.SetValue(confAV, 4.0)
+        endif
+        if asstAV != None
+            khanAct.SetValue(asstAV, 2.0)
+        endif
+        khanAct.EvaluatePackage()
+    endif
+    if tolanAct != None && !tolanAct.IsDead()
+        if khanAct != None && tolanAct.GetCombatTarget() == khanAct
+            tolanAct.StopCombat()
         endif
         if player != None && tolanAct.Is3DLoaded()
             tolanAct.StartCombat(player)
         endif
     endif
     if khanAct != None && !khanAct.IsDead()
-        if playerFact != None && khanAct.IsInFaction(playerFact)
-            khanAct.RemoveFromFaction(playerFact)
-        endif
-        if aggrAV != None
-            khanAct.SetValue(aggrAV, 2.0)
-        endif
-        if confAV != None
-            khanAct.SetValue(confAV, 4.0)
+        if tolanAct != None && khanAct.GetCombatTarget() == tolanAct
+            khanAct.StopCombat()
         endif
         if player != None && khanAct.Is3DLoaded()
             khanAct.StartCombat(player)

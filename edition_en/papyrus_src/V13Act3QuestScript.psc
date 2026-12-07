@@ -15,6 +15,8 @@ int jacorenAct3WaitTicks = 0
 bool bAct3BriefingAutoQueued = false
 int lastAppliedAct3Stage = 0
 bool bMaxsonScenePlayingSeen = false
+bool bZAXDataRecognizedByVree = false
+bool bMaxsonDiaryRecognized = false
 
 Function SilenceMathiaIfTalking()
     if bMaxsonCouncilDone || Self.GetStage() >= 30
@@ -848,6 +850,20 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     ObjectReference liftTo4Ref = Game.GetFormFromFile(0x00002B43, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference liftTo3Ref = Game.GetFormFromFile(0x00002B44, "Vault13Chronicles.esp") as ObjectReference
     if akSender == vreeRef
+        if !bZAXDataRecognizedByVree
+            Actor playerV = Game.GetPlayer()
+            Form zaxHoloV = Game.GetFormFromFile(0x00001523, "Vault13Chronicles.esp")
+            Form fevLogBookV = Game.GetFormFromFile(0x00001521, "Vault13Chronicles.esp")
+            if playerV != None && ((zaxHoloV != None && playerV.GetItemCount(zaxHoloV) > 0) || (fevLogBookV != None && playerV.GetItemCount(fevLogBookV) > 0))
+                bZAXDataRecognizedByVree = true
+                Form cellsV = Game.GetFormFromFile(0x000C1897, "Fallout4.esm")
+                if cellsV != None
+                    playerV.AddItem(cellsV, 40, false)
+                endif
+                Game.RewardPlayerXP(250, false)
+                Debug.Notification("[Head Scribe Vree] The West Tek and ZAX 1.2 data corroborate 100% FEV sterility! (+40 Fusion Cells / +250 XP)")
+            endif
+        endif
         if !Self.IsRunning() && !Self.IsCompleted()
             Self.Start()
             if Self.GetStage() < 20
@@ -857,6 +873,19 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         ForceAllAct3Aliases()
         StartTimer(1.2, 91)
     elseif akSender == maxsonRef
+        if !bMaxsonDiaryRecognized
+            Actor playerM = Game.GetPlayer()
+            Form maxsonDiaryM = Game.GetFormFromFile(0x00001520, "Vault13Chronicles.esp")
+            if playerM != None && maxsonDiaryM != None && playerM.GetItemCount(maxsonDiaryM) > 0
+                bMaxsonDiaryRecognized = true
+                Form capsM = Game.GetFormFromFile(0x0000000F, "Fallout4.esm")
+                if capsM != None
+                    playerM.AddItem(capsM, 500, false)
+                endif
+                Game.RewardPlayerXP(250, false)
+                Debug.Notification("[High Elder John Maxson] 'My grandfather Roger Maxson's original diary from West Tek... The Brotherhood honors your deed.' (+500 Caps / +250 XP)")
+            endif
+        endif
         if !Self.IsRunning() && !Self.IsCompleted()
             Self.Start()
             if Self.GetStage() < 20

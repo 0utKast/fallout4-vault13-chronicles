@@ -28,6 +28,16 @@ bool bZAXSpeakerMovedV2 = False
 bool bZAXConversed = False
 bool bLostHillsOutfitsRefreshedV4 = False
 int zaxPendingAction = 0
+bool bZAXUplinkAuthorized = False
+bool bZAXHoloGranted = False
+bool bPendingLowPowerMsg = False
+bool bPendingVoiceStart = False
+bool bPendingChessMatch = False
+int pendingOverrideMsg = 0
+bool bVaultMigratedV11 = False
+ObjectReference pSpawnedAuxGenTerm = None
+bool bAuxGenPropsRelocatedV2 = False
+bool bZAXSceneObservedPlaying = False
 
 bool Function IsWestTekPowerRestored()
     return bWestTekPowerRestored
@@ -35,6 +45,10 @@ EndFunction
 
 bool Function AreFEVLogsDownloaded()
     return bFEVLogsDownloaded
+EndFunction
+
+bool Function IsZAXUplinkAuthorized()
+    return bZAXUplinkAuthorized
 EndFunction
 
 bool Function IsZAXConversed()
@@ -45,8 +59,49 @@ bool Function IsZAXVaultUnlocked()
     return bZAXVaultUnlocked
 EndFunction
 
+Function RegisterWestTekTerminalListeners()
+    Terminal genTerm = Game.GetFormFromFile(0x00001535, "Vault13Chronicles.esp") as Terminal
+    if genTerm != None
+        RegisterForRemoteEvent(genTerm, "OnMenuItemRun")
+    endif
+    Terminal viroTerm = Game.GetFormFromFile(0x00001536, "Vault13Chronicles.esp") as Terminal
+    if viroTerm != None
+        RegisterForRemoteEvent(viroTerm, "OnMenuItemRun")
+    endif
+    Terminal zaxTerm = Game.GetFormFromFile(0x00001537, "Vault13Chronicles.esp") as Terminal
+    if zaxTerm != None
+        RegisterForRemoteEvent(zaxTerm, "OnMenuItemRun")
+    endif
+    Scene zaxSceneReg = Game.GetFormFromFile(0x00013101, "Vault13Chronicles.esp") as Scene
+    if zaxSceneReg != None
+        RegisterForRemoteEvent(zaxSceneReg, "OnEnd")
+    endif
+EndFunction
+
+ObjectReference Function GetActiveAuxGenTerminal()
+    ObjectReference newTerm = Game.GetFormFromFile(0x0000283A, "Vault13Chronicles.esp") as ObjectReference
+    if newTerm != None
+        return newTerm
+    endif
+    if pSpawnedAuxGenTerm != None && !pSpawnedAuxGenTerm.IsDeleted()
+        return pSpawnedAuxGenTerm
+    endif
+    return Game.GetFormFromFile(0x00002830, "Vault13Chronicles.esp") as ObjectReference
+EndFunction
+
+ObjectReference Function GetActiveZAXVaultSafe()
+    ObjectReference newSafe = Game.GetFormFromFile(0x0000283B, "Vault13Chronicles.esp") as ObjectReference
+    if newSafe != None
+        return newSafe
+    endif
+    return Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
+EndFunction
+
 Function NotifyWestTekZAXQuest(bool abForceActivate = False)
     Quest wtzQ = Game.GetFormFromFile(0x0001F000, "Vault13Chronicles.esp") as Quest
+    if wtzQ != None && !wtzQ.IsRunning() && !wtzQ.IsCompleted()
+        wtzQ.Start()
+    endif
     V13SideQuestWestTekZAXScript wtzS = wtzQ as V13SideQuestWestTekZAXScript
     if wtzS != None
         wtzS.SyncFromGlowState(abForceActivate)
@@ -213,7 +268,7 @@ Function PrepareWestTekFacilityState()
         if allenCorpse.IsDisabled()
             allenCorpse.EnableNoWait()
         endif
-        if !bAllenArmorEquipped && allenCorpse.Is3DLoaded()
+        if !bAllenArmorEquipped && allenCorpse.Is3DLoaded() && !allenCorpse.IsDead()
             Outfit bosOutfit = Game.GetFormFromFile(0x000E04A0, "Fallout4.esm") as Outfit
             Form bosUniform = Game.GetFormFromFile(0x000DEDEB, "Fallout4.esm")
             if bosOutfit != None
@@ -230,6 +285,8 @@ Function PrepareWestTekFacilityState()
                     bAllenArmorEquipped = True
                 endif
             endif
+        elseif !bAllenArmorEquipped && allenCorpse.IsDead()
+            bAllenArmorEquipped = True
         endif
         if allenCorpse.Is3DLoaded() && !allenCorpse.IsDead()
             allenCorpse.KillSilent()
@@ -249,11 +306,90 @@ Function PrepareWestTekFacilityState()
         endif
     endif
 
-    ; Sync Auxiliary Generator state (0x00002820..2824)
+    ; Disable any leftover vanilla door CollisionMarkers (0x00000021) in existing saves
+    Form collMkrBase = Game.GetFormFromFile(0x00000021, "Fallout4.esm")
+    if collMkrBase != None
+        ObjectReference cm1 = Game.FindClosestReferenceOfType(collMkrBase, 3205.0, 4096.0, 267.0, 32.0)
+        if cm1 != None && !cm1.IsDisabled()
+            cm1.DisableNoWait(False)
+        endif
+        ObjectReference cm2 = Game.FindClosestReferenceOfType(collMkrBase, 2561.0, 4353.0, 260.0, 32.0)
+        if cm2 != None && !cm2.IsDisabled()
+            cm2.DisableNoWait(False)
+        endif
+        ObjectReference cm3 = Game.FindClosestReferenceOfType(collMkrBase, 2687.0, 6912.0, 268.0, 32.0)
+        if cm3 != None && !cm3.IsDisabled()
+            cm3.DisableNoWait(False)
+        endif
+    endif
+
+    ; Sync Auxiliary Generator state (0x00002820..2824) and Console (0x0000283A / fallback spawn)
     ObjectReference genBroken = Game.GetFormFromFile(0x00002820, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference genSparks = Game.GetFormFromFile(0x00002822, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference genRunning = Game.GetFormFromFile(0x00002823, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference genLight = Game.GetFormFromFile(0x00002824, "Vault13Chronicles.esp") as ObjectReference
+    if !bAuxGenPropsRelocatedV2
+        if genBroken != None && (Math.Abs(genBroken.GetPositionX() - 3345.0) > 5.0 || Math.Abs(genBroken.GetPositionY() - 4325.0) > 5.0 || Math.Abs(genBroken.GetPositionZ() - 256.0) > 5.0)
+            genBroken.DisableNoWait(False)
+            genBroken.SetScale(0.50)
+            genBroken.SetPosition(3345.0, 4325.0, 256.0)
+            genBroken.SetAngle(0.0, 0.0, 0.0)
+        endif
+        if genSparks != None && (Math.Abs(genSparks.GetPositionX() - 3295.0) > 5.0 || Math.Abs(genSparks.GetPositionY() - 4345.0) > 5.0)
+            genSparks.DisableNoWait(False)
+            genSparks.SetPosition(3295.0, 4345.0, 330.0)
+            genSparks.SetAngle(0.0, 0.0, 0.0)
+        endif
+        if genRunning != None && (Math.Abs(genRunning.GetPositionX() - 3345.0) > 5.0 || Math.Abs(genRunning.GetPositionY() - 4325.0) > 5.0 || Math.Abs(genRunning.GetPositionZ() - 256.0) > 5.0)
+            genRunning.DisableNoWait(False)
+            genRunning.SetScale(0.50)
+            genRunning.SetPosition(3345.0, 4325.0, 256.0)
+            genRunning.SetAngle(0.0, 0.0, 0.0)
+        endif
+        if genLight != None && (Math.Abs(genLight.GetPositionX() - 3265.0) > 5.0 || Math.Abs(genLight.GetPositionY() - 4355.0) > 5.0)
+            genLight.DisableNoWait(False)
+            genLight.SetPosition(3265.0, 4355.0, 365.0)
+            genLight.SetAngle(0.0, 0.0, 0.0)
+        endif
+        bAuxGenPropsRelocatedV2 = True
+    endif
+    ObjectReference oldAuxGenTerm = Game.GetFormFromFile(0x00002830, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference auxGenTermNew = Game.GetFormFromFile(0x0000283A, "Vault13Chronicles.esp") as ObjectReference
+    if auxGenTermNew != None
+        if oldAuxGenTerm != None && !oldAuxGenTerm.IsDisabled()
+            oldAuxGenTerm.DisableNoWait(False)
+        endif
+        if auxGenTermNew.IsDisabled()
+            auxGenTermNew.EnableNoWait(False)
+        endif
+        RegisterForRemoteEvent(auxGenTermNew, "OnActivate")
+    else
+        if oldAuxGenTerm != None && !oldAuxGenTerm.IsDisabled()
+            oldAuxGenTerm.DisableNoWait(False)
+        endif
+        if inWestTekPre && (pSpawnedAuxGenTerm == None || pSpawnedAuxGenTerm.IsDeleted())
+            Form xMkrBase = Game.GetFormFromFile(0x0000003B, "Fallout4.esm")
+            Terminal genTermBase = Game.GetFormFromFile(0x00001535, "Vault13Chronicles.esp") as Terminal
+            ObjectReference cellAnchor = Game.GetFormFromFile(0x00002832, "Vault13Chronicles.esp") as ObjectReference
+            if cellAnchor != None && xMkrBase != None && genTermBase != None
+                ObjectReference tmpMkr = cellAnchor.PlaceAtMe(xMkrBase, 1, False, True)
+                if tmpMkr != None
+                    tmpMkr.SetPosition(3153.23, 4380.32, 256.0)
+                    tmpMkr.SetAngle(0.0, 0.0, 90.0)
+                    tmpMkr.EnableNoWait(False)
+                    pSpawnedAuxGenTerm = tmpMkr.PlaceAtMe(genTermBase as Form, 1, True, False, False)
+                    tmpMkr.DisableNoWait(False)
+                    tmpMkr.Delete()
+                endif
+            endif
+        endif
+        if pSpawnedAuxGenTerm != None
+            if pSpawnedAuxGenTerm.IsDisabled()
+                pSpawnedAuxGenTerm.EnableNoWait(False)
+            endif
+            RegisterForRemoteEvent(pSpawnedAuxGenTerm, "OnActivate")
+        endif
+    endif
     if bWestTekPowerRestored
         if genBroken != None && !genBroken.IsDisabled()
             genBroken.DisableNoWait()
@@ -268,8 +404,14 @@ Function PrepareWestTekFacilityState()
             genLight.EnableNoWait()
         endif
     else
-        if genBroken != None && genBroken.IsDisabled()
-            genBroken.EnableNoWait()
+        if genBroken != None
+            if genBroken.GetPositionX() < 2800.0
+                if !genBroken.IsDisabled()
+                    genBroken.DisableNoWait(False)
+                endif
+            elseif genBroken.IsDisabled()
+                genBroken.EnableNoWait()
+            endif
         endif
         if genSparks != None && genSparks.IsDisabled()
             genSparks.EnableNoWait()
@@ -326,23 +468,89 @@ Function PrepareWestTekFacilityState()
         rIdx += 1
     endwhile
 
-    ObjectReference zaxSafe = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
-    if zaxSafe != None
-        if zaxSafe.IsDisabled()
-            zaxSafe.EnableNoWait()
+    ObjectReference vaultDoor = Game.GetFormFromFile(0x00002838, "Vault13Chronicles.esp") as ObjectReference
+    Form hitDoorBase = Game.GetFormFromFile(0x0003D773, "Fallout4.esm")
+    if hitDoorBase != None
+        int ldIdx = 0
+        while ldIdx < 3
+            ObjectReference legacyDoor = Game.FindClosestReferenceOfType(hitDoorBase, 3072.0, 5760.0, 512.0, 24.0)
+            if legacyDoor != None && legacyDoor != vaultDoor && !legacyDoor.IsDisabled()
+                legacyDoor.DisableNoWait(False)
+            else
+                ldIdx = 3
+            endif
+            ldIdx += 1
+        endwhile
+    endif
+
+    ObjectReference vaultLight = Game.GetFormFromFile(0x00002839, "Vault13Chronicles.esp") as ObjectReference
+    if vaultLight != None && vaultLight.IsDisabled()
+        vaultLight.EnableNoWait()
+    endif
+
+    ObjectReference oldZaxSafe = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference newZaxSafe = Game.GetFormFromFile(0x0000283B, "Vault13Chronicles.esp") as ObjectReference
+    if newZaxSafe != None
+        if oldZaxSafe != None && !oldZaxSafe.IsDisabled()
+            if !oldZaxSafe.IsLocked()
+                bZAXVaultUnlocked = True
+            endif
+            oldZaxSafe.DisableNoWait(False)
+        endif
+        if newZaxSafe.IsDisabled()
+            newZaxSafe.EnableNoWait()
         endif
         if bZAXVaultUnlocked
-            if zaxSafe.IsLocked()
-                zaxSafe.Lock(False, False)
+            if newZaxSafe.IsLocked()
+                newZaxSafe.Lock(False, False)
             endif
         else
-            if !zaxSafe.IsLocked()
-                zaxSafe.SetLockLevel(253)
-                zaxSafe.Lock(True, False)
+            if !newZaxSafe.IsLocked()
+                newZaxSafe.SetLockLevel(253)
+                newZaxSafe.Lock(True, False)
             endif
         endif
-        RegisterForRemoteEvent(zaxSafe, "OnActivate")
+        RegisterForRemoteEvent(newZaxSafe, "OnActivate")
+    elseif oldZaxSafe != None
+        if oldZaxSafe.IsDisabled()
+            oldZaxSafe.EnableNoWait()
+        endif
+        if !bVaultMigratedV11 || oldZaxSafe.GetPositionX() > 3400.0 || oldZaxSafe.GetPositionZ() < 400.0
+            oldZaxSafe.SetPosition(3120.0, 5865.0, 512.0)
+            oldZaxSafe.SetAngle(0.0, 0.0, 90.0)
+        endif
+        if bZAXVaultUnlocked
+            if oldZaxSafe.IsLocked()
+                oldZaxSafe.Lock(False, False)
+            endif
+        else
+            if !oldZaxSafe.IsLocked()
+                oldZaxSafe.SetLockLevel(253)
+                oldZaxSafe.Lock(True, False)
+            endif
+        endif
+        RegisterForRemoteEvent(oldZaxSafe, "OnActivate")
     endif
+
+    if vaultDoor != None
+        if vaultDoor.IsDisabled()
+            vaultDoor.EnableNoWait()
+        endif
+        if bZAXVaultUnlocked
+            if vaultDoor.IsLocked()
+                vaultDoor.Lock(False, False)
+            endif
+            vaultDoor.SetOpen(True)
+        else
+            if !vaultDoor.IsLocked()
+                vaultDoor.SetLockLevel(253)
+                vaultDoor.Lock(True, False)
+            endif
+            vaultDoor.SetOpen(False)
+        endif
+        RegisterForRemoteEvent(vaultDoor, "OnActivate")
+    endif
+    bVaultMigratedV11 = True
 EndFunction
 
 bool Function RescueLostHillsGuard(Actor akGuard, ObjectReference akAnchor, float afTargetX, float afTargetY, float afOffX, float afOffY, float afAngZ, bool abForce3DReset, bool abRebuildHavok = False)
@@ -465,8 +673,12 @@ Function RefreshGlowSettlementLayout()
     Form noteBase = Game.GetFormFromFile(0x0000114D, "Vault13Chronicles.esp")
     if noteBase != None
         ObjectReference noteRef = Game.FindClosestReferenceOfType(noteBase, -24860.0, -7740.0, 120.0, 400.0)
-        if noteRef != None && noteRef.GetContainer() == None
-            noteRef.SetPosition(-24890.0, -7744.0, 176.5)
+        if noteRef != None && noteRef.Is3DLoaded() && noteRef.GetContainer() == None
+            if Math.Abs(noteRef.GetPositionX() + 24890.0) > 25.0 || Math.Abs(noteRef.GetPositionY() + 7744.0) > 25.0 || noteRef.GetPositionZ() < 166.0 || noteRef.GetPositionZ() > 186.0
+                noteRef.SetPosition(-24890.0, -7744.0, 176.5)
+                noteRef.SetAngle(0.0, 0.0, 0.0)
+            endif
+            noteRef.SetMotionType(noteRef.Motion_Keyframed, False)
         endif
     endif
 
@@ -627,71 +839,139 @@ Function DownloadMaxsonAndFEVLogs()
     NotifyWestTekZAXQuest(True)
 EndFunction
 
-Function UnlockZAXHighSecurityVault(bool abViaChess)
-    if bZAXVaultUnlocked
-        Debug.Notification("[ZAX 1.2] La cámara acorazada de alta seguridad de West Tek ya se encuentra desbloqueada.")
-        NotifyWestTekZAXQuest(True)
-        return
+Function GrantZAXSterilityHolodisk()
+    Actor player = Game.GetPlayer()
+    Form zaxHolo = Game.GetFormFromFile(0x00001523, "Vault13Chronicles.esp")
+    if player != None && zaxHolo != None && player.GetItemCount(zaxHolo) == 0
+        player.AddItem(zaxHolo, 1, False)
     endif
-    bZAXVaultUnlocked = True
-    bZAXConversed = True
-    ObjectReference zaxSafe = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
+    if !bZAXHoloGranted
+        bZAXHoloGranted = True
+        Debug.Notification("[ZAX 1.2] Holodisco de Simulación Genética VEF añadido al inventario (útil para Vree y La Catedral).")
+    endif
+EndFunction
+
+Function UnlockZAXHighSecurityVault(bool abViaChess)
+    ObjectReference vaultDoor = Game.GetFormFromFile(0x00002838, "Vault13Chronicles.esp") as ObjectReference
+    if vaultDoor != None
+        if vaultDoor.IsDisabled()
+            vaultDoor.EnableNoWait()
+        endif
+        if vaultDoor.IsLocked()
+            vaultDoor.Lock(False, False)
+        endif
+        vaultDoor.SetOpen(True)
+    endif
+    ObjectReference vaultLight = Game.GetFormFromFile(0x00002839, "Vault13Chronicles.esp") as ObjectReference
+    if vaultLight != None && vaultLight.IsDisabled()
+        vaultLight.EnableNoWait()
+    endif
+    ObjectReference oldZaxSafe = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference zaxSafe = GetActiveZAXVaultSafe()
+    if oldZaxSafe != None && zaxSafe != oldZaxSafe && !oldZaxSafe.IsDisabled()
+        oldZaxSafe.DisableNoWait(False)
+    endif
     if zaxSafe != None
         if zaxSafe.IsDisabled()
             zaxSafe.EnableNoWait()
         endif
+        if zaxSafe == oldZaxSafe && (!bVaultMigratedV11 || zaxSafe.GetPositionX() > 3400.0 || zaxSafe.GetPositionZ() < 400.0)
+            zaxSafe.SetPosition(3120.0, 5865.0, 512.0)
+            zaxSafe.SetAngle(0.0, 0.0, 90.0)
+        endif
+        bVaultMigratedV11 = True
         if zaxSafe.IsLocked()
             zaxSafe.Lock(False, False)
         endif
+        Form protoWeap = Game.GetFormFromFile(0x00001580, "Vault13Chronicles.esp")
         Form plasmaGun = Game.GetFormFromFile(0x00100AE9, "Fallout4.esm")
+        Form zaxHolo = Game.GetFormFromFile(0x00001523, "Vault13Chronicles.esp")
         Form plasmaAmmo = Game.GetFormFromFile(0x0001DBB7, "Fallout4.esm")
         Form fusionCell = Game.GetFormFromFile(0x000C1897, "Fallout4.esm")
         Form fCore = Game.GetFormFromFile(0x00075FE4, "Fallout4.esm")
         Form radaway = Game.GetFormFromFile(0x00023742, "Fallout4.esm")
-        if plasmaGun != None && zaxSafe.GetItemCount(plasmaGun) == 0
+        Form radx = Game.GetFormFromFile(0x00024057, "Fallout4.esm")
+        Actor playerRef = Game.GetPlayer()
+        if protoWeap != None && zaxSafe.GetItemCount(protoWeap) == 0 && (playerRef == None || playerRef.GetItemCount(protoWeap) == 0)
+            zaxSafe.AddItem(protoWeap, 1, True)
+        endif
+        if plasmaGun != None && zaxSafe.GetItemCount(plasmaGun) == 0 && (playerRef == None || playerRef.GetItemCount(plasmaGun) == 0)
             zaxSafe.AddItem(plasmaGun, 1, True)
         endif
+        if zaxHolo != None && zaxSafe.GetItemCount(zaxHolo) == 0 && (playerRef == None || playerRef.GetItemCount(zaxHolo) == 0)
+            zaxSafe.AddItem(zaxHolo, 1, True)
+        endif
         if plasmaAmmo != None && zaxSafe.GetItemCount(plasmaAmmo) == 0
-            zaxSafe.AddItem(plasmaAmmo, 60, True)
+            zaxSafe.AddItem(plasmaAmmo, 80, True)
         endif
         if fusionCell != None && zaxSafe.GetItemCount(fusionCell) == 0
-            zaxSafe.AddItem(fusionCell, 60, True)
+            zaxSafe.AddItem(fusionCell, 80, True)
         endif
         if fCore != None && zaxSafe.GetItemCount(fCore) == 0
-            zaxSafe.AddItem(fCore, 2, True)
+            zaxSafe.AddItem(fCore, 3, True)
         endif
         if radaway != None && zaxSafe.GetItemCount(radaway) == 0
             zaxSafe.AddItem(radaway, 4, True)
         endif
+        if radx != None && zaxSafe.GetItemCount(radx) == 0
+            zaxSafe.AddItem(radx, 4, True)
+        endif
     endif
+    if bZAXVaultUnlocked
+        NotifyWestTekZAXQuest(True)
+        return
+    endif
+    bZAXVaultUnlocked = True
+    bZAXUplinkAuthorized = True
+    bZAXConversed = True
     Game.RewardPlayerXP(300, False)
     if abViaChess
-        Debug.Notification("[ZAX 1.2] «Jaque mate impresionante, humano.» ¡Cámara acorazada de alta seguridad de West Tek desbloqueada! (+300 XP)")
+        Debug.Notification("[ZAX 1.2] «Jaque mate impresionante, humano.» ¡Cámara Acorazada Experimental abierta en la galería superior! (+300 XP)")
     else
-        Debug.Notification("[ZAX 1.2] Protocolo de emergencia de West Tek aceptado. ¡Cámara acorazada de alta seguridad desbloqueada! (+300 XP)")
+        Debug.Notification("[ZAX 1.2] Protocolo de emergencia aceptado. ¡Cámara Acorazada Experimental abierta en la galería superior! (+300 XP)")
     endif
     NotifyWestTekZAXQuest(True)
 EndFunction
 
 Function QueryZAXPhilosophy()
-    zaxPendingAction = 1
+    if !bWestTekPowerRestored
+        bPendingLowPowerMsg = True
+        NotifyWestTekZAXQuest(True)
+        StartTimer(0.25, 93)
+        return
+    endif
+    bZAXUplinkAuthorized = True
+    bPendingVoiceStart = True
+    NotifyWestTekZAXQuest(True)
     StartTimer(0.25, 93)
 EndFunction
 
 Function PlayChessWithZAX()
-    zaxPendingAction = 2
+    if !bWestTekPowerRestored
+        bPendingLowPowerMsg = True
+        NotifyWestTekZAXQuest(True)
+        StartTimer(0.25, 93)
+        return
+    endif
+    bZAXUplinkAuthorized = True
+    bPendingChessMatch = True
+    NotifyWestTekZAXQuest(True)
     StartTimer(0.25, 93)
 EndFunction
 
 Function OverrideZAXSecurityVault()
-    zaxPendingAction = 3
-    StartTimer(0.25, 93)
-EndFunction
-
-Function ProcessZAXPendingAction(int aiAction)
     if !bWestTekPowerRestored
+        bPendingLowPowerMsg = True
         NotifyWestTekZAXQuest(True)
-        Debug.MessageBox("ZAX 1.2 — ENERGÍA PRINCIPAL DESCONECTADA (Batería al 4%)\n\nZAX 1.2 permanece en hibernación de emergencia. Repara el Generador Auxiliar en el laboratorio norte (Consola del Generador Auxiliar) para conversar con la IA, jugar al ajedrez o desbloquear este Arcón Acorazado.\n\nRecordatorio de misión: el Holodisco de la Hermandad que buscas para Talus está en el cuerpo del Sargento Dennis Allen, en el pasillo superior.")
+        StartTimer(0.25, 93)
+        return
+    endif
+    bZAXUplinkAuthorized = True
+    bZAXConversed = True
+    if bZAXVaultUnlocked
+        UnlockZAXHighSecurityVault(False)
+        pendingOverrideMsg = 1
+        StartTimer(0.25, 93)
         return
     endif
     Actor player = Game.GetPlayer()
@@ -701,39 +981,81 @@ Function ProcessZAXPendingAction(int aiAction)
     bool hasInt = (player != None && intAV != None && player.GetValue(intAV) >= 7.0)
     bool hasSci = (player != None && sciPerk != None && player.HasPerk(sciPerk))
     bool hasKey = (player != None && keycardBase != None && player.GetItemCount(keycardBase) > 0)
+    if hasKey || hasSci || hasInt
+        GrantZAXSterilityHolodisk()
+        UnlockZAXHighSecurityVault(False)
+        pendingOverrideMsg = 2
+    else
+        pendingOverrideMsg = 3
+    endif
+    StartTimer(0.25, 93)
+EndFunction
 
-    if aiAction == 1
-        bZAXConversed = True
-        DownloadMaxsonAndFEVLogs()
-        ForceAllGlowAliases()
-        Scene zaxScene = Game.GetFormFromFile(0x00013101, "Vault13Chronicles.esp") as Scene
-        if zaxScene != None && !zaxScene.IsPlaying()
-            zaxScene.Start()
-        endif
-        Debug.Notification("[ZAX 1.2] «Conexión neural activa. Escucha mi informe sobre el Proyecto VEF y el complejo West Tek.»")
-        NotifyWestTekZAXQuest(True)
-    elseif aiAction == 2
-        if bZAXChessWon
-            if !bZAXVaultUnlocked
-                UnlockZAXHighSecurityVault(True)
-            endif
-            Debug.MessageBox("ZAX 1.2 — AJEDREZ TÁCTICO\n\n«Ya me derrotaste limpiamente en el tablero, humano. El Arcón Acorazado contiguo permanece desbloqueado con todo su arsenal experimental.»")
-        elseif hasInt || hasSci
-            bZAXChessWon = True
+Function RunInteractiveZAXChessMatch()
+    if bZAXChessWon
+        if !bZAXVaultUnlocked
             UnlockZAXHighSecurityVault(True)
-            Debug.MessageBox("ZAX 1.2 — ¡JAQUE MATE AL SUPERORDENADOR!\n\n«Movimientos brillantes, humano. Mis heurísticas reconocen la derrota.» (+300 XP)\n\nZAX 1.2 ha desbloqueado el Arcón Acorazado contiguo (Rifle de Plasma experimental, células de fusión, núcleos de fusión y RadAway).")
-        else
-            Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ\n\nZAX 1.2: «Jaque mate en 34 movimientos.»\n\nPara derrotar a ZAX al ajedrez necesitas Inteligencia 7+ o la ventaja Ciencia (puedes usar unos Mentats de la Taquilla de Descontaminación), o abrir el arcón directamente en la opción [3] usando la Tarjeta de Seguridad de West Tek del cadáver del Sargento Dennis Allen.")
         endif
+        Debug.MessageBox("ZAX 1.2 — AJEDREZ TÁCTICO\n\n«Ya me derrotaste limpiamente con el Mate de Anastasia, humano. La Cámara Acorazada Experimental en la galería superior permanece abierta de par en par.»")
+        return
+    endif
+    Actor player = Game.GetPlayer()
+    ActorValue intAV = Game.GetFormFromFile(0x000002C6, "Fallout4.esm") as ActorValue
+    Perk sciPerk = Game.GetFormFromFile(0x000264D9, "Fallout4.esm") as Perk
+    bool hasInt = (player != None && intAV != None && player.GetValue(intAV) >= 7.0)
+    bool hasSci = (player != None && sciPerk != None && player.HasPerk(sciPerk))
+
+    Message chessTurn1 = Game.GetFormFromFile(0x000011C8, "Vault13Chronicles.esp") as Message
+    Message chessTurn2 = Game.GetFormFromFile(0x000011C9, "Vault13Chronicles.esp") as Message
+    if chessTurn1 == None || chessTurn2 == None
+        if hasInt || hasSci
+            bZAXChessWon = True
+            GrantZAXSterilityHolodisk()
+            UnlockZAXHighSecurityVault(True)
+        endif
+        return
+    endif
+
+    int c1 = chessTurn1.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    if c1 == 0
+        int c2 = chessTurn2.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        if c2 == 0
+            bZAXChessWon = True
+            GrantZAXSterilityHolodisk()
+            UnlockZAXHighSecurityVault(True)
+            Debug.MessageBox("ZAX 1.2 — ¡JAQUE MATE DE ANASTASIA (1. Dxh7+ Rxh7 2. Th3#)! \n\n«Movimientos magistrales, humano. Mis heurísticas reconocen una derrota absoluta.» (+300 XP)\n\nZAX 1.2 ha abierto la compuerta acristalada de la Cámara Acorazada Experimental en la galería superior (Prototipo de Rifle de Plasma YK42-WT, Rifle de Plasma, Holodisco VEF de ZAX y células/núcleos de fusión).")
+        elseif c2 == 1
+            Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\n\nZAX 1.2: «2. Cf5+? permite que mi Rey escape a g8 (2... Rg8). Tu sacrificio de Dama queda sin remate.»\n\nPuedes reintentar el duelo táctico en cualquier momento desde la Consola Maestra.")
+        elseif c2 == 2
+            Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\n\nZAX 1.2: «2. Tg3+? queda bloqueado por 2... Dh6! y mantengo ventaja material decisiva.»\n\nPuedes reintentar el duelo táctico en cualquier momento desde la Consola Maestra.")
+        else
+            Debug.Notification("[ZAX 1.2] Partida de ajedrez aplazada. Vuelve a la Consola Maestra cuando quieras.")
+        endif
+    elseif c1 == 1
+        Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\n\nZAX 1.2: «1. Th3+? es un error táctico: mi Dama desde b2 juega 1... Dh6!, clavando tu Torre contra tu propia Dama.»\n\nVuelve a operar la Consola Maestra para intentarlo de nuevo.")
+    elseif c1 == 2
+        Debug.MessageBox("ZAX 1.2 — PARTIDA DE AJEDREZ (REFUTACIÓN)\n\nZAX 1.2: «1. Cg6+? falla ante 1... fxg6! Abres la casilla f7 y capturas una pieza sin compensación.»\n\nVuelve a operar la Consola Maestra para intentarlo de nuevo.")
+    elseif c1 == 3
+        if hasInt || hasSci
+            bZAXChessWon = True
+            GrantZAXSterilityHolodisk()
+            UnlockZAXHighSecurityVault(True)
+            Debug.MessageBox("ZAX 1.2 — ¡JAQUE MATE DE ANASTASIA CALCULADO (INT 7+ / CIENCIA)!\n\n«Has ejecutado la variante 1. Dxh7+!! Rxh7 2. Th3# sin vacilación. Mis heurísticas reconocen la derrota.» (+300 XP)\n\nLa compuerta de la Cámara Acorazada Experimental en la galería superior se ha abierto con el Prototipo de Plasma YK42-WT.")
+        else
+            Debug.MessageBox("ZAX 1.2 — CÁLCULO AUTOMÁTICO INSUFICIENTE\n\nNecesitas Inteligencia 7+ o el extra Ciencia para que tu análisis iguale al de ZAX automáticamente (puedes usar unos Mentats de la Taquilla de Descontaminación).\n\n¡O bien elige la Opción 1 en el tablero (1. Dxh7+!!) para resolver el sacrificio de Dama por ti mismo!")
+        endif
+    else
+        Debug.Notification("[ZAX 1.2] Partida de ajedrez aplazada.")
+    endif
+EndFunction
+
+Function ProcessZAXPendingAction(int aiAction)
+    if aiAction == 1
+        QueryZAXPhilosophy()
+    elseif aiAction == 2
+        PlayChessWithZAX()
     elseif aiAction == 3
-        if bZAXVaultUnlocked
-            Debug.MessageBox("ZAX 1.2 — ARCÓN ACORAZADO\n\nEl Arcón Acorazado de alta seguridad ya está desbloqueado. Recoge su equipo experimental justo al lado de la consola.")
-        elseif hasKey || hasSci || hasInt
-            UnlockZAXHighSecurityVault(False)
-            Debug.MessageBox("ZAX 1.2 — ANULACIÓN DE SEGURIDAD COMPLETADA\n\nCredenciales de West Tek verificadas (+300 XP). ¡El Arcón Acorazado contiguo está abierto con armamento de plasma experimental!")
-        else
-            Debug.MessageBox("ZAX 1.2 — ANULACIÓN DENEGADA\n\nNo dispones de autorización suficiente. Recoge la Tarjeta de Seguridad de West Tek del cadáver del Sargento Dennis Allen (pasillo superior, junto al Holodisco de la Hermandad) o sube tu Inteligencia a 7+ / ventaja Ciencia.")
-        endif
+        OverrideZAXSecurityVault()
     endif
 EndFunction
 
@@ -762,9 +1084,15 @@ Function SetupGlowListeners(bool abRefreshLayout = True)
     WorldSpace caliWorld = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
     bool inWestTek = (player != None && westTekCell != None && player.GetParentCell() == westTekCell)
     bool inCali = (player != None && caliWorld != None && player.GetWorldSpace() == caliWorld)
-    if abRefreshLayout && (inWestTek || inCali)
+
+    if inWestTek && Self.GetStage() == 20 && !bHoloRecovered && !Self.IsCompleted() && !Self.IsStageDone(40) && !bRewardGranted
+        Self.SetStage(22)
+    endif
+
+    RegisterWestTekTerminalListeners()
+
+    if inWestTek || (abRefreshLayout && inCali)
         PrepareWestTekFacilityState()
-        RefreshGlowSettlementLayout()
     else
         ObjectReference allenObj = Game.GetFormFromFile(0x00002810, "Vault13Chronicles.esp") as ObjectReference
         if allenObj != None
@@ -775,10 +1103,21 @@ Function SetupGlowListeners(bool abRefreshLayout = True)
         if zaxPreRef != None
             RegisterForRemoteEvent(zaxPreRef, "OnActivate")
         endif
-        ObjectReference zaxSafePreRef = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
+        ObjectReference zaxSafePreRef = GetActiveZAXVaultSafe()
         if zaxSafePreRef != None
             RegisterForRemoteEvent(zaxSafePreRef, "OnActivate")
         endif
+        ObjectReference vaultDoorPreRef = Game.GetFormFromFile(0x00002838, "Vault13Chronicles.esp") as ObjectReference
+        if vaultDoorPreRef != None
+            RegisterForRemoteEvent(vaultDoorPreRef, "OnActivate")
+        endif
+    endif
+    if abRefreshLayout && (inWestTek || inCali)
+        RefreshGlowSettlementLayout()
+    endif
+
+    if inWestTek || Self.GetStage() >= 20 || Self.IsCompleted()
+        NotifyWestTekZAXQuest(inWestTek)
     endif
 
     Form holoBase = Game.GetFormFromFile(0x00001454, "Vault13Chronicles.esp")
@@ -950,6 +1289,39 @@ Event Actor.OnDeath(Actor akSender, Actor akKiller)
     endif
 EndEvent
 
+Event Terminal.OnMenuItemRun(Terminal akSender, int auiMenuItemID, ObjectReference akTerminalRef)
+    if akSender == None
+        return
+    endif
+    Terminal genTerm = Game.GetFormFromFile(0x00001535, "Vault13Chronicles.esp") as Terminal
+    Terminal viroTerm = Game.GetFormFromFile(0x00001536, "Vault13Chronicles.esp") as Terminal
+    Terminal zaxTerm = Game.GetFormFromFile(0x00001537, "Vault13Chronicles.esp") as Terminal
+    if genTerm != None && akSender == genTerm && auiMenuItemID == 1
+        RepairWestTekGenerator()
+    elseif viroTerm != None && akSender == viroTerm && auiMenuItemID == 1
+        DownloadMaxsonAndFEVLogs()
+    elseif zaxTerm != None && akSender == zaxTerm
+        if auiMenuItemID == 1
+            QueryZAXPhilosophy()
+        elseif auiMenuItemID == 2
+            PlayChessWithZAX()
+        elseif auiMenuItemID == 3
+            OverrideZAXSecurityVault()
+        endif
+    endif
+EndEvent
+
+Event Scene.OnEnd(Scene akSender)
+    Scene zaxScene = Game.GetFormFromFile(0x00013101, "Vault13Chronicles.esp") as Scene
+    if zaxScene != None && akSender == zaxScene
+        bZAXSceneObservedPlaying = False
+        bZAXUplinkAuthorized = True
+        bZAXConversed = True
+        GrantZAXSterilityHolodisk()
+        NotifyWestTekZAXQuest(True)
+    endif
+EndEvent
+
 Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akActionRef)
     if akActionRef != Game.GetPlayer()
         return
@@ -981,27 +1353,39 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         return
     endif
 
+    ObjectReference auxGenObj = GetActiveAuxGenTerminal()
+    if auxGenObj != None && akSender == auxGenObj
+        NotifyWestTekZAXQuest(True)
+        return
+    endif
+
     if akSender == zaxObjRef
         NotifyWestTekZAXQuest(True)
         if !bWestTekPowerRestored
-            Debug.Notification("[Supercomputadora ZAX 1.2] «Batería al 4%. Repara el Generador Auxiliar del ala norte para hablar o jugar al ajedrez (el Holodisco del Sgto. Allen está en el pasillo superior).»")
+            Debug.Notification("[Supercomputadora ZAX 1.2] «Batería al 4%. Restaura el Generador Auxiliar del laboratorio norte para operar mi Consola Maestra.»")
+            return
+        endif
+        if !bZAXUplinkAuthorized
+            Debug.Notification("[Supercomputadora ZAX 1.2] «Energía al 100%. Inicia sesión primero en mi Consola Maestra contigua para autorizar el enlace de voz.»")
             return
         endif
         ForceAllGlowAliases()
-        bZAXConversed = True
         NotifyWestTekZAXQuest(True)
         zaxWaitTicks = 0
+        bZAXSceneObservedPlaying = False
         StartTimer(1.2, 92)
         return
     endif
 
-    ObjectReference zaxSafeAct = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
-    if zaxSafeAct != None && akSender == zaxSafeAct && zaxSafeAct.IsLocked()
+    ObjectReference vaultDoorAct = Game.GetFormFromFile(0x00002838, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference zaxSafeAct = GetActiveZAXVaultSafe()
+    ObjectReference oldSafeAct = Game.GetFormFromFile(0x00002835, "Vault13Chronicles.esp") as ObjectReference
+    if (vaultDoorAct != None && akSender == vaultDoorAct && vaultDoorAct.IsLocked()) || (zaxSafeAct != None && akSender == zaxSafeAct && zaxSafeAct.IsLocked()) || (oldSafeAct != None && akSender == oldSafeAct && oldSafeAct.IsLocked())
         NotifyWestTekZAXQuest(True)
         if !bWestTekPowerRestored
-            Debug.Notification("[Arcón de West Tek] Cerrado por seguridad. Restablece primero el Generador Auxiliar del laboratorio norte y opera la Consola de ZAX 1.2.")
+            Debug.Notification("[Cámara Acorazada de West Tek] Cerrada por seguridad. Restaura primero el Generador Auxiliar del laboratorio norte y opera la Consola Maestra de ZAX 1.2.")
         else
-            Debug.Notification("[Arcón de West Tek] Usa la Consola Maestra de ZAX 1.2 contigua (gana al ajedrez o anula la cerradura con la Tarjeta del Sgto. Allen / Ciencia).")
+            Debug.Notification("[Cámara Acorazada de West Tek] Usa la Consola Maestra de ZAX 1.2 abajo (vence al ajedrez o anula la seguridad con la Tarjeta del Sgto. Allen / Ciencia).")
         endif
         return
     endif
@@ -1079,28 +1463,80 @@ Event OnTimer(int aiTimerID)
             endif
         endif
     elseif aiTimerID == 92
+        if !bWestTekPowerRestored || !bZAXUplinkAuthorized
+            return
+        endif
         Scene zaxScene = Game.GetFormFromFile(0x00013101, "Vault13Chronicles.esp") as Scene
         Actor zaxActor = Game.GetFormFromFile(0x00002815, "Vault13Chronicles.esp") as Actor
         if zaxScene != None
-            if !zaxScene.IsPlaying() && !Utility.IsInMenuMode() && (zaxActor == None || (!zaxActor.IsInDialogueWithPlayer() && !zaxActor.IsTalking()))
+            if zaxScene.IsPlaying()
+                bZAXSceneObservedPlaying = True
+                StartTimer(1.5, 92)
+            elseif bZAXSceneObservedPlaying
+                bZAXSceneObservedPlaying = False
+                bZAXConversed = True
+                GrantZAXSterilityHolodisk()
+                NotifyWestTekZAXQuest(True)
+            elseif zaxActor != None && (zaxActor.IsTalking() || zaxActor.IsInDialogueWithPlayer()) && zaxWaitTicks < 15
+                zaxWaitTicks += 1
+                StartTimer(1.5, 92)
+            elseif !Utility.IsInMenuMode()
                 ForceAllGlowAliases()
                 ForceQuestAlias(11, 0x00002815)
-                bZAXConversed = True
+                bZAXSceneObservedPlaying = True
                 zaxScene.Start()
-                NotifyWestTekZAXQuest(True)
+                StartTimer(1.5, 92)
+            elseif zaxWaitTicks < 15
+                zaxWaitTicks += 1
+                StartTimer(1.5, 92)
             endif
         endif
     elseif aiTimerID == 93
-        if zaxPendingAction <= 0
+        if !bPendingLowPowerMsg && !bPendingVoiceStart && !bPendingChessMatch && pendingOverrideMsg == 0 && zaxPendingAction <= 0
             return
         endif
-        if Utility.IsInMenuMode()
-            StartTimer(0.25, 93)
+        Actor pSit = Game.GetPlayer()
+        if Utility.IsInMenuMode() || (pSit != None && pSit.GetSitState() != 0)
+            StartTimer(0.3, 93)
             return
         endif
-        int zAct = zaxPendingAction
-        zaxPendingAction = 0
-        ProcessZAXPendingAction(zAct)
+        if bPendingLowPowerMsg
+            bPendingLowPowerMsg = False
+            NotifyWestTekZAXQuest(True)
+            Message lowPwrMsg = Game.GetFormFromFile(0x000011CA, "Vault13Chronicles.esp") as Message
+            if lowPwrMsg != None
+                lowPwrMsg.Show(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            else
+                Debug.MessageBox("ZAX 1.2 — ENERGÍA PRINCIPAL DESCONECTADA (4%)\n\nSe ha marcado en tu brújula la Consola del Generador Auxiliar en el laboratorio norte de West Tek.")
+            endif
+        endif
+        if pendingOverrideMsg > 0
+            int oMsg = pendingOverrideMsg
+            pendingOverrideMsg = 0
+            if oMsg == 1
+                Debug.MessageBox("ZAX 1.2 — CÁMARA ACORAZADA EXPERIMENTAL\n\nLa compuerta de la Cámara Acorazada Experimental en la galería superior ya está desbloqueada y abierta.")
+            elseif oMsg == 2
+                Debug.MessageBox("ZAX 1.2 — ANULACIÓN DE SEGURIDAD COMPLETADA\n\nCredenciales verificadas (+300 XP). La compuerta de la Cámara Acorazada Experimental (galería acristalada superior) ya está abierta con el Prototipo de Rifle de Plasma YK42-WT y suministros experimentales.")
+            else
+                Debug.MessageBox("ZAX 1.2 — ANULACIÓN DENEGADA\n\nNo dispones de autorización suficiente. Recoge la Tarjeta de Seguridad de West Tek del cadáver del Sargento Dennis Allen (pasillo superior, junto al Holodisco de la Hermandad), o alcanza Inteligencia 7+ / ventaja Ciencia.")
+            endif
+        endif
+        if bPendingVoiceStart
+            bPendingVoiceStart = False
+            ForceAllGlowAliases()
+            ForceQuestAlias(11, 0x00002815)
+            Debug.Notification("[ZAX 1.2] «Enlace neural de voz autorizado. Escucha mi informe sobre el Proyecto VEF y el Maestro.»")
+            NotifyWestTekZAXQuest(True)
+        endif
+        if bPendingChessMatch
+            bPendingChessMatch = False
+            RunInteractiveZAXChessMatch()
+        endif
+        if zaxPendingAction > 0
+            int zAct = zaxPendingAction
+            zaxPendingAction = 0
+            ProcessZAXPendingAction(zAct)
+        endif
     elseif aiTimerID == 94
         if Self.GetStage() < 20
             Self.SetStage(20)

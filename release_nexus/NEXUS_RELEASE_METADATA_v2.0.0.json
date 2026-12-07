@@ -1,0 +1,51 @@
+{
+  "mod_id": 111327,
+  "mod_uid": "4943507469023",
+  "game_domain": "fallout4",
+  "version": "2.0.0",
+  "summary": "Standalone Fallout 1 (1997) recreation in Fallout 4! v2.0 Overhaul: 5-Act campaign (15-25h), 598 cells, 3D Terrain LOD, highways/railways, 23 new POIs, Free Exploration Mode, 4 companions, Hub Radio & 1,563+ voices (EN/ES).",
+  "description_file": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\NEXUS_DESCRIPTION_BBCODE.txt",
+  "announcement_post_file": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\NEXUS_ANNOUNCEMENT_POST_BBCODE.txt",
+  "archive_existing_file": true,
+  "en_file": {
+    "file_id": "8367501",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\Vault13Chronicles_EN_v2.0.0.zip",
+    "name": "Vault 13 Chronicles - English Edition",
+    "description": "Standalone English v2.0.0 Overhaul (15-25+ hours). 598 cells (576 exterior LAND 24x24 + 22 interiors), 49,356 placed 3D constructions, 427 placed NPCs, 6 California biomes & 85-BTR/170-DDS 3D Terrain LOD pyramid, 21 3D highways/gantries/bridges/viaducts/L.A. canals/power lines/Southern Pacific railway, rebuilt 5-district Junktown, 23 Free-Exploration POIs (38 MapMarkers), Free Exploration Mode enabled by default, dynamic 3D Mariposa/Cathedral ruins, 29 quests, 4 simultaneous companions, Hub Radio 84.5 & 1,563+ lip-synced voices. CLEAN SAVE REQUIRED (cannot continue v0.9.x/v1.0.x saves; v1.0.6 & v0.9.3 remain in Old Files). Native 1.10.163 + Next-Gen/AE, 0 CC, 0 DLC, 0 F4SE.",
+    "primary": true
+  },
+  "es_file": {
+    "file_id": "8367504",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\CronicasDelRefugio13_ES_v2.0.0.zip",
+    "name": "Cronicas del Refugio 13 - Spanish Edition",
+    "description": "Edicion Completa en Espanol v2.0.0 (15-25+ horas). 598 celdas (576 exteriores LAND 24x24 + 22 interiores), 49.356 construcciones 3D, 427 NPCs colocados, 6 biomas californianos y piramide Terrain LOD 3D (85 BTR/170 DDS), 21 autopistas/porticos/puentes/viaductos/canales L.A./torres electricas/ferrocarril Southern Pacific, Junktown reconstruido en 5 distritos, 23 nuevos POIs de exploracion libre (38 marcadores), Modo Exploracion Libre activo por defecto, ruinas 3D dinamicas de Mariposa/Catedral, 29 misiones, 4 companeros simultaneos, Radio El Eje 84.5 y 1.563+ voces (.fuz). REQUIERE PARTIDA LIMPIA (no usar con guardados v0.9.x/v1.0.x; v1.0.6 y v0.9.3 siguen en Old Files). Nativa 1.10.163 + Next-Gen/AE, 0 CC, 0 DLC, 0 F4SE.",
+    "primary": false
+  },
+  "optional_files": [
+    {
+      "file_id": "8397771",
+      "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\Vault13Chronicles_AR2_EntrancePatch_v2.0.0.zip",
+      "name": "America Rising 2 - Entrance Patch (EN - ES)",
+      "version": "2.0.0",
+      "description": "Optional lightweight zero-slot (ESPFE) compatibility patch compiled against v2.0.0 for players running America Rising 2 - Legacy of the Enclave. Relocates the Vault-Tec Mnemosyne Historical Archive exterior bunker NW of Vault 111 (-95400, 94300, 7650) with FOMOD selector for English & Spanish editions. Native 1.10.163 + Next-Gen/AE.",
+      "category": "optional",
+      "primary": false,
+      "archive_existing_file": true,
+      "update_mod_version": false,
+      "expected_esp": "Vault13Chronicles_AR2_Patch.esp"
+    }
+  ],
+  "changelog_lines": [
+    "v2.0.0 Massive World, Horizon LOD & Free-Exploration Overhaul (EN + ES; Clean Save Required — v1.0.6 & v0.9.3 preserved in Old Files):",
+    "- [NEW / EN] 6 Regional California Biomes & 4-Level 3D Terrain LOD Pyramid: Expanded worldspace envelope to 598 total cells (576 exterior LAND cells in 24x24 grid framing 400 playable cells + 22 interiors), sculpted across 6 biomes with 85 custom .BTR terrain meshes and 170 DXT5 .DDS normal/diffuse atlases.",
+    "- [NEW / EN] Pre-War California Civil Infrastructure: Added 21 cracked-asphalt 3D highway corridors with overhead gantries and non-Boston California billboards, 6 bridges, 4 collapsed double-deck freeway viaducts, L.A. flood channels & steel aqueducts, 3 wind-animated high-voltage transmission tower lines, and the abandoned Southern Pacific railway with wooden trestle & 8-car freight wreck.",
+    "- [NEW / EN] Rebuilt 5-District Junktown, Shady Sands Relics & Dynamic 3D Destruction Ruins: Rebuilt Junktown across 5 spacious districts with armored 3D guards; added Shady Sands GECK Relic Case, Exodus Wall Map & Vault 15 Blueprint; added dynamic exterior swap turning Mariposa and The Cathedral into smoking 3D ruins upon destruction plus canonical Mariposa self-destruct terminal & sealed Vault 13 Exile door.",
+    "- [NEW / EN] 23 New Free-Exploration POIs (38 Discoverable MapMarkers) & Interconnected Clues: 17 open-world POIs + 6 new short instanced interiors with full NAVM (426 navmeshes total), 49 defenders, 22 clue notes, 12 local terminals + 8 town rumors, 10 suitcases, 12 locked safes & 8 keys.",
+    "- [NEW / EN] Free Exploration Mode Enabled by Default & Full v1.0.6 Parity: Automatically pauses the 1997 Mutant Invasion timer while playing in 2287 (toggleable on Vault 13 terminals) and integrates 100% of v1.0.1-v1.0.6 fixes (Necropolis aliases 18-20, Patrick ballad, Gabriel loop, 13 OR checks, Tandi gate).",
+    "- [NOVEDAD / ES] 6 Biomas Californianos y Piramide Terrain LOD 3D: Ampliado a 598 celdas (576 LAND en malla 24x24 rodeando 400 jugables + 22 interiores), con 85 mallas .BTR y 170 atlas .DDS DXT5 para horizontes de larga distancia.",
+    "- [NOVEDAD / ES] Infraestructura Civil Prebelica en California: 21 corredores de autopistas 3D con porticos y carteles californianos, 6 puentes, 4 viaductos colapsados, canales de L.A., acueductos, 3 lineas de alta tension animadas por el viento y ferrocarril Southern Pacific con caballete y tren descarrilado de 8 vagones.",
+    "- [NOVEDAD / ES] Junktown en 5 Distritos, Reliquias y Ruinas 3D Dinamicas: Ciudad Chatarra reconstruida en 5 distritos con guardias acorazados 3D, nuevas reliquias en Shady Sands y ruinas 3D humeantes dinamicas en Mariposa y La Catedral tras el desenlace.",
+    "- [NOVEDAD / ES] 23 Nuevos POIs (38 Marcadores) y Modo Exploracion Libre por Defecto: 17 edificios abiertos + 6 interiores breves con red de 22 notas, 12 terminales + 8 rumores, 10 maletas, 12 cajas fuertes y 8 llaves; reloj de invasiones pausado por defecto al estar en 2287 e incluye todos los arreglos de v1.0.6.",
+    "- [COMPATIBILITY] 54,441 custom ESP records, 49,356 placed 3D constructions, 427 placed NPCs, 1,563+ lip-synced voices. Clean save REQUIRED (not compatible with v0.9.x or v1.0.x saves; v1.0.6 and v0.9.3 remain in Old Files). Updated optional America Rising 2 Entrance Patch to v2.0.0."
+  ]
+}

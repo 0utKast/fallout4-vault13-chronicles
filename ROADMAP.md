@@ -1,6 +1,6 @@
-# Engineering Status & Roadmap / Estado del Proyecto y Hoja de Ruta (`v1.0.0` Complete Edition)
+# Engineering Status & Roadmap / Estado del Proyecto y Hoja de Ruta (`v2.0.0` Overhaul)
 
-> **Transparency First / Transparencia Total:** This document details **everything implemented, voiced, localized (EN + ES), and QA-verified across both Phase 1 (`Chapter 1: The Water Chip`) and Phase 2 (`Chapter 2: The Mutant Army & The Master`) in `v1.0.0 Complete Edition`**.
+> **Transparency First / Transparencia Total:** This document details **everything implemented, voiced, localized (EN + ES), and QA-verified across Phase 1 (`Chapter 1: The Water Chip`), Phase 2 (`Chapter 2: The Mutant Army & The Master`), and Phase 3 (`v2.0.0 Massive World, Horizon LOD, Civil Infrastructure & Free-Exploration Overhaul`)**.
 
 ---
 
@@ -60,6 +60,19 @@
   - Full implementation of **all 3 canonical 1997 victory paths against The Master (Richard Grey)** with alternating Tri-Voice synthesis (`V13TheMasterTriVoice`): **Vree's Autopsy proof**, **Military Showdown**, or **Sublevel IV 240s Nuclear Sabotage**.
   - **Dynamic 1997 Mutant Invasion Calendar & 5 Wasteland Encounters**, plus the **Playable May 10, 2162 Exile Epilogue** outside Vault 13 with **Overseer Jacoren** (*"You're a hero... and you have to leave."*) and **Theresa & Lyle**'s Arroyo Camp.
 
+### ✅ Phase 3 — COMPLETED IN `v2.0.0` (*World, Horizon LOD, Civil Infrastructure & Free-Exploration Overhaul — `15–25+ Hours`*)
+
+- [x] **1. 6 Regional California Biomes & 4-Level 3D Terrain LOD Pyramid (`598` Cells Total)**:
+  - Expanded Southern California (`WRLD 0x01003400`) into a `24×24` exterior topographic grid (**`576` exterior `LAND` cells** framing the `400` playable California cells) + **`22` interior cells**, across **6 biomes** (*Sierra Alpine*, *Mojave Mesas*, *Pacific Coast*, *Central Valley*, *Necropolis Scorched*, *Glow Radiated*), generating **`85` `.BTR` LOD meshes** in `Main.ba2` and **`170` `DXT5 .DDS` normal/diffuse atlases** in `Textures.ba2` + mountain skyline framing.
+- [x] **2. Pre-War Civil Engineering & Horizon Landmarks**:
+  - Added **`21` cracked-asphalt 3D highway corridors** with overhead highway gantries & California non-Boston billboards, **`6` bridges**, **`4` collapsed double-deck freeway viaducts** in El Boneyard, **L.A. concrete flood channels & steel water aqueducts**, **`3` wind-animated high-voltage transmission tower lines** with catenary wires (`68` spline segments), and the abandoned **Southern Pacific Railway** with wooden trestle & **8-car derailed freight wreck**.
+- [x] **3. Expanded 5-District Junktown, Shady Sands Relics & Dynamic 3D Destruction Ruins**:
+  - Rebuilt **Junktown across 5 spacious districts** (`>= 1800u` spatial separation) with armored 3D patrol guards; added Shady Sands' **GECK Relic Case, Exodus Wall Map, Vault 15 Blueprint & Founding Stele**; added dynamic 3D smoking ruins swap for **Mariposa** (`V13MariposaRuins.nif`) and **The Cathedral** (`V13CathedralRuins.nif`), canonical Mariposa self-destruct terminal, and sealed Vault 13 Exile blast door.
+- [x] **4. 23 New Free-Exploration POIs (`38` MapMarkers), Interconnected Clues & Default Free Exploration Mode**:
+  - Built **`17` open-world structures** + **`6` new short interior dungeons** (`426` `NAVM` navmeshes total), populated with **`49` new defenders**, **`22` cross-linked clue notes**, **`12` local terminals + `8` town rumor entries**, **`10` lost suitcases**, **`12` locked safes**, and **`8` physical keys**. Enabled **Free Exploration Mode by default** (pausing the 1997 invasion timer when in 2287; toggleable at terminals) and integrated 100% of `v1.0.1–v1.0.6` fixes.
+- [x] **5. Binary Scale & Automated QA (`v2.0.0`)**:
+  - **`54,441` custom `.esp` records** (`56,495` items, `HEDR v1.00`), **`49,356` placed 3D constructions (`REFR`)**, **`427` placed NPCs/creatures (`ACHR`) across `137` `NPC_` archetypes**, **`29` quests**, **`60` compiled Papyrus scripts**, **`78` dialogue wheels**, **`1,563+` lip-synced `.fuz` lines (`1,611` `.fuz` in `Main.ba2`)**, **`45` `.nif` meshes**, **`49` materials**, **`221` `.dds` textures**, passed `29/29` (ES) + `30/30` (EN) QA + `3,731/3,731` `verify_v13_mod.py` (`0` errors, `0` warnings).
+
 ---
 ---
 
@@ -117,3 +130,16 @@
   - Infiltración ante **Hermana Laura** («Rosa Roja»), **Padre Lasher** y **Morpheus**, obtención del **Anulador Psíquico** con **Gideon** para cruzar el Pasillo de la Revulsión.
   - Las **3 vías canónicas frente al Maestro** con síntesis multivoz (`V13TheMasterTriVoice`): **Holocinta de Vree**, **Combate Militar** u **Ojiva Nuclear de 240 s**.
   - **Calendario cronológico de Invasiones Mutantes (1997) y 5 Encuentros del Yermo**, más el **Epílogo Jugable del Exilio (10 de mayo de 2162)** con **Jacoren** (*«Eres un héroe... y tienes que marcharte»*) y el campamento de Arroyo (**Theresa** y **Lyle**).
+
+### ✅ Fase 3 — COMPLETADO EN `v2.0.0` (*Gran Expansión de Mundo, Horizonte LOD, Ingeniería Civil y Exploración Libre — `15–25+ Horas`*)
+
+- [x] **1. 6 Biomas Regionales de California y Pirámide Terrain LOD 3D (`598` Celdas Totales)**:
+  - Ampliación de «Sur de California (`WRLD 0x01003400`)» a una malla topográfica **`24×24` (`576` celdas exteriores `LAND` rodeando las `400` jugables) + `22` interiores**, diferenciada en **6 biomas regionales**, con **`85` mallas `.BTR` en `Main.ba2`** y **`170` atlas `.DDS` `DXT5` en `Textures.ba2`**.
+- [x] **2. Ingeniería Civil Prebélica e Hitos de Horizonte**:
+  - **`21` corredores de autopistas 3D** con pórticos y cartelería californiana no-Boston, **`6` puentes**, **`4` viaductos colapsados de doble piso**, **canales de hormigón de L.A. y acueductos metálicos**, **`3` líneas eléctricas de alta tensión animadas** con catenarias y el ferrocarril **Southern Pacific** con puente de caballetes y tren descarrilado de 8 vagones.
+- [x] **3. Nuevo Junktown en 5 Distritos, Reliquias y Ruinas 3D Dinámicas**:
+  - Reconstrucción de **Junktown en 5 distritos amplios** con guardias acorazados 3D; nuevas reliquias en Shady Sands (vitrina del GECK, mapa del Éxodo, plano del Refugio 15 y estela); y transformación exterior dinámica de **Mariposa** y **La Catedral** en ruinas 3D humeantes tras su destrucción, junto a la terminal canónica de autodestrucción y la compuerta sellada del Refugio 13.
+- [x] **4. 23 Nuevos POIs (`38` Marcadores), Red de Pistas y Modo Exploración Libre por Defecto**:
+  - **`17` edificios abiertos + `6` interiores breves** (`426` NavMeshes), **`49` defensores**, **`22` notas**, **`12` terminales locales + `8` rumores**, **`10` maletas**, **`12` cajas fuertes** y **`8` llaves**. **Modo Exploración Libre activado por defecto** (pausa las invasiones en 2287) e integra todos los arreglos de `v1.0.1–v1.0.6`.
+- [x] **5. Escala Binaria y QA Automatizado (`v2.0.0`)**:
+  - **`54.441` registros propios en ESP** (`56.495` entradas totales, `HEDR v1.00`), **`49.356` construcciones 3D (`REFR`)**, **`427` NPCs colocados (`137` arquetipos)**, **`29` misiones**, **`60` scripts Papyrus**, **`78` ruedas de diálogo**, **`1.563+` líneas `.fuz` (`1.611` en `Main.ba2`)**, **`45` `.nif`**, **`49` materiales**, **`221` texturas `.dds`**, verificados con `29/29` (ES) + `30/30` (EN) + `3.731/3.731` en `verify_v13_mod.py` (`0` errores).

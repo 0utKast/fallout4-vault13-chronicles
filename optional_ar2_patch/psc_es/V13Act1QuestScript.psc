@@ -54,6 +54,7 @@ bool bVault15KhansHostile = true
 bool bVault15KhansTruce = false
 bool bGarlMenuBusy = false
 bool californiaCoordsSyncedOnce = false
+bool bEdCorpseRagdollFixedV11 = false
 
 Function SilenceResidentActor(Actor akRes)
     if akRes == None
@@ -274,9 +275,25 @@ bool Function IsJacorenInDialogueOrScene()
     while sIdx < 11
         Scene sc = Game.GetFormFromFile(sceneIDs[sIdx], "Vault13Chronicles.esp") as Scene
         if sc != None && sc.IsPlaying()
-            if sIdx < 10 && !Utility.IsInMenuMode()
+            bool actDone = false
+            if sIdx <= 1
+                actDone = (Self.IsCompleted() || Self.GetStage() >= 40)
+            elseif sIdx <= 3
+                Quest q2chk = Game.GetFormFromFile(0x00005000, "Vault13Chronicles.esp") as Quest
+                actDone = (q2chk != None && (q2chk.IsCompleted() || q2chk.GetStage() >= 40))
+            elseif sIdx <= 5
+                Quest q3chk = Game.GetFormFromFile(0x00006002, "Vault13Chronicles.esp") as Quest
+                actDone = (q3chk != None && (q3chk.IsCompleted() || q3chk.GetStage() >= 40))
+            elseif sIdx <= 7
+                Quest q4chk = Game.GetFormFromFile(0x00007000, "Vault13Chronicles.esp") as Quest
+                actDone = (q4chk != None && (q4chk.IsCompleted() || q4chk.GetStage() >= 40))
+            elseif sIdx <= 9
+                Quest q5chk = Game.GetFormFromFile(0x00008000, "Vault13Chronicles.esp") as Quest
+                actDone = (q5chk != None && (q5chk.IsCompleted() || q5chk.GetStage() >= 40))
+            endif
+            if sIdx < 10 && !Utility.IsInMenuMode() && (jacoren == None || (!jacoren.IsTalking() && !jacoren.IsInDialogueWithPlayer()))
                 sc.Stop()
-            else
+            elseif !actDone
                 return true
             endif
         endif
@@ -317,6 +334,18 @@ Function RegisterPlayerEvents()
     Terminal v15EngTermBase = Game.GetFormFromFile(0x0000113D, "Vault13Chronicles.esp") as Terminal
     if v15EngTermBase != None
         RegisterForRemoteEvent(v15EngTermBase, "OnMenuItemRun")
+    endif
+    ObjectReference jacRefReg = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference
+    if jacRefReg != None
+        RegisterForRemoteEvent(jacRefReg, "OnActivate")
+    endif
+    Scene act1IntroScReg = Game.GetFormFromFile(0x00004100, "Vault13Chronicles.esp") as Scene
+    if act1IntroScReg != None
+        RegisterForRemoteEvent(act1IntroScReg, "OnEnd")
+    endif
+    Scene act1RetScReg = Game.GetFormFromFile(0x00004101, "Vault13Chronicles.esp") as Scene
+    if act1RetScReg != None
+        RegisterForRemoteEvent(act1RetScReg, "OnEnd")
     endif
     int rIdx = 0
     while rIdx < 8
@@ -540,7 +569,7 @@ Function UpdateHydroCoreSequence()
             return
         endif
         Scene act1RetSc40 = Game.GetFormFromFile(0x00004101, "Vault13Chronicles.esp") as Scene
-        if act1RetSc40 != None && act1RetSc40.IsPlaying() && (jacoren == None || !jacoren.IsTalking())
+        if act1RetSc40 != None && act1RetSc40.IsPlaying() && !Utility.IsInMenuMode() && (jacoren == None || (!jacoren.IsTalking() && !jacoren.IsInDialogueWithPlayer()))
             act1RetSc40.Stop()
         endif
         Quest act2Q40 = Game.GetFormFromFile(0x00005000, "Vault13Chronicles.esp") as Quest
@@ -734,6 +763,10 @@ Function SyncVault13ExpeditionDoors()
         activeStage = q4.GetStage()
     endif
 
+    V13Act4QuestScript act4DoorS = q4 as V13Act4QuestScript
+    bool inMariposaDoorNow = (act4DoorS != None && act4DoorS.IsPlayerInMariposa(Game.GetPlayer()))
+    bool act4DoorDestroyed = (q4 != None && !inMariposaDoorNow && ((act4DoorS != None && act4DoorS.IsMariposaCollapsed()) || ((q4.GetStage() >= 30 || q4.IsCompleted()) && (act4DoorS == None || !act4DoorS.IsMariposaCountdownActive()))))
+
     int[] expDoors = new int[5]
     expDoors[0] = 0x00002101
     expDoors[1] = 0x00002142
@@ -750,7 +783,7 @@ Function SyncVault13ExpeditionDoors()
                     dRef.EnableNoWait()
                 endif
                 if dRef.Is3DLoaded() || IsPlayerInAny2161Cell()
-                    if activeAct == 2 && activeStage < 20
+                    if (activeAct == 2 && activeStage < 20) || (activeAct == 4 && act4DoorDestroyed)
                         if !dRef.IsLocked()
                             dRef.SetLockLevel(253)
                             dRef.Lock(true, false)
@@ -893,10 +926,13 @@ Function SyncVault13ExpeditionDoors()
     Quest q5Gate = Game.GetFormFromFile(0x00008000, "Vault13Chronicles.esp") as Quest
     Quest qGlowGate = Game.GetFormFromFile(0x00013000, "Vault13Chronicles.esp") as Quest
     V13Act3QuestScript act3GateS = q3Gate as V13Act3QuestScript
+    V13Act4QuestScript act4GateS = q4Gate as V13Act4QuestScript
     V13Act5QuestScript act5GateS = q5Gate as V13Act5QuestScript
+    bool inMariposaNow = (act4GateS != None && act4GateS.IsPlayerInMariposa(Game.GetPlayer()))
     bool inCathNow = (act5GateS != None && act5GateS.IsPlayerInCathedral(Game.GetPlayer()))
     bool lostHillsAdmitted = (qGlowGate != None && qGlowGate.GetStage() >= 30) || (act3GateS != None && act3GateS.IsLostHillsAdmitted())
-    bool act4Unlocked = (q4Gate != None && q4Gate.GetStage() >= 15)
+    bool act4Destroyed = (q4Gate != None && !inMariposaNow && ((act4GateS != None && act4GateS.IsMariposaCollapsed()) || ((q4Gate.GetStage() >= 30 || q4Gate.IsCompleted()) && (act4GateS == None || !act4GateS.IsMariposaCountdownActive()))))
+    bool act4Unlocked = (q4Gate != None && q4Gate.GetStage() >= 15) && !act4Destroyed
     bool act5Destroyed = (q5Gate != None && q5Gate.GetStage() >= 30 && !inCathNow && (act5GateS == None || !act5GateS.IsNuclearCountdownActive()))
     bool act5Unlocked = (q5Gate != None && q5Gate.GetStage() >= 15) || inCathNow || (q3Gate != None && (q3Gate.IsCompleted() || q3Gate.GetStage() >= 40))
 
@@ -914,7 +950,15 @@ Function SyncVault13ExpeditionDoors()
     while sdIdx < 10
         ObjectReference sdRef = Game.GetFormFromFile(0x00003500 + sdIdx, "Vault13Chronicles.esp") as ObjectReference
         if sdRef != None
-            if !(sdIdx == 9 && act5Destroyed)
+            if (sdIdx == 8 && act4Destroyed) || (sdIdx == 9 && act5Destroyed)
+                if sdRef.Is3DLoaded() || IsPlayerInAny2161Cell()
+                    sdRef.SetLockLevel(253)
+                    sdRef.Lock(true, false)
+                endif
+                if !sdRef.IsDisabled() && !(sdIdx == 8 && act4GateS != None && act4GateS.IsMariposaWaitingFlash())
+                    sdRef.DisableNoWait()
+                endif
+            else
                 if sdRef.IsDisabled()
                     sdRef.EnableNoWait()
                 endif
@@ -1918,6 +1962,14 @@ Function TriggerVault15KhansHostile()
 EndFunction
 
 Function EnsureExplorerEdCorpseDead()
+    ObjectReference dupMedkit = Game.GetFormFromFile(0x00002578, "Vault13Chronicles.esp") as ObjectReference
+    if dupMedkit != None && !dupMedkit.IsDisabled()
+        dupMedkit.DisableNoWait()
+    endif
+    ObjectReference floatMedkit = Game.GetFormFromFile(0x00040314, "Vault13Chronicles.esp") as ObjectReference
+    if floatMedkit != None && !floatMedkit.IsDisabled()
+        floatMedkit.DisableNoWait()
+    endif
     Actor edCorpse = Game.GetFormFromFile(0x00002589, "Vault13Chronicles.esp") as Actor
     if edCorpse == None
         return
@@ -1934,15 +1986,22 @@ Function EnsureExplorerEdCorpseDead()
         edCorpse.RemoveItem(v13SuitPlayable, edCorpse.GetItemCount(v13SuitPlayable), true, None)
     endif
     Form v13SuitEdNP = Game.GetFormFromFile(0x00001308, "Vault13Chronicles.esp")
-    if v13SuitEdNP != None
-        if edCorpse.GetItemCount(v13SuitEdNP) == 0
-            edCorpse.AddItem(v13SuitEdNP, 1, true)
-        endif
-        if !edCorpse.IsEquipped(v13SuitEdNP)
-            edCorpse.EquipItem(v13SuitEdNP, true, true)
-        endif
+    if !edCorpse.Is3DLoaded()
+        return
     endif
-    if !edCorpse.IsDead()
+    if !edCorpse.IsDead() || !bEdCorpseRagdollFixedV11
+        if edCorpse.IsDead()
+            edCorpse.Resurrect()
+            Utility.Wait(0.1)
+        endif
+        if v13SuitEdNP != None
+            if edCorpse.GetItemCount(v13SuitEdNP) == 0
+                edCorpse.AddItem(v13SuitEdNP, 1, true)
+            endif
+            if !edCorpse.IsEquipped(v13SuitEdNP)
+                edCorpse.EquipItem(v13SuitEdNP, true, true)
+            endif
+        endif
         ActorValue aggrAV = Game.GetAggressionAV()
         ActorValue confAV = Game.GetConfidenceAV()
         if aggrAV != None
@@ -1957,17 +2016,16 @@ Function EnsureExplorerEdCorpseDead()
         endif
         edCorpse.StopCombat()
         edCorpse.StopCombatAlarm()
-        if edCorpse.Is3DLoaded()
-            edCorpse.SetPosition(5710.0, -5365.0, -511.0)
-            edCorpse.SetAngle(0.0, 0.0, 126.0)
-        endif
+        edCorpse.SetPosition(5710.0, -5365.0, -490.0)
+        edCorpse.SetAngle(0.0, 0.0, 126.0)
+        Utility.Wait(0.05)
         edCorpse.KillSilent(None)
         if !edCorpse.IsDead()
             edCorpse.KillEssential(None)
         endif
-    elseif edCorpse.GetPositionX() < 5600.0 && edCorpse.Is3DLoaded()
-        edCorpse.SetPosition(5710.0, -5365.0, -511.0)
-        edCorpse.SetAngle(0.0, 0.0, 126.0)
+        Utility.Wait(0.1)
+        edCorpse.ApplyHavokImpulse(0.6, 0.8, -0.2, 22.0)
+        bEdCorpseRagdollFixedV11 = true
     endif
 EndFunction
 
@@ -2536,7 +2594,7 @@ Function ApplyV13Act1Stage(int auiStage)
         endif
         Actor jac40 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
         Scene act1RetScStg = Game.GetFormFromFile(0x00004101, "Vault13Chronicles.esp") as Scene
-        if act1RetScStg != None && act1RetScStg.IsPlaying() && (jac40 == None || !jac40.IsTalking())
+        if act1RetScStg != None && act1RetScStg.IsPlaying() && !Utility.IsInMenuMode() && (jac40 == None || (!jac40.IsTalking() && !jac40.IsInDialogueWithPlayer()))
             act1RetScStg.Stop()
         endif
         hydroCoreAnalyzedInTerm = true
@@ -2757,6 +2815,8 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
     pendingActivateResidentIdx = -1
     silencedResidentIdx = -1
     californiaCoordsSyncedOnce = false
+    EnsurePlayerAndTeamAboveCaliforniaTerrain()
+    RefreshV11VisitedFurniture()
     int stg = Self.GetStage()
     if Self.IsCompleted() || Self.IsStageDone(40) || hydroCoreAnalyzedInTerm || rewardsGiven
         stg = 40
@@ -2915,6 +2975,815 @@ Function SetSingleMapMarkerState(int aiMarkerFid, bool abVisited, bool abShowOnM
     endif
 EndFunction
 
+float Function SmoothStepV13(float e0, float e1, float x)
+    if x <= e0
+        return 0.0
+    elseif x >= e1
+        return 1.0
+    endif
+    float t = (x - e0) / (e1 - e0)
+    return t * t * (3.0 - 2.0 * t)
+EndFunction
+
+float Function Atan2RadV13(float dy, float dx)
+    if dx > 0.0
+        return Math.DegreesToRadians(Math.atan(dy / dx))
+    elseif dx < 0.0
+        float a = Math.DegreesToRadians(Math.atan(dy / dx))
+        if dy >= 0.0
+            return a + 3.14159265
+        else
+            return a - 3.14159265
+        endif
+    elseif dy > 0.0
+        return 1.57079633
+    elseif dy < 0.0
+        return -1.57079633
+    endif
+    return 0.0
+EndFunction
+
+float Function EvalCoastlineXV13(float wy)
+    float t = (40960.0 - wy) / 81920.0
+    if t < 0.0
+        t = 0.0
+    elseif t > 1.0
+        t = 1.0
+    endif
+    float rip = 650.0 * Math.sin((wy / 5200.0 + 0.6) * 57.2957795) + 320.0 * Math.cos((wy / 2700.0 - 0.3) * 57.2957795)
+    return -38600.0 + 13200.0 * Math.pow(t, 1.35) + rip
+EndFunction
+
+float Function EvalSegDistV13(float wx, float wy, float[] sx0, float[] sy0, float[] sx1, float[] sy1, int count, float maxR)
+    float best = maxR
+    int i = 0
+    while i < count
+        float x0 = sx0[i]
+        float y0 = sy0[i]
+        float dx = sx1[i] - x0
+        float dy = sy1[i] - y0
+        float l2 = dx * dx + dy * dy
+        if l2 < 1.0
+            l2 = 1.0
+        endif
+        float t = ((wx - x0) * dx + (wy - y0) * dy) / l2
+        if t < 0.0
+            t = 0.0
+        elseif t > 1.0
+            t = 1.0
+        endif
+        float ex = wx - (x0 + t * dx)
+        float ey = wy - (y0 + t * dy)
+        float d = Math.sqrt(ex * ex + ey * ey)
+        if d < best
+            best = d
+        endif
+        i += 1
+    endwhile
+    return best
+EndFunction
+
+float Function EvalHighwayDistV13(float wx, float wy)
+    float[] hx0 = new float[21]
+    float[] hy0 = new float[21]
+    float[] hx1 = new float[21]
+    float[] hy1 = new float[21]
+    hx0[0] = -18000.0
+    hy0[0] = 33500.0
+    hx1[0] = -7000.0
+    hy1[0] = 33000.0
+    hx0[1] = -7000.0
+    hy0[1] = 33000.0
+    hx1[1] = -500.0
+    hy1[1] = 28500.0
+    hx0[2] = -500.0
+    hy0[2] = 28500.0
+    hx1[2] = 6500.0
+    hy1[2] = 23500.0
+    hx0[3] = 6500.0
+    hy0[3] = 23500.0
+    hx1[3] = 21500.0
+    hy1[3] = 18500.0
+    hx0[4] = 21500.0
+    hy0[4] = 18500.0
+    hx1[4] = 33500.0
+    hy1[4] = 13500.0
+    hx0[5] = 6500.0
+    hy0[5] = 23500.0
+    hx1[5] = 7500.0
+    hy1[5] = 5500.0
+    hx0[6] = 7500.0
+    hy0[6] = 5500.0
+    hx1[6] = 20500.0
+    hy1[6] = 5000.0
+    hx0[7] = 20500.0
+    hy0[7] = 5000.0
+    hx1[7] = 29000.0
+    hy1[7] = -2000.0
+    hx0[8] = 7500.0
+    hy0[8] = 5500.0
+    hx1[8] = 5500.0
+    hy1[8] = -4800.0
+    hx0[9] = 5500.0
+    hy0[9] = -4800.0
+    hx1[9] = -3500.0
+    hy1[9] = -13500.0
+    hx0[10] = -3500.0
+    hy0[10] = -13500.0
+    hx1[10] = -5600.0
+    hy1[10] = -32200.0
+    hx0[11] = -5600.0
+    hy0[11] = -32200.0
+    hx1[11] = -19500.0
+    hy1[11] = -31500.0
+    hx0[12] = -31000.0
+    hy0[12] = 31000.0
+    hx1[12] = -22500.0
+    hy1[12] = 1200.0
+    hx0[13] = -22500.0
+    hy0[13] = 1200.0
+    hx1[13] = -24500.0
+    hy1[13] = -7500.0
+    hx0[14] = -24500.0
+    hy0[14] = -7500.0
+    hx1[14] = -19500.0
+    hy1[14] = -31500.0
+    hx0[15] = -24500.0
+    hy0[15] = -7500.0
+    hx1[15] = -3500.0
+    hy1[15] = -13500.0
+    hx0[16] = -3500.0
+    hy0[16] = -13500.0
+    hx1[16] = 10500.0
+    hy1[16] = -15500.0
+    hx0[17] = 10500.0
+    hy0[17] = -15500.0
+    hx1[17] = 25500.0
+    hy1[17] = -11500.0
+    hx0[18] = 25500.0
+    hy0[18] = -11500.0
+    hx1[18] = 31500.0
+    hy1[18] = -31500.0
+    hx0[19] = -5600.0
+    hy0[19] = -32200.0
+    hx1[19] = 8500.0
+    hy1[19] = -28000.0
+    hx0[20] = 8500.0
+    hy0[20] = -28000.0
+    hx1[20] = 20000.0
+    hy1[20] = -33500.0
+    return EvalSegDistV13(wx, wy, hx0, hy0, hx1, hy1, 21, 2400.0)
+EndFunction
+
+float Function EvalArroyoDistV13(float wx, float wy)
+    float[] ax0 = new float[13]
+    float[] ay0 = new float[13]
+    float[] ax1 = new float[13]
+    float[] ay1 = new float[13]
+    ax0[0] = -3200.0
+    ay0[0] = 37500.0
+    ax1[0] = -1200.0
+    ay1[0] = 24000.0
+    ax0[1] = -1200.0
+    ay0[1] = 24000.0
+    ax1[1] = 1600.0
+    ay1[1] = 12500.0
+    ax0[2] = 1600.0
+    ay0[2] = 12500.0
+    ax1[2] = 2400.0
+    ay1[2] = -1500.0
+    ax0[3] = 2400.0
+    ay0[3] = -1500.0
+    ax1[3] = 4200.0
+    ay1[3] = -9800.0
+    ax0[4] = 18500.0
+    ay0[4] = 26500.0
+    ax1[4] = 14200.0
+    ay1[4] = 16800.0
+    ax0[5] = 14200.0
+    ay0[5] = 16800.0
+    ax1[5] = 13800.0
+    ay1[5] = 8200.0
+    ax0[6] = 13800.0
+    ay0[6] = 8200.0
+    ax1[6] = 17800.0
+    ay1[6] = -1800.0
+    ax0[7] = -15500.0
+    ay0[7] = 21500.0
+    ax1[7] = -19800.0
+    ay1[7] = 12200.0
+    ax0[8] = -19800.0
+    ay0[8] = 12200.0
+    ax1[8] = -27200.0
+    ay1[8] = 7200.0
+    ax0[9] = -27200.0
+    ay0[9] = 7200.0
+    ax1[9] = -34500.0
+    ay1[9] = 5200.0
+    ax0[10] = 9200.0
+    ay0[10] = -21200.0
+    ax1[10] = -4600.0
+    ay1[10] = -23200.0
+    ax0[11] = -4600.0
+    ay0[11] = -23200.0
+    ax1[11] = -16800.0
+    ay1[11] = -24200.0
+    ax0[12] = -16800.0
+    ay0[12] = -24200.0
+    ax1[12] = -32000.0
+    ay1[12] = -25200.0
+    return EvalSegDistV13(wx, wy, ax0, ay0, ax1, ay1, 13, 1450.0)
+EndFunction
+
+float Function EvalCaliforniaGroundZ(float wx, float wy)
+    float shoreX = EvalCoastlineXV13(wy)
+    if wx < shoreX
+        float depthT = SmoothStepV13(0.0, 6500.0, shoreX - wx)
+        float d1x = (wx + 36800.0) * 0.75
+        float d1y = (wy + 15500.0) * 1.25
+        float dIsl1 = Math.sqrt(d1x * d1x + d1y * d1y)
+        float d2x = (wx + 32200.0) * 0.80
+        float d2y = (wy + 33500.0) * 1.20
+        float dIsl2 = Math.sqrt(d2x * d2x + d2y * d2y)
+        float islBoost = 0.0
+        if dIsl1 < 2600.0
+            float v1 = 520.0 * (1.0 - SmoothStepV13(600.0, 2600.0, dIsl1))
+            if v1 > islBoost
+                islBoost = v1
+            endif
+        endif
+        if dIsl2 < 2400.0
+            float v2 = 480.0 * (1.0 - SmoothStepV13(550.0, 2400.0, dIsl2))
+            if v2 > islBoost
+                islBoost = v2
+            endif
+        endif
+        return -520.0 * depthT + islBoost
+    endif
+    float[] pX = new float[56]
+    float[] pY = new float[56]
+    float[] pZ = new float[56]
+    float[] pRf = new float[56]
+    float[] pRb = new float[56]
+    pX[0] = -31000.0
+    pY[0] = 31000.0
+    pZ[0] = 280.0
+    pRf[0] = 2600.0
+    pRb[0] = 4600.0
+    pX[1] = -31500.0
+    pY[1] = 16500.0
+    pZ[1] = 160.0
+    pRf[1] = 1200.0
+    pRb[1] = 2400.0
+    pX[2] = -20000.0
+    pY[2] = 19500.0
+    pZ[2] = 160.0
+    pRf[2] = 1400.0
+    pRb[2] = 2600.0
+    pX[3] = -18000.0
+    pY[3] = 33500.0
+    pZ[3] = 320.0
+    pRf[3] = 1500.0
+    pRb[3] = 2800.0
+    pX[4] = -7000.0
+    pY[4] = 33000.0
+    pZ[4] = 320.0
+    pRf[4] = 2200.0
+    pRb[4] = 4200.0
+    pX[5] = 6500.0
+    pY[5] = 23500.0
+    pZ[5] = 160.0
+    pRf[5] = 3800.0
+    pRb[5] = 5800.0
+    pX[6] = 16000.0
+    pY[6] = 34500.0
+    pZ[6] = 160.0
+    pRf[6] = 1600.0
+    pRb[6] = 3000.0
+    pX[7] = 26500.0
+    pY[7] = 33500.0
+    pZ[7] = 200.0
+    pRf[7] = 2000.0
+    pRb[7] = 3600.0
+    pX[8] = 35000.0
+    pY[8] = 24500.0
+    pZ[8] = 200.0
+    pRf[8] = 1800.0
+    pRb[8] = 3200.0
+    pX[9] = 21500.0
+    pY[9] = 18500.0
+    pZ[9] = 200.0
+    pRf[9] = 1400.0
+    pRb[9] = 2600.0
+    pX[10] = 33500.0
+    pY[10] = 13500.0
+    pZ[10] = 240.0
+    pRf[10] = 2000.0
+    pRb[10] = 3600.0
+    pX[11] = 7500.0
+    pY[11] = 5500.0
+    pZ[11] = 80.0
+    pRf[11] = 3600.0
+    pRb[11] = 5600.0
+    pX[12] = 20500.0
+    pY[12] = 5000.0
+    pZ[12] = 80.0
+    pRf[12] = 1500.0
+    pRb[12] = 2800.0
+    pX[13] = 5500.0
+    pY[13] = -4800.0
+    pZ[13] = 80.0
+    pRf[13] = 1200.0
+    pRb[13] = 2400.0
+    pX[14] = -4000.0
+    pY[14] = 2000.0
+    pZ[14] = 80.0
+    pRf[14] = 2200.0
+    pRb[14] = 3800.0
+    pX[15] = -5500.0
+    pY[15] = 13000.0
+    pZ[15] = 80.0
+    pRf[15] = 1500.0
+    pRb[15] = 2800.0
+    pX[16] = -18500.0
+    pY[16] = 6500.0
+    pZ[16] = 80.0
+    pRf[16] = 1600.0
+    pRb[16] = 3000.0
+    pX[17] = -24500.0
+    pY[17] = -7500.0
+    pZ[17] = 120.0
+    pRf[17] = 2600.0
+    pRb[17] = 4600.0
+    pX[18] = -3500.0
+    pY[18] = -13500.0
+    pZ[18] = 80.0
+    pRf[18] = 3800.0
+    pRb[18] = 5800.0
+    pX[19] = -15000.0
+    pY[19] = -18500.0
+    pZ[19] = 96.0
+    pRf[19] = 1600.0
+    pRb[19] = 3000.0
+    pX[20] = 10500.0
+    pY[20] = -15500.0
+    pZ[20] = 48.0
+    pRf[20] = 1400.0
+    pRb[20] = 2600.0
+    pX[21] = -19500.0
+    pY[21] = -31500.0
+    pZ[21] = 40.0
+    pRf[21] = 3200.0
+    pRb[21] = 5200.0
+    pX[22] = -5600.0
+    pY[22] = -32200.0
+    pZ[22] = 40.0
+    pRf[22] = 3600.0
+    pRb[22] = 5600.0
+    pX[23] = 8500.0
+    pY[23] = -28000.0
+    pZ[23] = 40.0
+    pRf[23] = 2200.0
+    pRb[23] = 3800.0
+    pX[24] = 20000.0
+    pY[24] = -33500.0
+    pZ[24] = 160.0
+    pRf[24] = 1600.0
+    pRb[24] = 3000.0
+    pX[25] = 31500.0
+    pY[25] = -31500.0
+    pZ[25] = 120.0
+    pRf[25] = 2600.0
+    pRb[25] = 4800.0
+    pX[26] = -500.0
+    pY[26] = 28500.0
+    pZ[26] = 240.0
+    pRf[26] = 1200.0
+    pRb[26] = 2400.0
+    pX[27] = 14000.0
+    pY[27] = 5200.0
+    pZ[27] = 80.0
+    pRf[27] = 1200.0
+    pRb[27] = 2400.0
+    pX[28] = -22500.0
+    pY[28] = 1200.0
+    pZ[28] = 120.0
+    pRf[28] = 1200.0
+    pRb[28] = 2400.0
+    pX[29] = 2800.0
+    pY[29] = -13500.0
+    pZ[29] = 80.0
+    pRf[29] = 1400.0
+    pRb[29] = 2600.0
+    pX[30] = 1800.0
+    pY[30] = -29800.0
+    pZ[30] = 40.0
+    pRf[30] = 1500.0
+    pRb[30] = 2800.0
+    pX[31] = -26500.0
+    pY[31] = 23500.0
+    pZ[31] = 240.0
+    pRf[31] = 1200.0
+    pRb[31] = 2200.0
+    pX[32] = -14500.0
+    pY[32] = 25500.0
+    pZ[32] = 440.0
+    pRf[32] = 1200.0
+    pRb[32] = 2200.0
+    pX[33] = 12500.0
+    pY[33] = 28500.0
+    pZ[33] = 200.0
+    pRf[33] = 1200.0
+    pRb[33] = 2200.0
+    pX[34] = 28500.0
+    pY[34] = 27500.0
+    pZ[34] = 256.0
+    pRf[34] = 1200.0
+    pRb[34] = 2200.0
+    pX[35] = -11500.0
+    pY[35] = 18500.0
+    pZ[35] = 392.0
+    pRf[35] = 1200.0
+    pRb[35] = 2200.0
+    pX[36] = 15500.0
+    pY[36] = 12500.0
+    pZ[36] = 136.0
+    pRf[36] = 1200.0
+    pRb[36] = 2200.0
+    pX[37] = -27500.0
+    pY[37] = 10500.0
+    pZ[37] = 272.0
+    pRf[37] = 1200.0
+    pRb[37] = 2200.0
+    pX[38] = -12500.0
+    pY[38] = -500.0
+    pZ[38] = 128.0
+    pRf[38] = 1200.0
+    pRb[38] = 2200.0
+    pX[39] = 13500.0
+    pY[39] = -4500.0
+    pZ[39] = 88.0
+    pRf[39] = 1200.0
+    pRb[39] = 2200.0
+    pX[40] = 20500.0
+    pY[40] = -6500.0
+    pZ[40] = 72.0
+    pRf[40] = 1200.0
+    pRb[40] = 2200.0
+    pX[41] = -24500.0
+    pY[41] = -19500.0
+    pZ[41] = 144.0
+    pRf[41] = 1200.0
+    pRb[41] = 2200.0
+    pX[42] = -11500.0
+    pY[42] = -26500.0
+    pZ[42] = 208.0
+    pRf[42] = 1200.0
+    pRb[42] = 2200.0
+    pX[43] = 3500.0
+    pY[43] = -21500.0
+    pZ[43] = 200.0
+    pRf[43] = 1200.0
+    pRb[43] = 2200.0
+    pX[44] = 17500.0
+    pY[44] = -21500.0
+    pZ[44] = 96.0
+    pRf[44] = 1200.0
+    pRb[44] = 2200.0
+    pX[45] = 29500.0
+    pY[45] = -20500.0
+    pZ[45] = 96.0
+    pRf[45] = 1200.0
+    pRb[45] = 2200.0
+    pX[46] = 14500.0
+    pY[46] = -33500.0
+    pZ[46] = 96.0
+    pRf[46] = 1200.0
+    pRb[46] = 2200.0
+    pX[47] = 31500.0
+    pY[47] = -33000.0
+    pZ[47] = 120.0
+    pRf[47] = 1650.0
+    pRb[47] = 2650.0
+    pX[48] = -5460.0
+    pY[48] = 12880.0
+    pZ[48] = 80.0
+    pRf[48] = 2050.0
+    pRb[48] = 3050.0
+    pX[49] = 28520.0
+    pY[49] = 4580.0
+    pZ[49] = 112.0
+    pRf[49] = 420.0
+    pRb[49] = 1200.0
+    pX[50] = -11460.0
+    pY[50] = -23480.0
+    pZ[50] = 144.0
+    pRf[50] = 420.0
+    pRb[50] = 1200.0
+    pX[51] = -24460.0
+    pY[51] = 10540.0
+    pZ[51] = 184.0
+    pRf[51] = 380.0
+    pRb[51] = 1100.0
+    pX[52] = -26220.0
+    pY[52] = 12260.0
+    pZ[52] = 176.0
+    pRf[52] = 420.0
+    pRb[52] = 1150.0
+    pX[53] = -11560.0
+    pY[53] = -5500.0
+    pZ[53] = 112.0
+    pRf[53] = 380.0
+    pRb[53] = 1100.0
+    pX[54] = -13300.0
+    pY[54] = -3800.0
+    pZ[54] = 136.0
+    pRf[54] = 320.0
+    pRb[54] = 960.0
+    pX[55] = -30760.0
+    pY[55] = 2500.0
+    pZ[55] = 96.0
+    pRf[55] = 420.0
+    pRb[55] = 1100.0
+    float coastalRise = SmoothStepV13(0.0, 2200.0, wx - shoreX)
+    float wSum = 0.0
+    float zSum = 0.0
+    float mtnClear = 1.0
+    float duneClear = 1.0
+    int i = 0
+    while i < 56
+        float dxp = wx - pX[i]
+        float dyp = wy - pY[i]
+        float d2 = dxp * dxp + dyp * dyp
+        float wIdw = 1.0 / (d2 + 17640000.0)
+        wSum += wIdw
+        zSum += pZ[i] * wIdw
+        float rm1 = pRb[i] + 2400.0
+        if d2 < rm1 * rm1
+            float d = Math.sqrt(d2)
+            float cm = SmoothStepV13(pRf[i] + 350.0, rm1, d)
+            if cm < mtnClear
+                mtnClear = cm
+            endif
+            float rd1 = pRb[i] + 850.0
+            if d < rd1
+                float cd = SmoothStepV13(pRf[i] + 120.0, rd1, d)
+                if cd < duneClear
+                    duneClear = cd
+                endif
+            endif
+        endif
+        i += 1
+    endwhile
+    float dxNec = 0.0
+    if wx < 23000.0
+        dxNec = 23000.0 - wx
+    elseif wx > 36000.0
+        dxNec = wx - 36000.0
+    endif
+    float dyNec = 0.0
+    if wy < -14000.0
+        dyNec = -14000.0 - wy
+    elseif wy > 500.0
+        dyNec = wy - 500.0
+    endif
+    float dNec = Math.sqrt(dxNec * dxNec + dyNec * dyNec)
+    if dNec < 3800.0
+        float cmNec = SmoothStepV13(300.0, 3800.0, dNec)
+        if cmNec < mtnClear
+            mtnClear = cmNec
+        endif
+        float cdNec = SmoothStepV13(200.0, 3000.0, dNec)
+        if cdNec < duneClear
+            duneClear = cdNec
+        endif
+    endif
+    float dxBon = 0.0
+    if wx < -9800.0
+        dxBon = -9800.0 - wx
+    elseif wx > 3900.0
+        dxBon = wx - 3900.0
+    endif
+    float dyBon = 0.0
+    if wy < -37000.0
+        dyBon = -37000.0 - wy
+    elseif wy > -29000.0
+        dyBon = wy + 29000.0
+    endif
+    float dBon = Math.sqrt(dxBon * dxBon + dyBon * dyBon)
+    if dBon < 3600.0
+        float cmBon = SmoothStepV13(300.0, 3600.0, dBon)
+        if cmBon < mtnClear
+            mtnClear = cmBon
+        endif
+        float cdBon = SmoothStepV13(200.0, 2800.0, dBon)
+        if cdBon < duneClear
+            duneClear = cdBon
+        endif
+    endif
+    float dxNc = wx - 29500.0
+    float dyNc = wy + 6750.0
+    wSum += 2.0 / (dxNc * dxNc + dyNc * dyNc + 30250000.0)
+    float regZ = 100.0
+    if wSum > 0.0
+        regZ = zSum / wSum
+    endif
+    float ux = wx + 2600.0 * Math.sin((wy * 0.00017 + 0.7) * 57.2957795) + 1350.0 * Math.cos((wx * 0.00013 - wy * 0.00021) * 57.2957795)
+    float uy = wy + 2500.0 * Math.cos((wx * 0.00016 - 0.4) * 57.2957795) + 1250.0 * Math.sin((wx * 0.00023 + wy * 0.00014) * 57.2957795)
+    float rn1 = 1.0 - Math.abs(0.55 * Math.sin((ux * 0.00028 + uy * 0.00011) * 57.2957795) + 0.45 * Math.cos((ux * 0.00014 - uy * 0.00031) * 57.2957795))
+    float rn2 = 1.0 - Math.abs(0.52 * Math.sin((ux * 0.00057 - uy * 0.00038 + 1.1) * 57.2957795) + 0.48 * Math.cos((ux * 0.00043 + uy * 0.00061) * 57.2957795))
+    float ridgeF = 0.65 * (rn1 * rn1) + 0.35 * (rn2 * rn2)
+    float d1 = Math.sin((ux * 0.00019 + uy * 0.00015) * 57.2957795)
+    float d2 = Math.cos((ux * 0.00039 - uy * 0.00033 + 0.6 * d1) * 57.2957795)
+    float dunes = (82.0 * d1 + 54.0 * d2) * duneClear
+    float northSierra = 0.0
+    if uy > 27500.0
+        northSierra = SmoothStepV13(27500.0, 39800.0, uy) * (680.0 + 1480.0 * ridgeF)
+    endif
+    float spineAxisX = -9800.0 + 2800.0 * Math.sin((wy * 0.00011) * 57.2957795)
+    float spineDx = Math.abs(ux - spineAxisX)
+    float sierraSpine = 0.0
+    if spineDx < 7600.0 && wy > -9000.0
+        float sb = 1.0 - spineDx / 7600.0
+        float slat = SmoothStepV13(-9000.0, 3500.0, wy) * (1.0 - 0.35 * SmoothStepV13(27000.0, 35000.0, wy))
+        sierraSpine = (sb * sb) * slat * (440.0 + 880.0 * ridgeF)
+    endif
+    float neMojave = 0.0
+    if wx > 12500.0 && wy > 7500.0
+        float neMask = SmoothStepV13(12500.0, 38000.0, ux) * SmoothStepV13(7500.0, 36500.0, uy)
+        float mesaRaw = 0.5 + 0.5 * Math.sin((ux * 0.00023 - uy * 0.00019 + 0.7 * rn1) * 57.2957795)
+        float ms = mesaRaw * 3.0
+        int mf = Math.Floor(ms)
+        float mesaStep = ((mf as float) + SmoothStepV13(0.30, 0.85, ms - (mf as float))) / 3.0
+        neMojave = neMask * (340.0 + 1160.0 * mesaStep)
+    endif
+    float eastRim = 0.0
+    if ux > 31000.0
+        eastRim = SmoothStepV13(31000.0, 40200.0, ux) * (380.0 + 680.0 * ridgeF)
+    endif
+    float coastDist = wx - shoreX
+    float coastBluff = SmoothStepV13(400.0, 2600.0, coastDist) * (1.0 - SmoothStepV13(3800.0, 8200.0, coastDist)) * (160.0 + 100.0 * rn1)
+    float coastRange = 0.0
+    if coastDist > 3000.0 && coastDist < 18000.0 && wy > -26500.0
+        float crb = SmoothStepV13(3000.0, 7800.0, coastDist) * (1.0 - SmoothStepV13(10500.0, 18000.0, coastDist))
+        float crl = SmoothStepV13(-26500.0, -14000.0, wy) * (1.0 - 0.45 * SmoothStepV13(24000.0, 33000.0, wy))
+        coastRange = crb * crl * (320.0 + 620.0 * ridgeF)
+    endif
+    float transAxisY = -22200.0 + 1900.0 * Math.sin((wx * 0.00013) * 57.2957795)
+    float transDy = Math.abs(uy - transAxisY)
+    float transRange = 0.0
+    if transDy < 6200.0 && wx > -23000.0 && wx < 27500.0
+        float tb = 1.0 - transDy / 6200.0
+        float tlon = SmoothStepV13(-23000.0, -12000.0, wx) * (1.0 - SmoothStepV13(18000.0, 27500.0, wx))
+        transRange = (tb * tb) * tlon * (420.0 + 820.0 * ridgeF)
+    endif
+    float gx = ux - 31500.0
+    float gy = uy + 31500.0
+    float glowDist = Math.sqrt(gx * gx + gy * gy)
+    float gval = 1.0 - Math.abs(glowDist - 7000.0) / 2200.0
+    float glowRing = 0.0
+    if gval > 0.0
+        glowRing = gval * 380.0
+    endif
+    float southRim = 0.0
+    if wy < -37600.0 && coastDist > 1200.0
+        southRim = (1.0 - SmoothStepV13(-43500.0, -37600.0, wy)) * SmoothStepV13(1200.0, 5200.0, coastDist) * (420.0 + 560.0 * ridgeF)
+    endif
+    float mtnRelief = northSierra + sierraSpine + neMojave + eastRim + coastBluff + coastRange + transRange + glowRing + southRim
+    float dHwy = EvalHighwayDistV13(wx, wy)
+    float roadCrown = 0.0
+    if dHwy < 2400.0
+        mtnRelief *= (0.24 + 0.76 * SmoothStepV13(420.0, 2400.0, dHwy))
+        roadCrown = (1.0 - SmoothStepV13(180.0, 520.0, dHwy)) * 20.0
+    endif
+    float wig = 380.0 * Math.sin((wx * 0.00041 + wy * 0.00047) * 57.2957795) + 180.0 * Math.cos((wx * 0.00083 - wy * 0.00079) * 57.2957795)
+    float dArr = EvalArroyoDistV13(wx + wig, wy - wig * 0.75)
+    float arroyoCut = 0.0
+    if dArr < 1450.0
+        arroyoCut = 180.0 * (1.0 - SmoothStepV13(220.0, 1450.0, dArr))
+    endif
+    float zRaw = regZ + dunes + mtnRelief * mtnClear + roadCrown * duneClear
+    if arroyoCut > 0.0
+        zRaw -= arroyoCut * duneClear
+        if zRaw < 20.0
+            zRaw = 20.0
+        endif
+    endif
+    float z = zRaw * coastalRise
+    if dNec < 3400.0
+        z *= SmoothStepV13(0.0, 3400.0, dNec)
+    endif
+    if dBon < 2600.0
+        z = 40.0 + (z - 40.0) * SmoothStepV13(0.0, 2600.0, dBon)
+    endif
+    float shoreBlend = SmoothStepV13(0.0, 400.0, wx - shoreX)
+    bool hasLock = false
+    float lockedPz = 0.0
+    float bwSum = 0.0
+    float bpzSum = 0.0
+    float maxInf = 0.0
+    i = 0
+    while i < 56
+        float dxp2 = wx - pX[i]
+        float dyp2 = wy - pY[i]
+        float rmax = pRb[i] + 1500.0
+        if Math.Abs(dxp2) < rmax && Math.Abs(dyp2) < rmax
+            float d2b = Math.sqrt(dxp2 * dxp2 + dyp2 * dyp2)
+            if d2b <= pRf[i]
+                lockedPz = pZ[i] * shoreBlend
+                hasLock = true
+                i = 56
+            else
+                float ang = Atan2RadV13(dyp2, dxp2)
+                float rBEff = pRb[i] + 650.0 + 420.0 * Math.sin((3.0 * ang + pX[i] * 0.0007) * 57.2957795) + 280.0 * Math.cos((5.0 * ang - pY[i] * 0.0009) * 57.2957795)
+                if d2b < rBEff
+                    float tRim = (d2b - pRf[i]) / (rBEff - pRf[i])
+                    float inf = 1.0 - SmoothStepV13(0.0, 1.0, tRim)
+                    if inf > maxInf
+                        maxInf = inf
+                    endif
+                    float wP = (inf * inf) / (tRim * tRim + 0.000001)
+                    bwSum += wP
+                    bpzSum += (pZ[i] * shoreBlend) * wP
+                endif
+            endif
+        endif
+        i += 1
+    endwhile
+    if hasLock
+        z = lockedPz
+    elseif maxInf > 0.0 && bwSum > 0.0
+        z = (bpzSum / bwSum) * maxInf + z * (1.0 - maxInf)
+    endif
+    if dNec == 0.0
+        z = 0.0
+    endif
+    if dBon == 0.0
+        z = 40.0
+    endif
+    return z
+EndFunction
+
+Function EnsureActorSafeCaliforniaCoordsV13(Actor akActor, WorldSpace akWorld)
+    if akActor == None || akWorld == None || akActor.IsDead() || akActor.IsDisabled() || !akActor.Is3DLoaded()
+        return
+    endif
+    if akActor.GetWorldSpace() != akWorld
+        return
+    endif
+    float ax = akActor.GetPositionX()
+    float ay = akActor.GetPositionY()
+    float az = akActor.GetPositionZ()
+    bool outBounds = false
+    if ax < -39100.0
+        ax = -38600.0
+        outBounds = true
+    elseif ax > 39100.0
+        ax = 38600.0
+        outBounds = true
+    endif
+    if ay < -39100.0
+        ay = -38600.0
+        outBounds = true
+    elseif ay > 39100.0
+        ay = 38600.0
+        outBounds = true
+    endif
+    float groundZ = EvalCaliforniaGroundZ(ax, ay)
+    if outBounds
+        float clampZ = az
+        if clampZ < groundZ + 12.0
+            clampZ = groundZ + 12.0
+        endif
+        akActor.SetPosition(ax, ay, clampZ)
+    elseif az >= -20.0 && az < (groundZ - 72.0)
+        akActor.SetPosition(ax, ay, groundZ + 12.0)
+    endif
+EndFunction
+
+Function EnsurePlayerAndTeamAboveCaliforniaTerrain()
+    WorldSpace v13World = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
+    Actor player = Game.GetPlayer()
+    if player == None || v13World == None || player.GetWorldSpace() != v13World
+        return
+    endif
+    EnsureActorSafeCaliforniaCoordsV13(player, v13World)
+    int[] compFids = new int[5]
+    compFids[0] = 0x000035B3
+    compFids[1] = 0x000035A4
+    compFids[2] = 0x000035C2
+    compFids[3] = 0x00003620
+    compFids[4] = 0x000035A1
+    int cIdx = 0
+    while cIdx < 5
+        Actor compAct = Game.GetFormFromFile(compFids[cIdx], "Vault13Chronicles.esp") as Actor
+        if compAct != None
+            EnsureActorSafeCaliforniaCoordsV13(compAct, v13World)
+        endif
+        cIdx += 1
+    endwhile
+EndFunction
+
 Function SyncAllCaliforniaPersistentCoords()
     if !IsPlayerInAny2161Cell()
         return
@@ -2973,7 +3842,7 @@ Function SyncAllCaliforniaPersistentCoords()
     ftY[11] = 33360.0
     ftZ[11] = 320.0
     ftX[12] = 7500.0
-    ftY[12] = 5540.0
+    ftY[12] = 5500.0
     ftZ[12] = 80.0
     ftX[13] = -3500.0
     ftY[13] = -13460.0
@@ -3250,22 +4119,22 @@ Function SyncAllCaliforniaPersistentCoords()
     float[] ecZ = new float[28]
     ecX[0] = -2800.0
     ecY[0] = 30400.0
-    ecZ[0] = 286.0
+    ecZ[0] = 126.0
     ecX[1] = -800.0
     ecY[1] = 29000.0
     ecZ[1] = 246.0
     ecX[2] = 1400.0
     ecY[2] = 27600.0
-    ecZ[2] = 214.0
+    ecZ[2] = 182.0
     ecX[3] = 27200.0
     ecY[3] = 16200.0
-    ecZ[3] = 174.0
+    ecZ[3] = 334.0
     ecX[4] = 28600.0
     ecY[4] = 15600.0
-    ecZ[4] = 182.0
+    ecZ[4] = 326.0
     ecX[5] = 30200.0
     ecY[5] = 14800.0
-    ecZ[5] = 190.0
+    ecZ[5] = 246.0
     ecX[6] = 25600.0
     ecY[6] = -4600.0
     ecZ[6] = 6.0
@@ -3283,55 +4152,55 @@ Function SyncAllCaliforniaPersistentCoords()
     ecZ[10] = 6.0
     ecX[11] = 22200.0
     ecY[11] = -6400.0
-    ecZ[11] = 22.0
+    ecZ[11] = 70.0
     ecX[12] = -26500.0
     ecY[12] = 24500.0
-    ecZ[12] = 254.0
+    ecZ[12] = 246.0
     ecX[13] = -30550.0
     ecY[13] = 30520.0
     ecZ[13] = 286.0
     ecX[14] = -25000.0
     ecY[14] = -800.0
-    ecZ[14] = 166.0
+    ecZ[14] = 398.0
     ecX[15] = -14200.0
     ecY[15] = -26800.0
-    ecZ[15] = 166.0
-    ecX[16] = -3400.0
-    ecY[16] = 30000.0
-    ecZ[16] = 302.0
-    ecX[17] = -1600.0
-    ecY[17] = 28400.0
-    ecZ[17] = 246.0
+    ecZ[15] = 78.0
+    ecX[16] = -3850.0
+    ecY[16] = 29600.0
+    ecZ[16] = 307.0
+    ecX[17] = -1900.0
+    ecY[17] = 28000.0
+    ecZ[17] = 244.0
     ecX[18] = 400.0
     ecY[18] = 27000.0
-    ecZ[18] = 230.0
+    ecZ[18] = 238.0
     ecX[19] = 2200.0
     ecY[19] = 27200.0
-    ecZ[19] = 222.0
+    ecZ[19] = 118.0
     ecX[20] = 11800.0
     ecY[20] = 28500.0
     ecZ[20] = 206.0
     ecX[21] = 14200.0
     ecY[21] = 14800.0
-    ecZ[21] = 158.0
+    ecZ[21] = 22.0
     ecX[22] = 27800.0
     ecY[22] = 15900.0
-    ecZ[22] = 174.0
+    ecZ[22] = 334.0
     ecX[23] = 29500.0
     ecY[23] = 21500.0
-    ecZ[23] = 198.0
+    ecZ[23] = 566.0
     ecX[24] = 30200.0
     ecY[24] = 21900.0
-    ecZ[24] = 198.0
+    ecZ[24] = 598.0
     ecX[25] = -14500.0
     ecY[25] = 14500.0
-    ecZ[25] = 390.0
+    ecZ[25] = 78.0
     ecX[26] = 17500.0
     ecY[26] = -21500.0
     ecZ[26] = 102.0
     ecX[27] = 25500.0
     ecY[27] = -25500.0
-    ecZ[27] = 102.0
+    ecZ[27] = 534.0
 
     int ecI = 0
     while ecI < 28
@@ -3340,7 +4209,7 @@ Function SyncAllCaliforniaPersistentCoords()
             float curEcX = ecA.GetPositionX()
             float curEcY = ecA.GetPositionY()
             bool trappedInBunker = (curEcX >= 27570.0 && curEcX <= 28550.0 && curEcY >= -8040.0 && curEcY <= -7220.0) || (curEcX >= 33070.0 && curEcX <= 34050.0 && curEcY >= -7040.0 && curEcY <= -6220.0) || (curEcX >= 25070.0 && curEcX <= 26050.0 && curEcY >= -11540.0 && curEcY <= -10720.0) || (curEcX >= 28570.0 && curEcX <= 29550.0 && curEcY >= -2040.0 && curEcY <= -1220.0)
-            if trappedInBunker || (!ecA.IsInCombat() && (Math.Abs(curEcX - ecX[ecI]) > 95.0 || Math.Abs(curEcY - ecY[ecI]) > 95.0))
+            if trappedInBunker || (!ecA.IsInCombat() && (Math.Abs(curEcX - ecX[ecI]) > 95.0 || Math.Abs(curEcY - ecY[ecI]) > 95.0 || Math.Abs(ecA.GetPositionZ() - ecZ[ecI]) > 20.0))
                 ecA.SetPosition(ecX[ecI], ecY[ecI], ecZ[ecI])
             endif
         endif
@@ -3364,8 +4233,8 @@ Function SyncAllCaliforniaPersistentCoords()
     ambY[2] = 22280.0
     ambZ[2] = 160.0
     ambFids[3] = 0x000035C3
-    ambX[3] = 7640.0
-    ambY[3] = 5960.0
+    ambX[3] = 5890.0
+    ambY[3] = 5830.0
     ambZ[3] = 80.0
     ambFids[4] = 0x000035CD
     ambX[4] = -1950.0
@@ -3403,15 +4272,15 @@ Function SyncAllCaliforniaPersistentCoords()
     npcZ[0] = 160.0
     npcAng[0] = 180.0
     npcFids[1] = 0x000035C0
-    npcX[1] = 7750.0
-    npcY[1] = 5520.0
+    npcX[1] = 8980.0
+    npcY[1] = 5750.0
     npcZ[1] = 80.0
-    npcAng[1] = 225.0
+    npcAng[1] = 270.0
     npcFids[2] = 0x000035C1
-    npcX[2] = 7210.0
-    npcY[2] = 5520.0
+    npcX[2] = 5950.0
+    npcY[2] = 3650.0
     npcZ[2] = 80.0
-    npcAng[2] = 90.0
+    npcAng[2] = 45.0
     npcFids[3] = 0x000035C7
     npcX[3] = -1650.0
     npcY[3] = -14500.0
@@ -3462,6 +4331,7 @@ Function SyncAllCaliforniaPersistentCoords()
     npcY[9] = -7840.0
     npcZ[9] = 124.0
     npcAng[9] = 210.0
+    ObjectReference ftJk = Game.GetFormFromFile(0x0000351C, "Vault13Chronicles.esp") as ObjectReference
     int nIdx = 0
     while nIdx < 10
         Actor sNpc = Game.GetFormFromFile(npcFids[nIdx], "Vault13Chronicles.esp") as Actor
@@ -3474,11 +4344,13 @@ Function SyncAllCaliforniaPersistentCoords()
             if Math.Abs(sNpc.GetPositionX() - npcX[nIdx]) > 40.0 || Math.Abs(sNpc.GetPositionY() - npcY[nIdx]) > 40.0 || npcPosZ < minAllowedZ || npcPosZ > (npcZ[nIdx] + 18.0)
                 if (nIdx == 8 || nIdx == 9) && ftLh != None
                     sNpc.MoveTo(ftLh, npcX[nIdx] - (-24500.0), npcY[nIdx] - (-7680.0), 2.0, false)
+                elseif (nIdx == 1 || nIdx == 2) && ftJk != None
+                    sNpc.MoveTo(ftJk, npcX[nIdx] - 7500.0, npcY[nIdx] - 5500.0, 0.0, false)
                 else
                     sNpc.SetPosition(npcX[nIdx], npcY[nIdx], npcZ[nIdx])
                 endif
                 sNpc.SetAngle(0.0, 0.0, npcAng[nIdx])
-                sNpc.EvaluatePackage()
+                sNpc.EvaluatePackage(true)
             elseif sNpc.Is3DLoaded()
                 float angDiff = Math.Abs(sNpc.GetAngleZ() - npcAng[nIdx])
                 if angDiff > 35.0 && angDiff < 325.0
@@ -3496,6 +4368,99 @@ Function SyncAllCaliforniaPersistentCoords()
     if legacyKane != None && !legacyKane.IsDisabled()
         legacyKane.DisableNoWait()
     endif
+
+    ; 5. Synchronize Z elevation for 44 Wilderness Fauna (0x00003700..0x0000372B) on ongoing saves
+    float[] wcZ = new float[44]
+    wcZ[0] = 446.0
+    wcZ[1] = 446.0
+    wcZ[2] = 446.0
+    wcZ[3] = 206.0
+    wcZ[4] = 206.0
+    wcZ[5] = 206.0
+    wcZ[6] = 262.0
+    wcZ[7] = 262.0
+    wcZ[8] = 262.0
+    wcZ[9] = 398.0
+    wcZ[10] = 398.0
+    wcZ[11] = 398.0
+    wcZ[12] = 142.0
+    wcZ[13] = 142.0
+    wcZ[14] = 142.0
+    wcZ[15] = 166.0
+    wcZ[16] = 118.0
+    wcZ[17] = 158.0
+    wcZ[18] = 134.0
+    wcZ[19] = 134.0
+    wcZ[20] = 134.0
+    wcZ[21] = 94.0
+    wcZ[22] = 94.0
+    wcZ[23] = 94.0
+    wcZ[24] = 78.0
+    wcZ[25] = 78.0
+    wcZ[26] = 78.0
+    wcZ[27] = 150.0
+    wcZ[28] = 150.0
+    wcZ[29] = 150.0
+    wcZ[30] = 174.0
+    wcZ[31] = 230.0
+    wcZ[32] = 198.0
+    wcZ[33] = 206.0
+    wcZ[34] = 206.0
+    wcZ[35] = 206.0
+    wcZ[36] = 102.0
+    wcZ[37] = 102.0
+    wcZ[38] = 102.0
+    wcZ[39] = 102.0
+    wcZ[40] = 102.0
+    wcZ[41] = 102.0
+    wcZ[42] = 526.0
+    wcZ[43] = 606.0
+    int wIdx = 0
+    while wIdx < 44
+        Actor wcA = Game.GetFormFromFile(0x00003700 + wIdx, "Vault13Chronicles.esp") as Actor
+        if wcA != None && !wcA.IsDead() && !wcA.IsDisabled() && !wcA.IsInCombat()
+            if Math.Abs(wcA.GetPositionZ() - wcZ[wIdx]) > 20.0
+                wcA.SetPosition(wcA.GetPositionX(), wcA.GetPositionY(), wcZ[wIdx])
+            endif
+        endif
+        wIdx += 1
+    endwhile
+
+    ; 6. Synchronize Z elevation for 11 Desert Encounter Actors (0x00003642..0x0000364C) & 3 Containers (0x00003650..0x00003652)
+    float[] encZ = new float[11]
+    encZ[0] = 118.0
+    encZ[1] = 118.0
+    encZ[2] = 150.0
+    encZ[3] = 150.0
+    encZ[4] = 190.0
+    encZ[5] = 182.0
+    encZ[6] = 182.0
+    encZ[7] = 118.0
+    encZ[8] = 142.0
+    encZ[9] = 102.0
+    encZ[10] = 102.0
+    int eIdx = 0
+    while eIdx < 11
+        Actor encA = Game.GetFormFromFile(0x00003642 + eIdx, "Vault13Chronicles.esp") as Actor
+        if encA != None && !encA.IsDead() && !encA.IsDisabled() && !encA.IsInCombat()
+            if Math.Abs(encA.GetPositionZ() - encZ[eIdx]) > 16.0
+                encA.SetPosition(encA.GetPositionX(), encA.GetPositionY(), encZ[eIdx])
+            endif
+        endif
+        eIdx += 1
+    endwhile
+    float[] contZ = new float[3]
+    contZ[0] = 112.0
+    contZ[1] = 176.0
+    contZ[2] = 96.0
+    int cZIdx = 0
+    while cZIdx < 3
+        ObjectReference cRef = Game.GetFormFromFile(0x00003650 + cZIdx, "Vault13Chronicles.esp") as ObjectReference
+        if cRef != None && Math.Abs(cRef.GetPositionZ() - contZ[cZIdx]) > 8.0
+            cRef.SetPosition(cRef.GetPositionX(), cRef.GetPositionY(), contZ[cZIdx])
+        endif
+        cZIdx += 1
+    endwhile
 EndFunction
 
 Function UpdateSouthernCaliforniaMapMarkers()
@@ -4077,6 +5042,7 @@ Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLo
     ForceAllAct1Aliases()
     californiaCoordsSyncedOnce = false
     SyncAllCaliforniaPersistentCoords()
+    RefreshV11VisitedFurniture()
     UpdateSouthernCaliforniaMapMarkers()
     int stg = Self.GetStage()
     if Self.IsCompleted() || Self.IsStageDone(40) || hydroCoreAnalyzedInTerm || rewardsGiven
@@ -4103,6 +5069,15 @@ Event Terminal.OnMenuItemRun(Terminal akSender, int auiMenuItemID, ObjectReferen
         ReturnPlayerToCommonwealthFromTerminal()
     elseif (akSender == mnemoTermBase || akSender == None) && auiMenuItemID == 4
         ActivateTemporalPortal()
+    elseif (akSender == mnemoTermBase || akSender == overseerTermBase || akSender == None) && (auiMenuItemID == 25 || auiMenuItemID == 26)
+        Quest qInvCfg = Game.GetFormFromFile(0x000D5000, "Vault13Chronicles.esp") as Quest
+        if qInvCfg != None && !qInvCfg.IsRunning()
+            qInvCfg.Start()
+        endif
+        V13MutantInvasionScript invCfgS = qInvCfg as V13MutantInvasionScript
+        if invCfgS != None
+            invCfgS.SetStrict1997InvasionMode(auiMenuItemID == 26)
+        endif
     elseif (akSender == mnemoTermBase || akSender == None) && auiMenuItemID >= 5 && auiMenuItemID <= 11
         V13Act2QuestScript act2Jump = Game.GetFormFromFile(0x00005000, "Vault13Chronicles.esp") as V13Act2QuestScript
         if act2Jump != None
@@ -4242,6 +5217,15 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     if akSender == None || akActionRef != player
         return
     endif
+    ObjectReference jacActRef = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as ObjectReference
+    if jacActRef != None && akSender == jacActRef
+        UnstickOrphanedJacorenScenes()
+        if Self.GetStage() == 30 && hydroCoreAnalyzedInTerm
+            Self.SetStage(40)
+            ApplyV13Act1Stage(40)
+        endif
+        return
+    endif
     int rIdx = 0
     while rIdx < 8
         Actor rAct = Game.GetFormFromFile(0x00002150 + rIdx, "Vault13Chronicles.esp") as Actor
@@ -4297,6 +5281,25 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     endwhile
 EndEvent
 
+Event Scene.OnEnd(Scene akSender)
+    Scene act1IntroSc = Game.GetFormFromFile(0x00004100, "Vault13Chronicles.esp") as Scene
+    Scene act1RetSc = Game.GetFormFromFile(0x00004101, "Vault13Chronicles.esp") as Scene
+    if act1IntroSc != None && akSender == act1IntroSc
+        if Self.GetStage() >= 15 && Self.GetStage() < 20
+            Self.SetStage(20)
+            ApplyV13Act1Stage(20)
+        endif
+    elseif act1RetSc != None && akSender == act1RetSc
+        if Self.GetStage() >= 30 || hydroCoreAnalyzedInTerm
+            if Self.GetStage() < 40
+                Self.SetStage(40)
+            endif
+            ApplyV13Act1Stage(40)
+            StartTimer(0.35, 8)
+        endif
+    endif
+EndEvent
+
 Event OnStageSet(int auiStageID, int auiItemID)
     if auiStageID == 22 || auiStageID == 23
         if !bVault15KhansTruce && !bVault15KhansHostile
@@ -4348,6 +5351,31 @@ Event OnTimer(int aiTimerID)
             endif
         endif
         CheckSettlementQuestProximity(player, inCaliWorld, pCell)
+        if inCaliWorld && player != None
+            float bpx = player.GetPositionX()
+            float bpy = player.GetPositionY()
+            if Math.Abs(bpx) > 39800.0 || Math.Abs(bpy) > 39800.0
+                float bnx = bpx
+                float bny = bpy
+                if bnx < -39800.0
+                    bnx = -38800.0
+                elseif bnx > 39800.0
+                    bnx = 38800.0
+                endif
+                if bny < -39800.0
+                    bny = -38800.0
+                elseif bny > 39800.0
+                    bny = 38800.0
+                endif
+                float bnz = player.GetPositionZ()
+                float bgz = EvalCaliforniaGroundZ(bnx, bny)
+                if bnz < bgz + 12.0
+                    bnz = bgz + 12.0
+                endif
+                player.SetPosition(bnx, bny, bnz)
+                Debug.Notification("[Frontera de California] No puedes seguir por ahí.")
+            endif
+        endif
         if inMnemo || inV13 || inV15 || inCaliWorld || Self.GetStage() < 15 || !introShown
             StartTimer(2.0, 1)
         endif
@@ -4432,6 +5460,32 @@ Event OnTimer(int aiTimerID)
                 endif
             endif
         endif
+    elseif aiTimerID == 8
+        Actor jac8 = Game.GetFormFromFile(0x00002110, "Vault13Chronicles.esp") as Actor
+        Actor p8 = Game.GetPlayer()
+        if Utility.IsInMenuMode() || (jac8 != None && (jac8.IsTalking() || jac8.IsInDialogueWithPlayer()))
+            StartTimer(0.5, 8)
+            return
+        endif
+        Quest act2Q8 = Game.GetFormFromFile(0x00005000, "Vault13Chronicles.esp") as Quest
+        if act2Q8 != None && !act2Q8.IsCompleted() && act2Q8.GetStage() < 18
+            if !act2Q8.IsRunning()
+                act2Q8.Start()
+            endif
+            if act2Q8.GetStage() < 15
+                act2Q8.SetStage(15)
+            endif
+            Scene act2Intro8 = Game.GetFormFromFile(0x00005100, "Vault13Chronicles.esp") as Scene
+            if p8 != None && jac8 != None && jac8.GetDistance(p8) <= 340.0 && act2Intro8 != None && !act2Intro8.IsPlaying()
+                V13Act2QuestScript act2S8 = act2Q8 as V13Act2QuestScript
+                if act2S8 != None
+                    act2S8.ForceAllAct2Aliases()
+                endif
+                act2Intro8.Start()
+            else
+                act2Q8.SetStage(18)
+            endif
+        endif
     endif
 EndEvent
 
@@ -4476,7 +5530,11 @@ Function CheckSettlementQuestProximity(Actor player, bool inCaliWorld, Cell pCel
         TriggerSettlementProximityStage(0x00009500, 11)
         Quest qShady = Game.GetFormFromFile(0x00009500, "Vault13Chronicles.esp") as Quest
         if qShady != None && (qShady.IsCompleted() || qShady.GetStage() >= 40 || qShady.IsStageDone(40))
-            TriggerSettlementProximityStage(0x00018000, 15)
+            Actor aradeshProx = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
+            Actor tandiProx = Game.GetFormFromFile(0x000035A1, "Vault13Chronicles.esp") as Actor
+            if (aradeshProx == None || (!aradeshProx.IsTalking() && !aradeshProx.IsInDialogueWithPlayer() && player.GetDistance(aradeshProx) >= 2200.0)) && (tandiProx == None || player.GetDistance(tandiProx) >= 2000.0)
+                TriggerSettlementProximityStage(0x00018000, 15)
+            endif
         endif
     endif
 
@@ -4548,5 +5606,35 @@ Function CheckSettlementQuestProximity(Actor player, bool inCaliWorld, Cell pCel
     dy = py + 34400.0
     if dx * dx + dy * dy <= 5760000.0
         TriggerSettlementProximityStage(0x000D4000, 11)
+    endif
+EndFunction
+
+Function RefreshV11VisitedFurniture()
+    Actor player = Game.GetPlayer()
+    WorldSpace v13World = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
+    if player == None || v13World == None || player.GetWorldSpace() != v13World
+        return
+    endif
+    ObjectReference subCab = Game.GetFormFromFile(0x00113374, "Vault13Chronicles.esp") as ObjectReference
+    if subCab != None && subCab.Is3DLoaded()
+        if Math.Abs(subCab.GetAngleZ() - 270.0) > 5.0 || Math.Abs(subCab.GetPositionX() - 23788.0) > 5.0
+            subCab.SetPosition(23788.0, -23095.0, 308.0)
+            subCab.SetAngle(0.0, 0.0, 270.0)
+        endif
+    endif
+    Form cabBase = Game.GetFormFromFile(0x00049DA0, "Fallout4.esm")
+    Form rrBase = Game.GetFormFromFile(0x000F397A, "Fallout4.esm")
+    if cabBase != None && rrBase != None
+        ObjectReference cabRef = Game.FindClosestReferenceOfType(cabBase, player.GetPositionX(), player.GetPositionY(), player.GetPositionZ(), 1600.0)
+        if cabRef != None && cabRef.Is3DLoaded() && (Math.Abs(cabRef.GetAngleX()) > 5.0 || Math.Abs(cabRef.GetAngleY()) > 5.0)
+            ObjectReference rrRef = Game.FindClosestReferenceOfType(rrBase, cabRef.GetPositionX(), cabRef.GetPositionY(), cabRef.GetPositionZ(), 800.0)
+            if rrRef != None && rrRef.Is3DLoaded()
+                float angZ = rrRef.GetAngleZ()
+                float c = Math.Cos(angZ)
+                float s = Math.Sin(angZ)
+                cabRef.SetPosition(rrRef.GetPositionX() - 315.0 * c + 148.0 * s, rrRef.GetPositionY() + 315.0 * s + 148.0 * c, rrRef.GetPositionZ())
+                cabRef.SetAngle(0.0, 0.0, angZ)
+            endif
+        endif
     endif
 EndFunction

@@ -11,7 +11,10 @@ venv/
 # Scratch & local video editing projects (multi-GB raw Camtasia / MOV stems)
 scratch/
 KIT_CAMTASIA_TRAILER_EN/
+KIT_CAMTASIA_TRAILER_V2_EN/
+KIT_CAMTASIA_TRAILER_V2_ES/
 trailer_motion_graphics/
+trailer_v2_production/
 
 # Packaged release archives, public staging dirs & >100 MB Main.ba2 archives
 # (Published directly on GitHub Releases — unlimited bandwidth, up to 2 GB per file)

@@ -251,6 +251,42 @@
     "preview_dds": "C:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\assets\\monuments_3d\\Textures\\V13Chronicles\\Monuments\\MasterThrone_d.dds",
     "alpha_blend": false
   },
+  "custom_shady_geck": {
+    "bgsm": "Materials\\V13Chronicles\\Monuments\\ShadyGeckRelic.BGSM",
+    "diffuse": "Textures\\V13Chronicles\\Monuments\\ShadyGeckRelic_d.dds",
+    "normal": "Textures\\interiors\\vault\\vault111\\v111struct01_n.dds",
+    "spec": "Textures\\interiors\\vault\\vault111\\v111struct01_s.dds",
+    "env": "Textures\\Shared\\Cubemaps\\mipblur_DefaultOutside1.dds",
+    "preview_dds": "C:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\assets\\monuments_3d\\Textures\\V13Chronicles\\Monuments\\ShadyGeckRelic_d.dds",
+    "alpha_blend": false
+  },
+  "custom_vault15_bp": {
+    "bgsm": "Materials\\V13Chronicles\\Monuments\\Vault15Blueprint.BGSM",
+    "diffuse": "Textures\\V13Chronicles\\Monuments\\Vault15Blueprint_d.dds",
+    "normal": "Textures\\Architecture\\Buildings\\Concrete01A_n.dds",
+    "spec": "Textures\\architecture\\buildings\\concrete01a_s.dds",
+    "env": "",
+    "preview_dds": "C:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\assets\\monuments_3d\\Textures\\V13Chronicles\\Monuments\\Vault15Blueprint_d.dds",
+    "alpha_blend": false
+  },
+  "custom_shady_map": {
+    "bgsm": "Materials\\V13Chronicles\\Monuments\\ShadyExodusMap.BGSM",
+    "diffuse": "Textures\\V13Chronicles\\Monuments\\ShadyExodusMap_d.dds",
+    "normal": "Textures\\architecture\\buildings\\plaster01_n.dds",
+    "spec": "Textures\\architecture\\buildings\\plaster01_s.dds",
+    "env": "",
+    "preview_dds": "C:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\assets\\monuments_3d\\Textures\\V13Chronicles\\Monuments\\ShadyExodusMap_d.dds",
+    "alpha_blend": false
+  },
+  "custom_shady_stele": {
+    "bgsm": "Materials\\V13Chronicles\\Monuments\\ShadyFoundingStele.BGSM",
+    "diffuse": "Textures\\V13Chronicles\\Monuments\\ShadyFoundingStele_d.dds",
+    "normal": "Textures\\Architecture\\Buildings\\ChurchStoneWall01_n.dds",
+    "spec": "Textures\\Architecture\\Buildings\\ChurchStoneWall01_s.dds",
+    "env": "Textures\\Shared\\Cubemaps\\mipblur_DefaultOutside1.dds",
+    "preview_dds": "C:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\assets\\monuments_3d\\Textures\\V13Chronicles\\Monuments\\ShadyFoundingStele_d.dds",
+    "alpha_blend": false
+  },
   "custom_cathedral_banner": {
     "bgsm": "Materials\\V13Chronicles\\Monuments\\CathedralBanner.BGSM",
     "diffuse": "Textures\\V13Chronicles\\Monuments\\CathedralBanner_d.dds",

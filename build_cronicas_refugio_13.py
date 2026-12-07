@@ -5900,13 +5900,14 @@ ACT5_SCENE_DEFINITIONS = [
                     {
                         "p_dial": 0x01008269,
                         "p_info": 0x01008369,
-                        "rnam": "[Holocinta de Vree] Entregar autopsia genética",
+                        "rnam": "[Autopsia VEF (Vree / ZAX)] Demostrar esterilidad",
                         "p_sub": "Lee por ti mismo la holocinta de autopsia de la Escriba Vree de la Hermandad del Acero: el VEF destruye los gametos y deja estéril al cien por cien de tu ejército.",
                         "p_tts": "Lee por ti mismo la holocinta de autopsia de la Escriba Vree de la Hermandad del Acero: el uve e efe destruye los gametos y deja estéril al cien por cien de tu ejército.",
                         "n_dial": 0x0100826D,
                         "n_info": 0x0100836D,
                         "n_ctdas": [
-                            ("player_item", 0x60, 0x01001113, 1.0),
+                            ("player_item", 0x61, 0x01001113, 1.0),
+                            ("player_item", 0x60, 0x01001523, 1.0),
                         ],
                         "tiqs_stage": 26,
                         "n_responses": [
@@ -7462,7 +7463,7 @@ HUB_GREETING_INFOS = [
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
         "stage_conds": [(0x60, 30.0)],
         "tiqs_stage": None,
-        "tsce_fid": None,
+        "tsce_fid": 0x01011102,
         "intv_phase": None,
         "nam0_phase": "",
         "responses": [
@@ -7712,14 +7713,28 @@ HUB_SCENE_DEFINITIONS = [
                         "rnam": "Liberaré la granja de Irwin",
                         "p_sub": "Gracias por el aviso, Harold. Iré al norte para acabar con Krag y recuperar las escrituras de la granja de Irwin.",
                         "p_tts": "Gracias por el aviso, Harold. Iré al norte para acabar con Krag y recuperar las escrituras de la granja de Irwin.",
+                        "p_ctdas": [("get_stage", 0x80, 0x01011000, 25.0)],
+                        "p_fail_info": 0x01011328,
+                        "p_fail_rnam": "Seguiré atento a La Catedral (Despedirse)",
+                        "p_fail_sub": "Gracias por contarme la verdad sobre Mariposa y Richard Grey, Harold. No bajaré la guardia si me cruzo con su ejército.",
+                        "p_fail_tts": "Gracias por contarme la verdad sobre Mariposa y Richard Grey, Harold. No bajaré la guardia si me cruzo con su ejército.",
+                        "p_fail_tiqs_stage": None,
                         "p_tiqs_stage": 20,
                         "n_dial": 0x01011214,
                         "n_info": 0x01011324,
+                        "n_ctdas": [("get_stage", 0x80, 0x01011000, 25.0)],
                         "tiqs_stage": 20,
                         "n_responses": [
                             (
                                 "¡Así se habla, joven! Sigue el camino hacia el norte de El Eje, acaba con ese maldito Krag y llévale las escrituras de la granja a Butch Harris.",
                                 "¡Así se habla, joven! Sigue el camino hacia el norte de El Eje, acaba con ese maldito Krag y llévale las escrituras de la granja a Butch Harris.",
+                            ),
+                        ],
+                        "n_fail_info": 0x0101132A,
+                        "n_fail_responses": [
+                            (
+                                "Cuídate ahí fuera, joven. Si lo que vi en aquellas cubas sigue vivo bajo la Catedral del sur, toda Nueva California necesitará a alguien como tú.",
+                                "Cuídate ahí fuera, joven. Si lo que vi en aquellas cubas sigue vivo bajo la Catedral del sur, toda Nueva California necesitará a alguien como tú.",
                             ),
                         ],
                     },
@@ -7765,15 +7780,30 @@ HUB_SCENE_DEFINITIONS = [
                         "rnam": "¿Qué sabes de Krag y la granja?",
                         "p_sub": "¿Qué puedes contarme sobre los saqueadores que han ocupado la granja de Irwin al norte?",
                         "p_tts": "¿Qué puedes contarme sobre los saqueadores que han ocupado la granja de Irwin al norte?",
+                        "p_ctdas": [("get_stage", 0x80, 0x01011000, 25.0)],
+                        "p_fail_info": 0x01011329,
+                        "p_fail_rnam": "¿Cómo te dejó el VEF a ti?",
+                        "p_fail_sub": "La gente te toma por un necrófago de Necrópolis, pero tú mutaste tras aquella expedición a Mariposa, ¿verdad?",
+                        "p_fail_tts": "La gente te toma por un necrófago de Necrópolis, pero tú mutaste tras aquella expedición a Mariposa, ¿verdad?",
+                        "p_fail_tiqs_stage": None,
                         "p_tiqs_stage": None,
                         "n_dial": 0x01011217,
                         "n_info": 0x01011327,
+                        "n_ctdas": [("get_stage", 0x80, 0x01011000, 25.0)],
                         "tiqs_stage": None,
                         "loop_phase": (0, "PreguntasHaroldHub"),
                         "n_responses": [
                             (
                                 "El caudillo Krag y sus forajidos se han atrincherado en las casas de la granja al norte; si les quitas las escrituras y las registras con Butch Harris, Irwin te dará su revólver del .223.",
                                 "El caudillo Krag y sus forajidos se han atrincherado en las casas de la granja al norte; si les quitas las escrituras y las registras con Butch Harris, Irwin te dará su revólver del dos dos tres.",
+                            ),
+                        ],
+                        "n_fail_info": 0x0101132B,
+                        "n_fail_loop_phase": (0, "PreguntasHaroldHub"),
+                        "n_fail_responses": [
+                            (
+                                "¡Ja, ja! Todos creen que soy un necrófago común, pero el vapor de las cubas me rehízo a su manera antes de dejarme tirado en el desierto y traerme hasta El Eje.",
+                                "¡Ja, ja! Todos creen que soy un necrófago común, pero el vapor de las cubas me rehízo a su manera antes de dejarme tirado en el desierto y traerme hasta El Eje.",
                             ),
                         ],
                     },
@@ -8693,7 +8723,7 @@ JUNKTOWN_SYNDICATE_GREETING_INFOS = [
         "speaker_fid": 0x01001259,
         "speaker_vtyp": V13_RES_MALE_VTYP,
         "speaker_voice_id": V13_RES_MALE_VOICE_ID,
-        "stage_conds": [(0x60, 29.0)],
+        "stage_conds": [(0x60, 30.0)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8735,7 +8765,12 @@ JUNKTOWN_SYNDICATE_GREETING_INFOS = [
         "speaker_fid": 0x01001257,
         "speaker_vtyp": SET_NECROPOLIS_VTYP,
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
-        "stage_conds": [(0x60, 26.0)],
+        "stage_conds": [(0x60, 20.0)],
+        "extra_ctdas": [
+            ("getstagedone", 0x01019000, 26, True, True),
+            ("getstagedone", 0x01019000, 27, True, True),
+            ("getstagedone", 0x01019000, 28, True, False),
+        ],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -8778,6 +8813,11 @@ JUNKTOWN_SYNDICATE_GREETING_INFOS = [
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
         "stage_conds": [(0x60, 20.0)],
+        "extra_ctdas": [
+            ("getstagedone", 0x01019000, 22, True, True),
+            ("getstagedone", 0x01019000, 23, True, True),
+            ("getstagedone", 0x01019000, 24, True, False),
+        ],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -9411,6 +9451,11 @@ HUB_SYNDICATE_GREETING_INFOS = [
         "speaker_vtyp": SET_NECROPOLIS_VTYP,
         "speaker_voice_id": SET_NECROPOLIS_VOICE_ID,
         "stage_conds": [(0x60, 20.0)],
+        "extra_ctdas": [
+            ("getstagedone", 0x0101A000, 26, True, True),
+            ("getstagedone", 0x0101A000, 27, True, True),
+            ("getstagedone", 0x0101A000, 28, True, False),
+        ],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -10014,12 +10059,51 @@ GLOW_GREETING_INFOS = [
     },
     # 3. SUPERCOMPUTADORA ZAX 1.2 — NÚCLEO DE WEST TEK (0x01001509, voz ZAX12_AI_VTYP 0x0100100A)
     {
-        "info_fid": 0x01013017,
+        "info_fid": 0x01013018,
         "prev_fid": 0x01013016,
         "speaker_fid": 0x01001509,
         "speaker_vtyp": ZAX12_AI_VTYP,
         "speaker_voice_id": ZAX12_AI_VOICE_ID,
         "stage_conds": [(0x60, 0.0)],
+        "other_quest_conds": [(0x80, 25.0, 0x0101F000)],
+        "tiqs_stage": None,
+        "tsce_fid": None,
+        "intv_phase": None,
+        "nam0_phase": "",
+        "responses": [
+            (
+                "Alerta de reserva crítica: batería del núcleo al cuatro por ciento. Enlace conversacional suspendido. Restablezca el Generador Auxiliar en el laboratorio norte para operar mi Consola Maestra.",
+                "Alerta de reserva crítica: batería del núcleo al cuatro por ciento. Enlace conversacional suspendido. Restablezca el Generador Auxiliar en el laboratorio norte para operar mi Consola Maestra.",
+            ),
+        ],
+    },
+    {
+        "info_fid": 0x01013019,
+        "prev_fid": 0x01013018,
+        "speaker_fid": 0x01001509,
+        "speaker_vtyp": ZAX12_AI_VTYP,
+        "speaker_voice_id": ZAX12_AI_VOICE_ID,
+        "stage_conds": [(0x60, 0.0)],
+        "other_quest_conds": [(0x60, 25.0, 0x0101F000), (0x80, 27.0, 0x0101F000)],
+        "tiqs_stage": None,
+        "tsce_fid": None,
+        "intv_phase": None,
+        "nam0_phase": "",
+        "responses": [
+            (
+                "Suministro principal restablecido al cien por cien. Por protocolo de seguridad de West Tek, inicie primero sesión en mi Consola Maestra contigua para autorizar el enlace de voz.",
+                "Suministro principal restablecido al cien por cien. Por protocolo de seguridad de West Tek, inicie primero sesión en mi Consola Maestra contigua para autorizar el enlace de voz.",
+            ),
+        ],
+    },
+    {
+        "info_fid": 0x01013017,
+        "prev_fid": 0x01013019,
+        "speaker_fid": 0x01001509,
+        "speaker_vtyp": ZAX12_AI_VTYP,
+        "speaker_voice_id": ZAX12_AI_VOICE_ID,
+        "stage_conds": [(0x60, 0.0)],
+        "other_quest_conds": [(0x60, 27.0, 0x0101F000)],
         "tiqs_stage": None,
         "tsce_fid": 0x01013101,
         "intv_phase": None,
@@ -10411,7 +10495,17 @@ LOST_HILLS_PA_GREETING_INFOS = [
         "speaker_fid": 0x0100150B,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
-        "stage_conds": [(0x80, 20.0)],
+        "stage_conds": [(0x81, 20.0)],
+        "extra_ctdas": [
+            ("getstagedone", 0x010D1000, 11, False, False),
+            ("getstagedone", 0x010D1000, 25, False, False),
+            ("getstagedone", 0x010D1000, 30, False, False),
+            ("getstagedone", 0x010D1000, 40, False, False),
+            ("getstagedone", 0x010D1000, 16, False, False),
+            ("getstagedone", 0x010D1000, 17, False, False),
+            ("getstagedone", 0x010D1000, 18, False, False),
+            ("getstagedone", 0x010D1000, 21, False, False),
+        ],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -10431,6 +10525,7 @@ LOST_HILLS_PA_GREETING_INFOS = [
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
         "stage_conds": [(0x60, 20.0), (0x80, 25.0)],
         "extra_ctdas": [
+            ("getstagedone", 0x010D1000, 11, True, False),
             ("getstagedone", 0x010D1000, 16, False),
             ("getstagedone", 0x010D1000, 17, False),
             ("getstagedone", 0x010D1000, 18, False),
@@ -12465,6 +12560,7 @@ BONEYARD_GREETING_INFOS = [
         "speaker_vtyp": V13_RES_MALE_VTYP,
         "speaker_voice_id": V13_RES_MALE_VOICE_ID,
         "stage_conds": [(0x80, 20.0)],
+        "extra_ctdas": [("getstagedone", 0x01014000, 12, False, False)],
         "tiqs_stage": None,
         "tsce_fid": 0x01014100,
         "intv_phase": None,
@@ -12482,7 +12578,8 @@ BONEYARD_GREETING_INFOS = [
         "speaker_fid": 0x0100124F,
         "speaker_vtyp": V13_RES_MALE_VTYP,
         "speaker_voice_id": V13_RES_MALE_VOICE_ID,
-        "stage_conds": [(0x60, 20.0), (0x80, 30.0)],
+        "stage_conds": [(0x60, 20.0), (0x80, 22.0)],
+        "extra_ctdas": [("getstagedone", 0x01014000, 12, False, False)],
         "tiqs_stage": None,
         "tsce_fid": 0x01014100,
         "intv_phase": None,
@@ -12495,8 +12592,50 @@ BONEYARD_GREETING_INFOS = [
         ],
     },
     {
-        "info_fid": 0x01014012,
+        "info_fid": 0x01014019,
         "prev_fid": 0x01014011,
+        "speaker_fid": 0x0100124F,
+        "speaker_vtyp": V13_RES_MALE_VTYP,
+        "speaker_voice_id": V13_RES_MALE_VOICE_ID,
+        "stage_conds": [(0x80, 20.0)],
+        "extra_ctdas": [("getstagedone", 0x01014000, 12, True, False)],
+        "tiqs_stage": None,
+        "tsce_fid": 0x01014100,
+        "intv_phase": None,
+        "nam0_phase": "",
+        "responses": [
+            (
+                "¡Por todos los diablos, caminante! Soy Gabriel, líder de los Contrabandistas de Armas en el Osario; mis vigías acaban de ver caer a la Madre Sanguinario en las ruinas industriales del norte, y Smitty forjará un Rifle de Plasma Turbo para quien nos traiga su garra.",
+                "¡Por todos los diablos, caminante! Soy Gabriel, líder de los Contrabandistas de Armas en el Osario; mis vigías acaban de ver caer a la Madre Sanguinario en las ruinas industriales del norte, y Smitty forjará un Rifle de Plasma Turbo para quien nos traiga su garra.",
+            ),
+        ],
+    },
+    {
+        "info_fid": 0x0101401A,
+        "prev_fid": 0x01014019,
+        "speaker_fid": 0x0100124F,
+        "speaker_vtyp": V13_RES_MALE_VTYP,
+        "speaker_voice_id": V13_RES_MALE_VOICE_ID,
+        "stage_conds": [(0x60, 20.0), (0x80, 30.0)],
+        "extra_ctdas": [
+            ("getstagedone", 0x01014000, 12, True, True),
+            ("getstagedone", 0x01014000, 22, True, True),
+            ("getstagedone", 0x01014000, 25, True, False),
+        ],
+        "tiqs_stage": None,
+        "tsce_fid": 0x01014100,
+        "intv_phase": None,
+        "nam0_phase": "",
+        "responses": [
+            (
+                "¡Gran trabajo abatiendo a la Madre Sanguinario en las ruinas del norte! En cuanto le entregues su garra acorazada y el huevo al maestro armero Smitty en la forja de Adytum, tendremos listo tu Rifle de Plasma Turbo.",
+                "¡Gran trabajo abatiendo a la Madre Sanguinario en las ruinas del norte! En cuanto le entregues su garra acorazada y el huevo al maestro armero Smitty en la forja de Adytum, tendremos listo tu Rifle de Plasma Turbo.",
+            ),
+        ],
+    },
+    {
+        "info_fid": 0x01014012,
+        "prev_fid": 0x0101401A,
         "speaker_fid": 0x0100124F,
         "speaker_vtyp": V13_RES_MALE_VTYP,
         "speaker_voice_id": V13_RES_MALE_VOICE_ID,
@@ -12541,7 +12680,8 @@ BONEYARD_GREETING_INFOS = [
         "speaker_fid": 0x01001250,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
-        "stage_conds": [(0x80, 25.0)],
+        "stage_conds": [(0x80, 22.0)],
+        "extra_ctdas": [("getstagedone", 0x01014000, 12, False, False)],
         "tiqs_stage": None,
         "tsce_fid": 0x01014101,
         "intv_phase": None,
@@ -12554,8 +12694,30 @@ BONEYARD_GREETING_INFOS = [
         ],
     },
     {
-        "info_fid": 0x01014015,
+        "info_fid": 0x0101401B,
         "prev_fid": 0x01014014,
+        "speaker_fid": 0x01001250,
+        "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
+        "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
+        "stage_conds": [(0x80, 25.0)],
+        "extra_ctdas": [
+            ("getstagedone", 0x01014000, 12, True, True),
+            ("getstagedone", 0x01014000, 22, True, False),
+        ],
+        "tiqs_stage": None,
+        "tsce_fid": 0x01014101,
+        "intv_phase": None,
+        "nam0_phase": "",
+        "responses": [
+            (
+                "Soy Smitty, el armero de Adytum. He oído tus disparos en el nido industrial del norte: en cuanto traigas la garra acorazada de la Madre Sanguinario a mi banco de trabajo, calibraré para ti un Rifle de Plasma Turbo Winchester P94.",
+                "Soy Smitty, el armero de Adytum. He oído tus disparos en el nido industrial del norte: en cuanto traigas la garra acorazada de la Madre Sanguinario a mi banco de trabajo, calibraré para ti un Rifle de Plasma Turbo Winchester P noventa y cuatro.",
+            ),
+        ],
+    },
+    {
+        "info_fid": 0x01014015,
+        "prev_fid": 0x0101401B,
         "speaker_fid": 0x01001250,
         "speaker_vtyp": UNDERGROUND_LEADER_VTYP,
         "speaker_voice_id": UNDERGROUND_LEADER_VOICE_ID,
@@ -12600,7 +12762,8 @@ BONEYARD_GREETING_INFOS = [
         "speaker_fid": 0x01001251,
         "speaker_vtyp": V13_RES_FEMALE_VTYP,
         "speaker_voice_id": V13_RES_FEMALE_VOICE_ID,
-        "stage_conds": [(0x80, 30.0)],
+        "stage_conds": [(0x80, 22.0)],
+        "extra_ctdas": [("getstagedone", 0x01014000, 12, False, False)],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -12618,7 +12781,14 @@ BONEYARD_GREETING_INFOS = [
         "speaker_fid": 0x01001251,
         "speaker_vtyp": V13_RES_FEMALE_VTYP,
         "speaker_voice_id": V13_RES_FEMALE_VOICE_ID,
-        "stage_conds": [(0x60, 30.0)],
+        "stage_conds": [],
+        "extra_ctdas": [
+            ("getstagedone", 0x01014000, 12, True, True),
+            ("getstagedone", 0x01014000, 22, True, True),
+            ("getstagedone", 0x01014000, 25, True, True),
+            ("getstagedone", 0x01014000, 30, True, True),
+            ("getstagedone", 0x01014000, 40, True, False),
+        ],
         "tiqs_stage": None,
         "tsce_fid": None,
         "intv_phase": None,
@@ -12652,9 +12822,21 @@ BONEYARD_SCENE_DEFINITIONS = [
                         "rnam": "Cazaré a la Madre Sanguinario",
                         "p_sub": "Iré al nido industrial del norte, abatiré a la Madre Sanguinario y le llevaré el trofeo a Smitty.",
                         "p_tts": "Iré al nido industrial del norte, abatiré a la Madre Sanguinario y le llevaré el trofeo a Smitty.",
+                        "p_ctdas": [
+                            ("get_stage_done", False, 0x01014000, 12),
+                            ("get_stage", 0x80, 0x01014000, 22.0),
+                        ],
+                        "p_fail_info": 0x01014308,
+                        "p_fail_rnam": "Ya he abatido a la Madre Sanguinario",
+                        "p_fail_sub": "Ya me encargué de la Madre Sanguinario en las ruinas del norte antes de venir. ¿A quién debo entregarle el trofeo del nido?",
+                        "p_fail_tts": "Ya me encargué de la Madre Sanguinario en las ruinas del norte antes de venir. ¿A quién debo entregarle el trofeo del nido?",
                         "p_tiqs_stage": 20,
                         "n_dial": 0x01014204,
                         "n_info": 0x01014304,
+                        "n_ctdas": [
+                            ("get_stage_done", False, 0x01014000, 12),
+                            ("get_stage", 0x80, 0x01014000, 22.0),
+                        ],
                         "tiqs_stage": 20,
                         "n_responses": [
                             (
@@ -12666,6 +12848,14 @@ BONEYARD_SCENE_DEFINITIONS = [
                                 "Cuando abatas a la Madre Sanguinario, extrae de su cadáver la garra acorazada y el huevo del nido y entrégaselos al maestro armero Smitty aquí mismo.",
                             ),
                         ],
+                        "n_fail_info": 0x01014309,
+                        "n_fail_tiqs_stage": 20,
+                        "n_fail_responses": [
+                            (
+                                "¡Así que fuiste tú quien limpió el nido del norte! Llévale la garra acorazada y el huevo al maestro armero Smitty en la forja de Adytum, y luego vuelve a verme aquí para recoger tu Rifle de Plasma Turbo y tus chapas.",
+                                "¡Así que fuiste tú quien limpió el nido del norte! Llévale la garra acorazada y el huevo al maestro armero Smitty en la forja de Adytum, y luego vuelve a verme aquí para recoger tu Rifle de Plasma Turbo y tus chapas.",
+                            ),
+                        ],
                     },
                     {
                         "p_dial": 0x01014201,
@@ -12673,6 +12863,14 @@ BONEYARD_SCENE_DEFINITIONS = [
                         "rnam": "¿Un Rifle de Plasma Turbo?",
                         "p_sub": "Has mencionado un arma especial si limpio el nido de sanguinarios. ¿De qué se trata?",
                         "p_tts": "Has mencionado un arma especial si limpio el nido de sanguinarios. ¿De qué se trata?",
+                        "p_ctdas": [
+                            ("get_stage_done", False, 0x01014000, 12),
+                            ("get_stage", 0x80, 0x01014000, 22.0),
+                        ],
+                        "p_fail_info": 0x0101430A,
+                        "p_fail_rnam": "¿Un Rifle de Plasma Turbo?",
+                        "p_fail_sub": "Has mencionado un arma especial por haber limpiado el nido de sanguinarios. ¿De qué se trata?",
+                        "p_fail_tts": "Has mencionado un arma especial por haber limpiado el nido de sanguinarios. ¿De qué se trata?",
                         "p_tiqs_stage": None,
                         "n_dial": 0x01014205,
                         "n_info": 0x01014305,
@@ -12745,14 +12943,34 @@ BONEYARD_SCENE_DEFINITIONS = [
                         "rnam": "Te traeré la garra de la Madre",
                         "p_sub": "Iré al nido industrial del norte, abatiré a la Madre Sanguinario y te traeré su garra acorazada.",
                         "p_tts": "Iré al nido industrial del norte, abatiré a la Madre Sanguinario y te traeré su garra acorazada.",
+                        "p_ctdas": [
+                            ("get_stage_done", False, 0x01014000, 12),
+                            ("get_stage", 0x80, 0x01014000, 22.0),
+                        ],
+                        "p_fail_info": 0x01014318,
+                        "p_fail_rnam": "Ya abatí a la Madre Sanguinario",
+                        "p_fail_sub": "La Madre Sanguinario de las ruinas del norte ya ha caído. En cuanto recoja su garra acorazada del nido te la traeré a la forja.",
+                        "p_fail_tts": "La Madre Sanguinario de las ruinas del norte ya ha caído. En cuanto recoja su garra acorazada del nido te la traeré a la forja.",
                         "p_tiqs_stage": 20,
                         "n_dial": 0x0101420C,
                         "n_info": 0x01014314,
+                        "n_ctdas": [
+                            ("get_stage_done", False, 0x01014000, 12),
+                            ("get_stage", 0x80, 0x01014000, 22.0),
+                        ],
                         "tiqs_stage": 20,
                         "n_responses": [
                             (
                                 "¡Esa es la actitud, camarada! El nido está en las ruinas directamente al norte de Adytum; cuando caiga la Madre Sanguinario, tráeme su garra y tendré tu Rifle de Plasma Turbo listo.",
                                 "¡Esa es la actitud, camarada! El nido está en las ruinas directamente al norte de Adytum; cuando caiga la Madre Sanguinario, tráeme su garra y tendré tu Rifle de Plasma Turbo listo.",
+                            ),
+                        ],
+                        "n_fail_info": 0x01014319,
+                        "n_fail_tiqs_stage": 20,
+                        "n_fail_responses": [
+                            (
+                                "¡Buen tiro, camarada! Extrae la garra acorazada y el huevo de su cadáver en las ruinas del norte, tráemelos aquí y dejaré tu Rifle de Plasma Turbo listo al instante.",
+                                "¡Buen tiro, camarada! Extrae la garra acorazada y el huevo de su cadáver en las ruinas del norte, tráemelos aquí y dejaré tu Rifle de Plasma Turbo listo al instante.",
                             ),
                         ],
                     },
@@ -13043,10 +13261,12 @@ def make_ctda_getstage(op_byte: int, stage_val: float, quest_fid: int) -> bytes:
     )
 
 
-def make_ctda_getstagedone(quest_fid: int, stage_int: int, is_done: bool = True) -> bytes:
+def make_ctda_getstagedone(
+    quest_fid: int, stage_int: int, is_done: bool = True, is_or: bool = False
+) -> bytes:
     return struct.pack(
         "<B3sfH2sIIIIi",
-        0x00,
+        0x01 if is_or else 0x00,
         b"\x00\x00\x00",
         1.0 if is_done else 0.0,
         0x003B,
@@ -14786,12 +15006,14 @@ def extract_esm_templates() -> dict:
         (b"CONT", 0x000655D6): "cont_woodcrate",
         (b"CONT", 0x00090E68): "cont_vltlocker",
         (b"CONT", 0x00198CBE): "cont_safefloor",
+        (b"CONT", 0x0019F80A): "cont_prewar_safe",
         (b"CONT", 0x0015F724): "cont_suitcase",
         (b"KEYM", 0x0023E372): "keym_base",
         (b"TERM", 0x00099CD0): "term_desk",
         (b"TERM", 0x000D981B): "term_wall",
         (b"TERM", 0x001A7FEA): "term_wall_embed",
         (b"TERM", 0x0016D8C5): "term_console_mid",
+        (b"TERM", 0x000AB072): "term_console_full",
         (b"TERM", 0x001B01A1): "term_ind_chair",
         (b"DOOR", 0x00018C8B): "door_ind_metal",
         (b"DOOR", 0x0002279B): "door_util_metal",
@@ -14803,10 +15025,12 @@ def extract_esm_templates() -> dict:
         (b"DOOR", 0x0019EFC4): "door_woodwinload",
         (b"DOOR", 0x0001D92F): "door_woodp_load",
         (b"DOOR", 0x000787C5): "door_rv_ladder",
+        (b"DOOR", 0x0001D2F9): "door_ladder_tall",
         (b"DOOR", 0x00077CFC): "door_wood_dbl_load",
         (b"DOOR", 0x00052576): "door_shack01",
         (b"DOOR", 0x0001ED77): "door_autoload",
         (b"DOOR", 0x0001F65A): "door_hatch",
+        (b"DOOR", 0x0003D773): "door_hit_sm01",
         (b"WEAP", 0x00004822): "weap_10mm",
         (b"WEAP", 0x000CE97D): "weap_44",
         (b"WEAP", 0x0009983B): "weap_lasergun",
@@ -14873,6 +15097,8 @@ def extract_esm_templates() -> dict:
         (b"NPC_", 0x0024A015): "npc_face_ws_ff01",
         (b"NPC_", 0x0024A016): "npc_face_ws_ff02",
         (b"NPC_", 0x0024A01E): "npc_face_ws_fg01",
+        (b"NPC_", 0x0019AD9B): "npc_face_rr_f02",
+        (b"NPC_", 0x0024A020): "npc_face_ws_fg03",
         (b"NPC_", 0x001E7429): "npc_raider",
         (b"NPC_", 0x0001A00C): "npc_supermutant",
         (b"NPC_", 0x00111320): "npc_turret_laser",
@@ -14951,6 +15177,22 @@ def extract_esm_templates() -> dict:
             if fl & 0x00040000:
                 body = zlib.decompress(body[4:])
             found[needed_records[(rt, fid)]] = (fl & ~0x00040000, fver, v2, body)
+        elif rt == b"ACHR" and fid == 0x001FB1E8:
+            body = data[p + 24 : p + 24 + sz]
+            if fl & 0x00040000:
+                body = zlib.decompress(body[4:])
+            xrgd_buf = bytearray()
+            sp_c = 0
+            bn_c = len(body)
+            while sp_c + 6 <= bn_c:
+                st_c = body[sp_c : sp_c + 4]
+                sln_c = struct.unpack("<H", body[sp_c + 4 : sp_c + 6])[0]
+                if sp_c + 6 + sln_c > bn_c:
+                    break
+                if st_c in (b"XRGD", b"XRGB"):
+                    xrgd_buf.extend(body[sp_c : sp_c + 6 + sln_c])
+                sp_c += 6 + sln_c
+            found["human_corpse_xrgd_subs"] = bytes(xrgd_buf)
         elif rt == b"CELL" and fid in needed_cells:
             body = data[p + 24 : p + 24 + sz]
             if fl & 0x00040000:
@@ -15129,6 +15371,10 @@ def extract_esm_templates() -> dict:
         elif brt == "ACTI":
             dlc06_acti_recs.append(rec_b)
 
+    if len(found.get("human_corpse_xrgd_subs", b"")) != 528:
+        raise RuntimeError(
+            f"Expected 528 bytes of XRGD+XRGB from ACHR 0x001FB1E8, got {len(found.get('human_corpse_xrgd_subs', b''))}"
+        )
     found["base_rt_map"] = base_rt_map
     found["dlc06_mswp_map"] = dlc06_mswp_map
     found["dlc06_mswp_recs"] = b"".join(dlc06_mswp_recs)
@@ -15720,6 +15966,13 @@ def build_esp_file(
             obnd_vals=(-870, -340, -8, 1020, 1270, 880),
         )
         + make_custom_stat_with_model(
+            0x01001D0E,
+            "StatV13MariposaRuins",
+            tpl["stat_bun_ext_wall"][3],
+            "V13Chronicles\\Monuments\\V13MariposaRuins.nif",
+            obnd_vals=(-860, -220, -12, 900, 960, 420),
+        )
+        + make_custom_stat_with_model(
             0x01001D0B,
             "StatV13MalteseFalconSign",
             tpl["stat_bun_ext_wall"][3],
@@ -15784,6 +16037,34 @@ def build_esp_file(
                 obnd_vals=(-88, -4, -44, 88, 4, 44),
             )
             for c_idx in range(1, 7)
+        )
+        + make_custom_stat_with_model(
+            0x01009930,
+            "StatV13ShadyGeckRelicCase",
+            tpl["stat_bun_ext_wall"][3],
+            "V13Chronicles\\Monuments\\V13ShadyGeckRelicCase.nif",
+            obnd_vals=(-38, -26, 0, 38, 26, 106),
+        )
+        + make_custom_stat_with_model(
+            0x01009931,
+            "StatV13Vault15BlueprintBoard",
+            tpl["stat_bun_ext_wall"][3],
+            "V13Chronicles\\Monuments\\V13Vault15BlueprintBoard.nif",
+            obnd_vals=(-78, -5, -54, 78, 5, 54),
+        )
+        + make_custom_stat_with_model(
+            0x01009932,
+            "StatV13ShadyExodusWallMap",
+            tpl["stat_bun_ext_wall"][3],
+            "V13Chronicles\\Monuments\\V13ShadyExodusWallMap.nif",
+            obnd_vals=(-78, -5, -54, 78, 5, 54),
+        )
+        + make_custom_stat_with_model(
+            0x01009933,
+            "StatV13ShadyFoundingStele",
+            tpl["stat_bun_ext_wall"][3],
+            "V13Chronicles\\Monuments\\V13ShadyFoundingStele.nif",
+            obnd_vals=(-46, -22, 0, 46, 22, 138),
         )
         + tpl["dlc06_stat_recs"],
     )
@@ -16146,6 +16427,7 @@ def build_esp_file(
     _, _, _, wooddblload_raw = tpl["door_wood_dbl_load"]
     _, _, _, shackdoor_raw = tpl["door_shack01"]
     _, _, _, autoload_door_raw = tpl["door_autoload"]
+    _, _, _, hitdoor_sm01_raw = tpl["door_hit_sm01"]
 
     def make_custom_door(
         new_fid: int,
@@ -16355,6 +16637,13 @@ def build_esp_file(
             no_npc_use=False,
         )
         + make_custom_door(
+            0x0100153F,
+            "DoorV13ZAXSecurityVaultChamber",
+            "Compuerta de la Cámara Acorazada Experimental — West Tek",
+            hitdoor_sm01_raw,
+            no_npc_use=False,
+        )
+        + make_custom_door(
             0x01001590,
             "DoorV13MalteseFalconEntry",
             "Subsuelo de El Halcón Maltés (Decker)",
@@ -16489,6 +16778,14 @@ def build_esp_file(
             "MiscV13VreeAutopsyHolotape",
             "Holocinta de esterilidad VEF de la escriba Vree (3/4)",
             "V13ItemAct3Script",
+            model_override="AnimObjects\\HoloTape01.nif",
+            featured_item=True,
+        )
+        + make_quest_misc(
+            0x01001523,
+            "MiscV13ZAXSterilityHolo",
+            "Holodisco de Simulación Genética VEF de ZAX 1.2",
+            None,
             model_override="AnimObjects\\HoloTape01.nif",
             featured_item=True,
         )
@@ -16748,7 +17045,7 @@ def build_esp_file(
             st_c = raw_bytes[sp_c : sp_c + 4].decode("ascii", "ignore")
             ss_c = struct.unpack_from("<H", raw_bytes, sp_c + 4)[0]
             sv_c = raw_bytes[sp_c + 6 : sp_c + 6 + ss_c]
-            if st_c in ("EDID", "VMAD", "PTRN", "COCT", "CNTO"):
+            if st_c in ("EDID", "VMAD", "PTRN", "COCT", "CNTO", "NTRM"):
                 pass
             elif st_c == "FULL":
                 out.extend(pack_zstr("FULL", full_name))
@@ -17219,14 +17516,17 @@ def build_esp_file(
         make_cont_rec(
             0x01001541,
             "ContV13ZAXSecurityVault",
-            "Cámara Acorazada de Alta Seguridad — Supercomputadora ZAX 1.2",
-            tpl["cont_trunk"][3],
+            "Caja Fuerte de Prototipos — Cámara Acorazada de West Tek",
+            tpl["cont_prewar_safe"][3],
             [
+                (0x01001580, 1),
                 (0x00100AE9, 1),
-                (0x0001DBB7, 60),
-                (0x000C1897, 60),
-                (0x00075FE4, 2),
+                (0x01001523, 1),
+                (0x0001DBB7, 80),
+                (0x000C1897, 80),
+                (0x00075FE4, 3),
                 (0x00023742, 4),
+                (0x00024057, 4),
                 (0x0000000F, 900),
             ],
         ),
@@ -17423,6 +17723,7 @@ def build_esp_file(
     _, _, _, term_wall_raw = tpl["term_wall"]
     _, _, _, term_wall_embed_raw = tpl["term_wall_embed"]
     _, _, _, term_console_raw = tpl["term_console_mid"]
+    _, _, _, term_console_full_raw = tpl["term_console_full"]
     _, _, _, term_ind_chair_raw = tpl["term_ind_chair"]
 
     def make_custom_term(
@@ -17510,6 +17811,31 @@ def build_esp_file(
             sp_t += 6 + ss_t
         return pack_record("TERM", new_fid, bytes(t_subs))
 
+    V13_TIME_MODE_TERM_ENTRIES = [
+        (
+            "[MODO DE TIEMPO: EXPLORACIÓN LIBRE] Sin límite de tiempo en ciudades (Por defecto)",
+            "================================================================\r\n"
+            "   MODO EXPLORACIÓN LIBRE ACTIVADO (ESTILO PARCHE 1.1 — POR DEFECTO)\r\n"
+            "================================================================\r\n\r\n"
+            "• Misión principal del Chip de Agua: SIN LÍMITE DE TIEMPO NI GAME OVER\r\n"
+            "• Asentamientos y misiones secundarias: PROTEGIDOS SIN CUENTA ATRÁS\r\n"
+            "• Reloj Cuántico 2161 <-> 2287: PAUSADO AUTOMÁTICAMENTE EN LA COMMONWEALTH\r\n\r\n"
+            "En este modo (activo por defecto en v1.1, inspirado en el Parche 1.1 oficial de Fallout 1) ningún asentamiento de Nueva California caerá por el paso de los días ni fracasará ninguna misión secundaria por tiempo. Explora el desierto, comercia y regresa a la Commonwealth (2287) con total calma.",
+            25,
+        ),
+        (
+            "[MODO DE TIEMPO: CLÁSICO 1997] Activar calendario de invasiones mutantes (Días 110-230)",
+            "================================================================\r\n"
+            "   CALENDARIO CLÁSICO DE INVASIONES 1997 ACTIVADO (MODO PURISTA)\r\n"
+            "================================================================\r\n\r\n"
+            "• Misión principal del Chip de Agua: SIN GAME OVER (la historia principal nunca se bloquea)\r\n"
+            "• Avance del ejército mutante en 2161: DÍAS 110 A 230 (-20 días si contratas Caravana del Agua) hasta destruir las Cubas de Mariposa (Acto IV)\r\n"
+            "• Reloj Cuántico 2161 <-> 2287: PAUSADO AUTOMÁTICAMENTE EN LA COMMONWEALTH\r\n\r\n"
+            "El contador de invasiones sobre ciudades comienza desde cero en California y se detiene automáticamente cada vez que vuelvas a la Commonwealth (2287), de modo que dormir o construir asentamientos en 2287 jamás consume días en 2161. Puedes volver al Modo Exploración Libre en cualquier momento desde este terminal.",
+            26,
+        ),
+    ]
+
     term_recs = b"".join([
         make_custom_term(
             0x01001130,
@@ -17552,6 +17878,7 @@ def build_esp_file(
                     "INSTRUCCIÓN: Sal ahora de este terminal ([TAB]). El marcador de misión se ha transferido a la Puerta Dimensional/Temporal situada aquí mismo a tu izquierda. Crúzala para viajar al año 2161 y hablar con el Supervisor Jacoren.",
                     4,
                 ),
+                *V13_TIME_MODE_TERM_ENTRIES,
                 *(
                     []
                     if IS_PUBLIC_RELEASE
@@ -17782,6 +18109,7 @@ def build_esp_file(
                     5,
                     [],
                 ),
+                *V13_TIME_MODE_TERM_ENTRIES,
             ],
             script_name="V13TermMnemosyneMenuScript",
         ),
@@ -17857,7 +18185,7 @@ def build_esp_file(
             0x01001136,
             "TermV13MariposaVatsConsole",
             "Consola de Autodestrucción de las Cubas de Mariposa",
-            "BASE MILITAR MARIPOSA — COMPUTADORA CENTRAL DE CONTROL DE LAS CUBAS VEF\r\nOficial al mando: El Teniente («Lou»)\r\nIniciando secuencia de autodestrucción de las Cubas...",
+            "BASE MILITAR MARIPOSA — COMPUTADORA CENTRAL DE CONTROL DE LAS CUBAS VEF\r\nOficial al mando: El Teniente («Lou»)\r\nSeleccione registro o protocolo de autodestrucción de la base:",
             [
                 (
                     "1. Diario de la Expedición de Richard Grey (Junio de 2102)",
@@ -17867,7 +18195,26 @@ def build_esp_file(
                 (
                     "2. Enlace Encriptado del Teniente con La Catedral",
                     "ENLACE DE MANDO DE LA UNIDAD — MARIPOSA -> LA CATEDRAL\r\n\r\n"
-                    "Descargando los Códigos Maestros de Encriptación del Teniente y armando las cargas de autodestrucción de las Cubas de Mariposa...",
+                    "Descargando los Códigos Maestros de Encriptación del Teniente, el Informe Táctico de Mariposa y el prototipo del Anulador Psíquico.\r\n\r\n"
+                    "NOTA TÁCTICA: Con los Códigos Maestros en tu poder puedes ejecutar la opción [3] de este terminal para sobrecargar el reactor de las Cubas de VEF en silencio.",
+                ),
+                (
+                    "3. [CÓDIGOS DEL TENIENTE] Activar Autodestrucción Silenciosa de las Cubas (180 s)",
+                    "PROTOCOLO DE AUTODESTRUCCIÓN AUTORIZADO — MODO SILENCIOSO (180 SEGUNDOS)\r\n\r\n"
+                    "Introduciendo los Códigos Maestros del Teniente para sobrecargar el reactor geotérmico de las Cubas de VEF sin disparar los sensores de intrusión.\r\n\r\n"
+                    "¡ADVERTENCIA CRÍTICA! Sal ahora de este terminal ([TAB]) y evacúa inmediatamente la Base Militar de Mariposa antes de que toda la instalación colapse.",
+                ),
+                (
+                    "4. [CIENCIA / HOLODISCO DE GREY] Hackear Reactor de las Cubas VEF (180 s)",
+                    "ANULACIÓN DE SEGURIDAD DEL REACTOR — DESFASE DE REFRIGERACIÓN (180 SEGUNDOS)\r\n\r\n"
+                    "Puentando los enclavamientos criogénicos del reactor principal de Mariposa mediante diagnóstico científico.\r\n\r\n"
+                    "¡ADVERTENCIA CRÍTICA! La alarma general resonará en toda la base. Sal de este terminal ([TAB]) y corre hacia la salida exterior antes de la detonación.",
+                ),
+                (
+                    "5. [SOBRECARGA MANUAL] Forzar Fusión de Emergencia de Mariposa (120 s — Alarma)",
+                    "SOBRECARGA MANUAL DE EMERGENCIA — RUPTURA DE VÁLVULAS VEF (120 SEGUNDOS)\r\n\r\n"
+                    "Bloqueando manualmente las válvulas de alivio de presión de los tanques de Virus de Evolución Forzada. Inestabilidad crítica inminente e irreversible.\r\n\r\n"
+                    "¡PELIGRO EXTREMO! Sal ahora mismo del terminal ([TAB]) y escapa al exterior en menos de 120 segundos.",
                 ),
             ],
         ),
@@ -18488,6 +18835,41 @@ def build_esp_file(
             src_term_raw=term_raw,
         ),
         make_custom_term(
+            0x01009934,
+            "TermV13ShadySandsFoundingArchive",
+            "Terminal del Archivo Fundacional de Shady Sands (2141–2161)",
+            "ARCHIVO HISTÓRICO DE SHADY SANDS — DEL REFUGIO 15 A NUEVA CALIFORNIA (2141–2161)\r\n"
+            "Sala Conmemorativa del G.E.C.K. • Custodio de Registros: Aradesh y Tandi\r\n"
+            "Seleccione un documento histórico del archivo:",
+            [
+                (
+                    "1. Refugio 15 (2077–2141): Hacinamiento y el Gran Cisma",
+                    "ARCHIVO DEL ÉXODO — CRÓNICA DEL REFUGIO 15 (PRIMAVERA DE 2141)\r\n\r\n"
+                    "«Sellado en 2077 bajo la Sierra Nevada como experimento sociológico de Vault-Tec, el Refugio 15 reunió a cientos de familias de creencias, lenguas e ideologías opuestas tras una única puerta blindada.\r\n\r\n"
+                    "Durante décadas la convivencia resistió gracias a la disciplina del Supervisor, pero el exceso de población y el desgaste de las reservas quebraron la paz en la primavera de 2141. Cuatro grupos emergieron tras el Gran Cisma: los futuros saqueadores Khans, las Víboras, los Chacales y los ciudadanos pacíficos que siguieron a Aradesh hacia las llanuras occidentales.»",
+                ),
+                (
+                    "2. Despliegue del G.E.C.K. y Nacimiento de Shady Sands (2142)",
+                    "ACTA DE FUNDACIÓN DE SHADY SANDS — UNIDAD G.E.C.K. #02 DEL REFUGIO 15\r\n\r\n"
+                    "«Mientras las facciones violentas se dispersaban por los cañones con las reservas de armas, Aradesh y los colonos pacíficos cargaron el Kit de Creación del Jardín del Edén (G.E.C.K.) hacia el valle arenoso del oeste.\r\n\r\n"
+                    "En 2142 desplegaron el módulo de microfusión fría, el banco de semillas agrícolas y los estabilizadores minerales del suelo. Aprovechando arcilla, arena y paja prensada levantaron murallas y viviendas de adobe capaces de aislar el calor del desierto, perforaron pozos de riego profundos y sembraron los primeros maizales verdes en medio del páramo calcinado.»",
+                ),
+                (
+                    "3. Familias Fundadoras, Dharma y Vínculos Caravaneros (2142–2161)",
+                    "CENSO CÍVICO Y CRÓNICA SOCIAL DE SHADY SANDS (EST. 2142)\r\n\r\n"
+                    "«En torno al pozo comunal y el obelisco de la plaza creció una comunidad austera basada en el trabajo compartido: Aradesh y su esposa Dharma fueron los pilares de este pacto cívico, donde en 2145 nació su hija Tandi.\r\n\r\n"
+                    "El Capitán Seth organizó la primera milicia de vigilancia frente a mutascorpiones y asaltos Khans, mientras el Dr. Razlo levantó una enfermería rústica y curó males del páramo con fórmulas herbales y química de campaña. Poco a poco, los primeros arrieros empezaron a trazar rutas comerciales hacia Junktown y los mercados del sur en El Eje.»",
+                ),
+                (
+                    "4. Prospectiva: «Semillas de una República en Nueva California»",
+                    "CUADERNO PROSPECTIVO ARCHIVADO POR ARADESH Y TANDI (DICIEMBRE DE 2161)\r\n\r\n"
+                    "«Últimamente Tandi insiste en que Shady Sands no puede seguir siendo una aldea aislada tras muros de adobe. En sus borradores plantea un pacto estable entre las comunidades decentes del sur de California: leyes comunes, caravanas protegidas desde aquí hasta El Eje, y una milicia unificada para frenar para siempre a los saqueadores.\r\n\r\n"
+                    "Incluso ha garabateado en los márgenes de sus mapas un emblema antiguo rescatado de las banderas californianas anteriores a la Gran Guerra: el oso bicéfalo mirando al futuro. Todavía es solo el sueño de una joven de dieciséis años, pero si este rincón olvidado sobrevive al invierno de 2161, el nombre de Shady Sands resonará algún día como la cuna de una verdadera República en Nueva California.»",
+                ),
+            ],
+            src_term_raw=term_raw,
+        ),
+        make_custom_term(
             0x0100119E,
             "TermV13TardisAnomalyDesk",
             "Terminal de Prospección de Anomalías — Desierto Central (2161)",
@@ -18674,7 +19056,7 @@ def build_esp_file(
                     "================================================================\r\n\r\n"
                     "• Suministro al núcleo neural de la supercomputadora ZAX 1.2: 100% ACTIVO\r\n"
                     "• Depuradores de partículas gamma en laboratorios: ACTIVADOS (radiación reducida)\r\n\r\n"
-                    "INSTRUCCIÓN: Sal del terminal ([TAB]). Ya puedes conversar con la Supercomputadora ZAX 1.2 y operar su consola maestra en la cámara oriental.",
+                    "INSTRUCCIÓN: Sal del terminal ([TAB]). Dirígete ahora a la Consola Maestra de ZAX 1.2 en la cámara oriental para autorizar el enlace de voz y acceder a la Cámara Acorazada Experimental.",
                     1,
                 ),
                 (
@@ -18685,8 +19067,8 @@ def build_esp_file(
                     2,
                 ),
             ],
-            script_name="V13TermMnemosyneMenuScript",
-            src_term_raw=term_console_raw,
+            script_name=None,
+            src_term_raw=term_console_full_raw,
         ),
         make_custom_term(
             0x01001536,
@@ -18712,7 +19094,7 @@ def build_esp_file(
                     2,
                 ),
             ],
-            script_name="V13TermMnemosyneMenuScript",
+            script_name=None,
             src_term_raw=term_ind_chair_raw,
         ),
         make_custom_term(
@@ -18720,29 +19102,31 @@ def build_esp_file(
             "TermV13ZAXMainframe",
             "Consola Maestra de la Supercomputadora ZAX 1.2 (West Tek)",
             "UNIDAD DE INTELIGENCIA ARTIFICIAL ZAX 1.2 — SALA DE CONTROL DE WEST TEK (2077)\r\n"
+            "• Cámara Acorazada Experimental: Situada en la galería acristalada del piso superior de esta sala.\r\n"
             "• Misión de la Hermandad: El Holodisco del Sgto. Allen está en su cadáver (pasillo superior), no en ZAX.\r\n"
-            "• Funciones de ZAX 1.2: Diálogo sobre el VEF, ajedrez y apertura del Arcón Acorazado (requiere Generador Auxiliar norte encendido):",
+            "• Funciones de ZAX 1.2 (requiere Generador Auxiliar norte encendido):",
             [
                 (
-                    "1. [CONVERSAR CON ZAX 1.2] Activar diálogo por voz sobre VEF, genética y filosofía",
-                    "SOLICITUD DE CONEXIÓN POR VOZ CON ZAX 1.2\r\n\r\n"
-                    "Pulsa [TAB] para salir del terminal: ZAX 1.2 responderá por su módulo de voz y descargará los registros históricos si el Generador Auxiliar está en línea.",
+                    "1. [ENLAZAR MÓDULO DE VOZ DE ZAX 1.2] Autorizar enlace y conversar sobre VEF y El Maestro",
+                    "SOLICITUD DE ENLACE NEURAL POR VOZ CON ZAX 1.2\r\n\r\n"
+                    "Pulsa [TAB] para salir del terminal: si el Generador Auxiliar está en línea, ZAX 1.2 activará su módulo de voz, conversará contigo y entregará su Holodisco de Simulación Genética VEF.",
                     1,
                 ),
                 (
-                    "2. [JUGAR AL AJEDREZ CON ZAX 1.2] Partida táctica por el Arcón Acorazado (INT 7+ / Ciencia)",
+                    "2. [JUGAR AL AJEDREZ CON ZAX 1.2] Duelo táctico para abrir la Cámara Acorazada Experimental",
                     "SUBRUTINA DE AJEDREZ DE GRAN MAESTRO — ZAX 1.2\r\n\r\n"
-                    "Pulsa [TAB] para salir del terminal y disputar la partida táctica contra ZAX 1.2 (desbloquea el Arcón Acorazado contiguo si vences).",
+                    "Pulsa [TAB] para salir del terminal y disputar el duelo táctico interactivo contra ZAX 1.2. Si encuentras el mate ganador (o vences con INT 7+ / Ciencia), la Cámara Acorazada Experimental del piso superior se abrirá al instante.",
                     2,
                 ),
                 (
-                    "3. [ABRIR ARCÓN ACORAZADO] Anulación con Tarjeta del Sgto. Allen, Ciencia o INT 7+",
-                    "ANULACIÓN ELECTROMAGNÉTICA DEL ARCÓN EXPERIMENTAL DE WEST TEK\r\n\r\n"
-                    "Pulsa [TAB] para salir del terminal y ejecutar la apertura del Arcón Acorazado contiguo (válida con Tarjeta de Seguridad de West Tek, Ciencia o Inteligencia 7+).",
+                    "3. [ANULACIÓN DE SEGURIDAD — CÁMARA ACORAZADA] Abrir con Tarjeta del Sgto. Allen, Ciencia o INT 7+",
+                    "ANULACIÓN ELECTROMAGNÉTICA DE LA CÁMARA ACORAZADA EXPERIMENTAL\r\n\r\n"
+                    "Si el Generador Auxiliar está activo y dispones de la Tarjeta de Seguridad de West Tek, el extra Ciencia o Inteligencia 7+, la compuerta de la Cámara Acorazada Experimental en la galería superior quedará desbloqueada de inmediato.\r\n\r\n"
+                    "Pulsa [TAB] para salir del terminal y comprobar la sala superior.",
                     3,
                 ),
             ],
-            script_name="V13TermMnemosyneMenuScript",
+            script_name=None,
             src_term_raw=term_console_raw,
         ),
         make_custom_term(
@@ -19241,6 +19625,31 @@ def build_esp_file(
             "4. COMBATE DIRECTO: Desafía o abate a Petrox y a sus dos escoltas y recoge la llave de la celda.",
         )
         + make_dossier_book(
+            0x01009935,
+            "BookV13ShadyExodusJournal",
+            "Diario del Éxodo del Refugio 15: Del Acero al Adobe (2141–2142)",
+            "CRÓNICA MANUSCRITA DE ARADESH — PRÓLOGO DE SHADY SANDS (2141–2142)\r\n\r\n"
+            "«Cuando abrimos la gran puerta acorazada del Refugio 15 en la primavera de 2141, la luz ciega de California nos golpeó el rostro tras sesenta años bajo tierra. Atrás quedaban tres facciones decididas a vivir del saqueo y la pólvora.\r\n\r\n"
+            "Caminamos cinco jornadas hacia el oeste cargando el pesado maletín del G.E.C.K. hasta hallar una cuenca resguardada entre colinas áridas. No había acero ni moqueta azul, solo polvo y viento caliente; pero aquí nadie tendría que volver a odiar a su vecino dentro de una lata subterránea. Mezclamos barro, agua de pozo y paja seca, y con esas primeras adoberas nació Shady Sands en 2142.»",
+        )
+        + make_dossier_book(
+            0x01009936,
+            "BookV13ShadyGeckTechManual",
+            "Registro Técnico del G.E.C.K. — Unidad #02 del Refugio 15 (2142)",
+            "INVENTARIO DE DESPLIEGUE DEL G.E.C.K. // UNIDAD VAULT-TEC V15-02 (ARCHIVO DE 2142)\r\n\r\n"
+            "1. MICRO-REACTOR DE FUSIÓN FRÍA: Reconvertido para bombear el acuífero profundo del pozo central de Shady Sands e iluminar las primeras dependencias comunales.\r\n"
+            "2. CÁMARA DE SEMILLAS Y ESTABILIZADOR EDÁFICO: Aportó cepas viables de maíz mutado de alta resistencia, cebada seca y legumbres capaces de enraizar tras neutralizar la salinidad superficial.\r\n"
+            "3. CARCASA VACÍA Y PLACA CONMEMORATIVA: Conservada intacta en el Archivo Histórico como recordatorio de que la tecnología de Vault-Tec solo fue una herramienta; el futuro lo construyeron las manos de los colonos.»",
+        )
+        + make_dossier_book(
+            0x01009937,
+            "BookV13TandiRepublicDraft",
+            "Cuaderno de Tandi: Sueños de una Federación en Nueva California (2161)",
+            "NOTAS PERSONALES DE TANDI — ENCUADERNADAS JUNTO A MAPAS DEL YERMO (2161)\r\n\r\n"
+            "«Papá dice que basta con proteger nuestras huertas y nuestros brahmanes tras la muralla de adobe. Pero cada caravana que llega desde Junktown o desde El Eje trae las mismas historias: saqueadores impunes, rutas sin ley y aldeas que desaparecen solas.\r\n\r\n"
+            "¿Y si Shady Sands creciera más allá de estos cuatro muros? Imagino una federación donde los mercaderes de El Eje, la guardia de Junktown y los colonos de nuestro valle compartan moneda, tribunales y defensa común bajo un símbolo que recuerde la antigua California: el oso de dos cabezas. Quiero verlo con mis propios ojos, aunque tarde cincuenta años en hacerse realidad.»",
+        )
+        + make_dossier_book(
             0x01001C83,
             "BookV13GizmoSkulzDossier",
             "Expediente de la Guardia: El Casino de Gizmo y la Urna de Neal (2161)",
@@ -19505,6 +19914,17 @@ def build_esp_file(
             val_gold=5000,
             base_dmg=95,
             attach_item_script=True,
+        )
+        + make_custom_weap(
+            0x01001580,
+            "WeapV13WestTekPlasmaPrototype",
+            "Prototipo de Rifle de Plasma YK42-WT (West Tek)",
+            "Rifle experimental de plasma desarrollado en las instalaciones de West Tek antes de la Gran Guerra (2077) y custodiado en la Cámara Acorazada de ZAX 1.2. Añade +35 de daño electromagnético y libera una onda de choque de plasma cada 3 impactos (+35 PA / +25 PS).",
+            0x0100110A,
+            tpl["weap_plasmagun"][3],
+            val_gold=5200,
+            base_dmg=80,
+            energy_dmg=80,
         ),
     )
 
@@ -21623,16 +22043,44 @@ def build_esp_file(
         }),
         make_friendly_v13_npc({
             "npc_fid": 0x01001554,
-            "tpl_key": "npc_face_mm_f01",
+            "tpl_key": "npc_face_rr_f02",
             "edid": "NPC_V13_RazorBlades",
             "full": "Razor — Líder de Los Espadas (El Boneyard)",
             "shrt": "Razor",
             "vtyp_fid": 0x01001003,
             "outfit_fid": 0x0100103B,
-            "hcl_fid": 0x0019EE62,
-            "mwgt": (0.40, 0.50, 0.10),
-            "fmrs_tweak": (271, 1.35),
+            "hcl_fid": 0x0019EE5A,
+            "mwgt": (0.55, 0.40, 0.05),
+            "fmrs_tweak": (311, 1.2),
             "inv_items": [(0x00004822, 1), (0x0001F276, 40), (0x000913CA, 2), (0x00023736, 2)],
+            "stay_at_pos": True,
+        }),
+        make_friendly_v13_npc({
+            "npc_fid": 0x010015B9,
+            "tpl_key": "npc_face_cov_m04",
+            "edid": "NPC_V13_BladesGuardMale",
+            "full": "Pandillero de Los Espadas (El Boneyard)",
+            "shrt": "Pandillero",
+            "vtyp_fid": 0x01001002,
+            "outfit_fid": 0x01001042,
+            "hcl_fid": 0x0019EE5A,
+            "mwgt": (0.35, 0.55, 0.10),
+            "fmrs_tweak": (317, 1.3),
+            "inv_items": [(0x0015B043, 1), (0x0001F66A, 90), (0x00023736, 2)],
+            "stay_at_pos": True,
+        }),
+        make_friendly_v13_npc({
+            "npc_fid": 0x010015BA,
+            "tpl_key": "npc_face_ws_fg03",
+            "edid": "NPC_V13_BladesGuardFemale",
+            "full": "Escolta de Los Espadas (El Boneyard)",
+            "shrt": "Escolta",
+            "vtyp_fid": 0x01001003,
+            "outfit_fid": 0x01001043,
+            "hcl_fid": 0x0019EE61,
+            "mwgt": (0.45, 0.45, 0.10),
+            "fmrs_tweak": (331, 1.25),
+            "inv_items": [(0x0014831C, 1), (0x0001F673, 40), (0x00023736, 2)],
             "stay_at_pos": True,
         }),
         make_friendly_v13_npc({
@@ -22421,7 +22869,7 @@ def build_esp_file(
             "NPC_V13_AlienCorpse1",
             "Cuerpo de Alienígena Calcinado («Nadie vivo ha visto jamás nada parecido»)",
             level_val=1,
-            hp_val=10.0,
+            hp_val=1.0,
             inv_items=[(0x0100110F, 1), (0x001025AA, 120), (0x000C1897, 60)],
             outfit_fid=None,
             src_npc_raw=tpl["npc_alien"][3],
@@ -22433,7 +22881,7 @@ def build_esp_file(
             "NPC_V13_AlienCorpse2",
             "Cuerpo de Alienígena Calcinado («Portador del Cuadro de El Rey»)",
             level_val=1,
-            hp_val=10.0,
+            hp_val=1.0,
             inv_items=[(0x01001458, 1), (0x01001C81, 1), (0x001025AA, 80), (0x0000000F, 250)],
             outfit_fid=None,
             src_npc_raw=tpl["npc_alien"][3],
@@ -22768,7 +23216,7 @@ def build_esp_file(
             "OTFT",
             0x0100103B,
             pack_zstr("EDID", "Outfit_V13_RazorBlades")
-            + pack_sub("INAM", struct.pack("<I", 0x0014BF50)),
+            + pack_sub("INAM", struct.pack("<6I", 0x000AF0E2, 0x0007B9C6, 0x0007B9C7, 0x0007B9C3, 0x0007B9C4, 0x0007B9C5)),
         )
         + pack_record(
             "OTFT",
@@ -22817,6 +23265,18 @@ def build_esp_file(
             0x01001041,
             pack_zstr("EDID", "OutfitV13SammaelScavenger")
             + pack_sub("INAM", struct.pack("<I", 0x00039A66)),
+        )
+        + pack_record(
+            "OTFT",
+            0x01001042,
+            pack_zstr("EDID", "Outfit_V13_BladesMemberMale")
+            + pack_sub("INAM", struct.pack("<2I", 0x0014BF50, 0x001738AA)),
+        )
+        + pack_record(
+            "OTFT",
+            0x01001043,
+            pack_zstr("EDID", "Outfit_V13_BladesMemberFemale")
+            + pack_sub("INAM", struct.pack("<5I", 0x000AF0E2, 0x000536C4, 0x0007B9C7, 0x0007B9C3, 0x000787D9)),
         )
         + pack_record(
             "OTFT",
@@ -23244,7 +23704,7 @@ def build_esp_file(
             "[LA CATEDRAL — CONSOLA NEURONAL DEL MAESTRO]",
             "La voz del Maestro resuena dentro de tu mente: '¡Únete! ¡Muere! ¡Únete! ¡Muere! ¡Mi Unidad es el futuro de la humanidad!' Selecciona tu acción en la interfaz neuronal:",
             [
-                "1. [Cargar Holocinta de la Escriba Vree] Demostrar que los mutantes son estériles (Victoria Canónica)",
+                "1. [Cargar Prueba Genética VEF (Vree / ZAX 1.2)] Demostrar que los mutantes son estériles (Victoria Canónica)",
                 "2. [Armar Ojiva Nuclear de la Catedral] Extraer el Núcleo de Detonación",
                 "3. Apartarse de la Consola Neuronal",
             ],
@@ -23418,6 +23878,46 @@ def build_esp_file(
                 "6. [Dejar de ser compañera (Despedir)] «Regresa a la biblioteca de los Seguidores en El Boneyard, Katja.»",
                 "7. [Cerrar] Continuar la misión",
             ],
+        )
+        + make_mesg_box(
+            0x010011C8,
+            "MesgV13ZAXChessTurn1",
+            "[ZAX 1.2 — DUELO TÁCTICO DE AJEDREZ (JUGADA 1/2)]",
+            "ZAX 1.2 proyecta un clásico problema de ataque sobre el tablero holográfico (Mate de Anastasia en 2 jugadas — juegan las Blancas):\r\n\r\n"
+            "• Blancas: Rey g1, Dama h5, Torre e3, Caballo e7\r\n"
+            "• Negras (ZAX 1.2): Rey h8, Dama b2, Torre f8, peones f7, g7 y h7\r\n\r\n"
+            "«Las heurísticas de West Tek indican que sus posibilidades de victoria son inferiores al 4%. Elija su primera jugada, visitante:»",
+            [
+                "1. Dxh7+!! — Sacrificar la Dama en h7 para abrir la columna h",
+                "2. Th3+? — Dar jaque directo con la Torre en h3",
+                "3. Cg6+? — Jaque descubierto con el Caballo en g6",
+                "[Inteligencia 7+ / Ciencia] Calcular el Mate de Anastasia completo (1. Dxh7+ Rxh7 2. Th3#)",
+                "5. Aplazar la partida",
+            ],
+        )
+        + make_mesg_box(
+            0x010011C9,
+            "MesgV13ZAXChessTurn2",
+            "[ZAX 1.2 — DUELO TÁCTICO DE AJEDREZ (JUGADA 2/2)]",
+            "«Sorprendente sacrificio de Dama en h7... Mi Rey solo dispone de una respuesta forzada: 1... Rxh7.»\r\n\r\n"
+            "• Posición tras 1... Rxh7: Rey negro en h7, f7/g7 bloquean el escape y tu Caballo en e7 controla las casillas g8 y g6.\r\n\r\n"
+            "«Ejecute su segundo movimiento, humano. Demuestre si merece el acceso a la Cámara Acorazada Experimental:»",
+            [
+                "1. Th3#!! — Jaque mate en la columna h con apoyo del Caballo en e7",
+                "2. Cf5+ — Retirar el Caballo dando jaque descubierto",
+                "3. Tg3+ — Dar jaque con la Torre en la columna g",
+                "4. Aplazar la partida",
+            ],
+        )
+        + make_mesg_box(
+            0x010011CA,
+            "MesgV13ZAXLowPowerAlert",
+            "[ZAX 1.2 — ENERGÍA PRINCIPAL DESCONECTADA (4%)]",
+            "ZAX 1.2 permanece en hibernación de emergencia desde el impacto nuclear de 2077.\r\n\r\n"
+            "• Se ha activado y marcado en tu brújula la ubicación exacta de la CONSOLA DEL GENERADOR AUXILIAR en el laboratorio del ala norte de West Tek.\r\n"
+            "• Restablece el reactor auxiliar para activar el enlace de voz de ZAX 1.2, disputar la partida de ajedrez y desbloquear la Cámara Acorazada Experimental del piso superior.\r\n"
+            "• Recordatorio de la Hermandad: el Holodisco del Sargento Dennis Allen está en su cadáver, en el pasillo superior.",
+            ["Marcar el Generador Auxiliar Norte y cerrar"],
         )
         + make_mesg_box(
             0x01001C70,
@@ -23694,6 +24194,19 @@ def build_esp_file(
             ],
         )
         + make_mesg_box(
+            0x01001CA5,
+            "MesgV13MariposaVatsMenu",
+            "[COMPUTADORA CENTRAL DE LAS CUBAS — BASE MILITAR DE MARIPOSA]",
+            "Los enormes tanques de Virus de Evolución Forzada (VEF) bullen bajo la sala de mando. Si sobrecargas el reactor subterráneo, toda la Base Militar de Mariposa saltará por los aires sepultando las Cubas para siempre:\r\n\r\n"
+            "¿Cómo deseas activar la autodestrucción de Mariposa?",
+            [
+                "1. [Códigos del Teniente] Ejecutar Autodestrucción Silenciosa (180 s — conserva el disfraz)",
+                "2. [Ciencia / Inteligencia 6+ / Holocinta de Grey] Hackear Reactor de las Cubas (180 s)",
+                "3. [Sobrecarga Manual de Emergencia] Forzar fusión de los tanques de VEF (120 s — alarma)",
+                "4. Apartarse de la consola",
+            ],
+        )
+        + make_mesg_box(
             0x010015AC,
             "MesgV13CathedralWarheadMenu",
             "[OJIVA NUCLEAR DE PREGUERRA — SUBNIVEL IV (LA CATEDRAL)]",
@@ -23865,6 +24378,16 @@ def build_esp_file(
                     # 6a) Fallback in Entrance Cave (0x01002200): Return Door to Vault 13 (Alias 6)
                     q_subs.extend(pack_sub("QSTA", struct.pack("<III", 6, 0, 0)))
                     q_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002200, 1.0)))
+                elif qust_fid == 0x01007000 and obj_id == 29:
+                    # Escape Mariposa during self-destruct countdown -> Exit Door (Alias 7 = 0x01002C03), strictly 1 QSTA per cell/worldspace
+                    q_subs.extend(pack_sub("QSTA", struct.pack("<III", 0, 0, 0)))
+                    q_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002100, 1.0)))
+                    q_subs.extend(pack_sub("QSTA", struct.pack("<III", 7, 0, 0)))
+                    q_subs.extend(pack_sub("CTDA", make_ctda_player_incell(dungeon_cell_fid, 1.0)))
+                    q_subs.extend(pack_sub("QSTA", struct.pack("<III", 6, 0, 0)))
+                    q_subs.extend(pack_sub("CTDA", make_ctda_player_inworldspace(0x01003400, 1.0)))
+                    q_subs.extend(pack_sub("QSTA", struct.pack("<III", 6, 0, 0)))
+                    q_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002200, 1.0)))
                 elif qust_fid == 0x01008000 and obj_id in (29, 32, 35, 38):
                     # Act V Free-Order & Exile Epilogue markers (strictly 1 QSTA per cell/worldspace)
                     if obj_id == 29:
@@ -23970,6 +24493,7 @@ def build_esp_file(
             0x01002B31, 0x01002B32, 0x01002B33, 0x01002B34, 0x01002B35, 0x01002B36,
             0x01003610, 0x01002815,
             0x01003621, 0x01003622, 0x01003623, 0x01003624, 0x01003625, 0x01003626, 0x01003627, 0x01003628,
+            0x0100366A, 0x0100366B,
             0x01002C34, 0x01003644, 0x01003646, 0x01003649, 0x0100364B,
             0x01002D11, 0x01002D12, 0x01002D32, 0x01002D33, 0x01002D34, 0x01002235, 0x01003660, 0x01003661,
         }
@@ -24037,7 +24561,15 @@ def build_esp_file(
                 isubs.extend(pack_sub("CTDA", make_ctda_getstage(op_b, stg_f, other_qfid)))
             for ect in gdef.get("extra_ctdas", []):
                 if ect[0] == "getstagedone":
-                    isubs.extend(pack_sub("CTDA", make_ctda_getstagedone(ect[1], int(ect[2]), bool(ect[3]))))
+                    is_or_flag = bool(ect[4]) if len(ect) > 4 else False
+                    isubs.extend(
+                        pack_sub(
+                            "CTDA",
+                            make_ctda_getstagedone(
+                                ect[1], int(ect[2]), bool(ect[3]), is_or=is_or_flag
+                            ),
+                        )
+                    )
             isubs.extend(pack_sub("CTDA", make_ctda_getisid(spk_fid)))
             isubs.extend(pack_sub("ANAM", struct.pack("<I", spk_fid)))
             if gdef["tsce_fid"] is not None:
@@ -24237,17 +24769,23 @@ def build_esp_file(
                                 p_isubs.extend(
                                     pack_sub("CTDA", make_ctda_getstagedone(ct_form, int(ct_val), bool(ct_op)))
                                 )
+                            elif ct_kind == "get_stage":
+                                p_isubs.extend(
+                                    pack_sub("CTDA", make_ctda_getstage(ct_op, float(ct_val), ct_form))
+                                )
                         p_isubs.extend(p_tiqs_bytes)
                         p_isubs.extend(pack_zstr("RNAM", opt["rnam"]))
                         p_isubs.extend(pack_sub("NAM0", b"\x00"))
                         p_isubs.extend(pack_sub("INAM", struct.pack("<I", 1)))
                         p_info_rec = pack_record("INFO", opt["p_info"], bytes(p_isubs))
                         if "p_fail_info" in opt:
+                            pf_tiqs_stage = opt.get("p_fail_tiqs_stage") if "p_fail_tiqs_stage" in opt else p_stage_val
+                            pf_tiqs_bytes = _pack_tiqs_sub(pf_tiqs_stage) if pf_tiqs_stage is not None else b""
                             pf_alt_isubs = (
                                 pack_sub("ENAM", struct.pack("<I", 0))
                                 + pack_sub("PNAM", struct.pack("<I", opt["p_info"]))
                                 + make_trda_block(1, opt["p_fail_sub"])
-                                + p_tiqs_bytes
+                                + pf_tiqs_bytes
                                 + pack_zstr("RNAM", opt["p_fail_rnam"])
                                 + pack_sub("NAM0", b"\x00")
                                 + pack_sub("INAM", struct.pack("<I", 1))
@@ -24284,6 +24822,10 @@ def build_esp_file(
                         elif ct_kind == "get_stage_done":
                             n_isubs.extend(
                                 pack_sub("CTDA", make_ctda_getstagedone(ct_form, int(ct_val), bool(ct_op)))
+                            )
+                        elif ct_kind == "get_stage":
+                            n_isubs.extend(
+                                pack_sub("CTDA", make_ctda_getstage(ct_op, float(ct_val), ct_form))
                             )
                     if "loop_phase" in opt:
                         l_idx, l_name = opt["loop_phase"]
@@ -24801,9 +25343,14 @@ def build_esp_file(
                 "El Teniente («Lou») ha activado la alarma y su guardia Nocturna ataca. Abátelo y destruye las Cubas de VEF.",
             ),
             (
+                29,
+                0,
+                "¡Secuencia de autodestrucción de las Cubas de Mariposa activada! Evacúa la base subterránea antes de que el reactor detone y sepulte todo el complejo.",
+            ),
+            (
                 30,
                 0,
-                "Has activado la autodestrucción de las Cubas de Mariposa (180 s), neutralizado al Teniente y conseguido el Rifle de Plasma Turbo y el Anulador Psíquico. Evacúa la base y vuelve al Refugio 13.",
+                "¡La Base Militar de Mariposa ha saltado por los aires y las Cubas de VEF yacen sepultadas bajo toneladas de hormigón! Regresa al Refugio 13 e informa al Supervisor.",
             ),
             (
                 40,
@@ -24815,6 +25362,7 @@ def build_esp_file(
             (15, "Habla con el Supervisor sobre la Base Militar de Mariposa", 0),
             (20, "Sal del Refugio 13 rumbo a Mariposa", 1),
             (21, "Destruye las Cubas de Mariposa y derrota al Teniente", 1),
+            (29, "¡Escapa al exterior de la Base Militar de Mariposa antes de la detonación!", 7),
             (30, "Entrega los Códigos del Teniente al Supervisor", 0),
         ],
         aliases_list=[
@@ -26623,29 +27171,39 @@ def build_esp_file(
         wq_subs.extend(pack_sub("QSDT", b"\x00"))
         for stg_id, qsdt_fl, cnam_txt in [
             (
+                15,
+                0,
+                "Los archivos de la Hermandad y Vault-Tec señalan que el complejo subterráneo de West Tek («El Resplandor») alberga la supercomputadora prebélica ZAX 1.2. Desciende por la escotilla del cráter.",
+            ),
+            (
                 20,
                 0,
-                "Has detectado los sistemas inactivos de la supercomputadora prebélica ZAX 1.2 en las instalaciones de West Tek. Repara el Generador Auxiliar en su consola del ala norte para restaurar el suministro.",
+                "Has detectado los sistemas en reserva crítica (4% de batería) de la supercomputadora ZAX 1.2 en West Tek. Restaura el Generador Auxiliar en la consola del laboratorio del ala norte.",
             ),
             (
                 25,
                 0,
-                "El Generador Auxiliar de West Tek está operativo. Activa el módulo de voz de ZAX 1.2 o su Consola Maestra para hablar con la IA y descarga los registros históricos del Capitán Maxson y el VEF en Virología.",
+                "El Generador Auxiliar de West Tek opera al 100%. Inicia sesión en la Consola Maestra de ZAX 1.2 (cámara oriental) para enlazar su módulo de voz, y descarga los archivos del VEF y Roger Maxson en Virología.",
+            ),
+            (
+                27,
+                0,
+                "Enlace de terminal autorizado. Habla directamente por voz con la supercomputadora ZAX 1.2 sobre el Proyecto VEF, Mariposa y los cálculos sobre el Maestro.",
             ),
             (
                 30,
                 0,
-                "Has dialogado con ZAX 1.2 sobre el Proyecto VEF y 2077. Rétale al ajedrez en su Consola Maestra o ejecuta una anulación de seguridad (Tarjeta de Allen, Ciencia o INT 7+) para desbloquear el Arcón Experimental.",
+                "Has dialogado con ZAX 1.2 y obtenido su Holodisco de Simulación Genética VEF. Rétale al ajedrez en su Consola Maestra o ejecuta la anulación de seguridad para abrir la Cámara Acorazada Experimental.",
             ),
             (
                 35,
                 0,
-                "Los protocolos de seguridad de ZAX 1.2 han quedado anulados. Abre y recoge el arsenal experimental de plasma del Arcón Acorazado de Alta Seguridad.",
+                "La compuerta de la Cámara Acorazada Experimental (galería superior sobre ZAX) está abierta. Recoge el Prototipo de Plasma YK42-WT y el arsenal de la Caja Fuerte.",
             ),
             (
                 40,
                 1,
-                "Has restaurado el Generador Auxiliar de West Tek, interrogado a ZAX 1.2 sobre el Proyecto VEF, obtenido los registros del éxodo del Capitán Roger Maxson y desbloqueado el Arcón Acorazado Experimental.",
+                "Has restaurado el Generador Auxiliar de West Tek, interrogado a ZAX 1.2 sobre el Proyecto VEF, obtenido la simulación de esterilidad mutante y saqueado la Cámara Acorazada Experimental.",
             ),
         ]:
             wq_subs.extend(pack_sub("INDX", struct.pack("<HBB", stg_id, 0, 0)))
@@ -26653,11 +27211,13 @@ def build_esp_file(
             wq_subs.extend(pack_zstr("CNAM", cnam_txt))
 
         for obj_id, obj_txt, obj_alias in [
-            (20, "Restaura la energía en la consola del Generador Auxiliar (ala norte)", 0),
-            (25, "Habla con la supercomputadora ZAX 1.2 sobre el Proyecto VEF y 2077", 1),
-            (26, "(Opcional) Descarga los registros históricos de Roger Maxson y el VEF en Virología", 2),
-            (30, "Vence a ZAX 1.2 al ajedrez o anula la seguridad en su Consola Maestra", 3),
-            (35, "Abre el Arcón Acorazado de Alta Seguridad de West Tek", 4),
+            (15, "Adéntrate en el complejo subterráneo de West Tek en El Resplandor", 5),
+            (20, "Restaura el suministro en la Consola del Generador Auxiliar (Sala de Control Central)", 0),
+            (25, "Inicia sesión en la Consola Maestra de ZAX 1.2 para enlazar su módulo de voz", 3),
+            (26, "(Opcional) Descarga el Diario de Roger Maxson y registros VEF en Virología", 2),
+            (27, "Conversa por voz con ZAX 1.2 sobre el Proyecto VEF, Mariposa y el Maestro", 1),
+            (30, "Desbloquea la Cámara Acorazada en la Consola Maestra (vence a ZAX al ajedrez o usa la Tarjeta de Allen / Ciencia)", 3),
+            (35, "Entra en la Cámara Acorazada Experimental (galería superior) y recoge los prototipos de West Tek", 4),
         ]:
             wq_subs.extend(pack_sub("QOBJ", struct.pack("<H", obj_id)))
             wq_subs.extend(pack_sub("FNAM", struct.pack("<I", 0)))
@@ -26676,11 +27236,11 @@ def build_esp_file(
             wq_subs.extend(pack_sub("CTDA", make_ctda_player_incell(0x01002800, 1.0)))
 
         wt_aliases = [
-            (0, "Alias_WT_AuxGenConsole", 0x01002830),
+            (0, "Alias_WT_AuxGenConsole", 0x0100283A),
             (1, "Alias_WT_ZAXSpeaker", 0x01002815),
             (2, "Alias_WT_VirologyTerm", 0x01002831),
             (3, "Alias_WT_ZAXMasterConsole", 0x01002832),
-            (4, "Alias_WT_HighSecVault", 0x01002835),
+            (4, "Alias_WT_HighSecVault", 0x0100283B),
             (5, "Alias_WT_CraterHatchDoor", 0x01003601),
             (6, "Alias_WT_MnemosyneExtDoor", 0x01003005),
             (7, "Alias_WT_MnemosyneV13Door", 0x01002003),
@@ -26688,8 +27248,9 @@ def build_esp_file(
             (9, "Alias_WT_DungeonExitDoor", 0x01002206),
             (10, "Alias_WT_BrokenGen", 0x01002820),
             (11, "Alias_WT_RunningGen", 0x01002823),
+            (12, "Alias_WT_VaultChamberDoor", 0x01002838),
         ]
-        wq_subs.extend(pack_sub("ANAM", struct.pack("<I", 12)))
+        wq_subs.extend(pack_sub("ANAM", struct.pack("<I", 13)))
         for al_idx, al_name, al_refr in wt_aliases:
             wq_subs.extend(pack_sub("ALST", struct.pack("<I", al_idx)))
             wq_subs.extend(pack_zstr("ALID", al_name))
@@ -27078,6 +27639,7 @@ def build_esp_file(
             is_scripted_trigger = (
                 base_fid_c in scripted_trigger_bases
                 or (cell_fid == 0x01002D80 and rfid_c in (0x0017FC7C, 0x001A5964))  # RRSecretDoorBrick01 Havok CollisionMarkers blocking crypt tunnels
+                or (cell_fid == 0x01002800 and rfid_c in (0x00098364, 0x001F04C3, 0x001F04C2, 0x001766FA))  # Vanilla Vault HitDoorSm01 & leftover door CollisionMarkers neutralized in-place as disabled XMarkers
                 or (
                     cell_fid != 0x01002000
                     and base_fid_c
@@ -28382,7 +28944,7 @@ def build_esp_file(
         (0x01002575, 0x0100112F, (7045.0, -8485.0, -392.0, 0.0, 0.0, 0.0)),
         (0x01002576, 0x01001171, (6442.0, -10080.0, -384.0, 0.0, 0.0, 1.57)),
         (0x01002577, 0x01001172, (7945.0, -10490.0, -384.0, 0.0, 0.0, 1.57)),
-        (0x01002578, 0x0100112D, (4669.44, -5770.08, -472.03, 0.0, 0.0, 0.0)),
+        (0x01002578, 0x0100112D, (4669.44, -5770.08, -3000.0, 0.0, 0.0, 0.0)),
     ]:
         pers_2500.extend(
             pack_record(
@@ -28390,7 +28952,7 @@ def build_esp_file(
                 c_fid,
                 pack_sub("NAME", struct.pack("<I", c_base))
                 + pack_sub("DATA", struct.pack("<6f", *c_xyz)),
-                flags=0x00000400,
+                flags=0x00000C00 if c_fid == 0x01002578 else 0x00000400,
             )
         )
     for d_fid, d_base, d_xyz in [
@@ -28436,8 +28998,9 @@ def build_esp_file(
             "ACHR",
             0x01002589,
             pack_sub("NAME", struct.pack("<I", 0x01001224))
-            + pack_sub("DATA", struct.pack("<6f", 5710.0, -5365.0, -511.0, 0.0, 0.0, 2.20)),
-            flags=0x00020400,  # Starts Dead (0x00020000) | Persistent (0x00000400)
+            + tpl["human_corpse_xrgd_subs"]
+            + pack_sub("DATA", struct.pack("<6f", 5710.0, -5365.0, -490.87, 0.0, 0.0, 2.20)),
+            flags=0x00000600,  # Starts Dead (0x00000200) | Persistent (0x00000400)
         )
     )
     pers_2500.extend(
@@ -28486,6 +29049,8 @@ def build_esp_file(
             0x001F0FB2: 0x0100113C,
             0x00225123: 0x0100113D,
             0x00225136: 0x0100113E,
+            0x0019E86C: 0x0000003B,
+            0x0019E86B: 0x0001820E,
         },
         navm_map={
             0x000D9B0A: 0x010025FF,
@@ -30975,9 +31540,9 @@ def build_esp_file(
             flags=0x00000400,
         )
     )
-    # 2) Sargento Dennis Allen caído (0x01002810, Corpse 0x00020400), Protectrones internos (0x01002811..2813) y ZAX 1.2 (0x01002815)
+    # 2) Sargento Dennis Allen caído (0x01002810, Starts Dead 0x00000600 + XRGD), Protectrones internos (0x01002811..2813) y ZAX 1.2 (0x01002815)
     for wt_fid, wt_base, wt_pos, wt_flags in [
-        (0x01002810, 0x01001508, (2507.5, 4290.6, 513.7, 0.0, 0.0, 1.570796), 0x00020400),
+        (0x01002810, 0x01001508, (2507.5, 4290.6, 533.13, 0.0, 0.0, 1.570796), 0x00000600),
         (0x01002811, 0x0100150A, (1708.9, 4633.7, 257.3, 0.0, 0.0, 0.0), 0x00000400),
         (0x01002812, 0x0100150A, (2846.4, 5121.5, 256.0, 0.0, 0.0, 3.141593), 0x00000400),
         (0x01002813, 0x0100150A, (3381.4, 3128.2, 512.3, 0.0, 0.0, 3.141593), 0x00000400),
@@ -30988,29 +31553,41 @@ def build_esp_file(
                 "ACHR",
                 wt_fid,
                 pack_sub("NAME", struct.pack("<I", wt_base))
+                + (tpl["human_corpse_xrgd_subs"] if wt_fid == 0x01002810 else b"")
                 + pack_sub("DATA", struct.pack("<6f", *wt_pos)),
                 flags=wt_flags,
             )
         )
-    # 3) Generador Auxiliar de West Tek (0x01002820..0x01002824, conmutado por PrepareWestTekFacilityState)
-    for gx_fid, gx_base, gx_pos, gx_flags in [
-        (0x01002820, 0x000C2E50, (1810.0, 6680.0, 256.0, 0.0, 0.0, 0.0), 0x00000400),  # Generador averiado inicial
-        (0x01002822, 0x00045604, (1810.0, 6680.0, 320.0, 0.0, 0.0, 0.0), 0x00000400),  # Chispas eléctricas iniciales
-        (0x01002823, 0x000D51B2, (1810.0, 6680.0, 256.0, 0.0, 0.0, 0.0), 0x00000C00),  # Generador activo tras reparar
-        (0x01002824, 0x000560DC, (1888.0, 6680.0, 380.0, 0.0, 0.0, 0.0), 0x00000C00),  # Luz restaurada del generador
+    # 3) Generador Auxiliar de West Tek (0x01002820..0x01002824, cámara sellada tras la cristalera de Control Central)
+    for gx_fid, gx_base, gx_pos, gx_flags, gx_scl in [
+        (0x01002820, 0x000C2E50, (3345.0, 4325.0, 256.0, 0.0, 0.0, 0.0), 0x00000400, 0.50),  # Generador averiado inicial
+        (0x01002822, 0x00045604, (3295.0, 4345.0, 330.0, 0.0, 0.0, 0.0), 0x00000400, None),  # Chispas eléctricas iniciales
+        (0x01002823, 0x000D51B2, (3345.0, 4325.0, 256.0, 0.0, 0.0, 0.0), 0x00000C00, 0.50),  # Generador activo tras reparar
+        (0x01002824, 0x000560DC, (3265.0, 4355.0, 365.0, 0.0, 0.0, 0.0), 0x00000C00, None),  # Luz restaurada del generador
     ]:
+        gx_subs = pack_sub("NAME", struct.pack("<I", gx_base)) + pack_sub("DATA", struct.pack("<6f", *gx_pos))
+        if gx_scl is not None:
+            gx_subs += pack_sub("XSCL", struct.pack("<f", gx_scl))
         pers_2800.extend(
             pack_record(
                 "REFR",
                 gx_fid,
-                pack_sub("NAME", struct.pack("<I", gx_base))
-                + pack_sub("DATA", struct.pack("<6f", *gx_pos)),
+                gx_subs,
                 flags=gx_flags,
             )
         )
-    # 4) Terminales de West Tek y Superordenador ZAX 1.2 (0x01002830..0x01002832)
+    # 4) Terminales de West Tek y Superordenador ZAX 1.2 (0x01002830 legado desactivado, 0x0100283A, 0x01002831..0x01002832)
+    pers_2800.extend(
+        pack_record(
+            "REFR",
+            0x01002830,
+            pack_sub("NAME", struct.pack("<I", 0x01001535))
+            + pack_sub("DATA", struct.pack("<6f", 1888.0, 6784.0, 241.73, 0.0, 0.0, 1.570796)),
+            flags=0x00000C00,  # Persistent + Initially Disabled (legado retirado sin romper partidas)
+        )
+    )
     for wt_tfid, wt_tbase, wt_tpos in [
-        (0x01002830, 0x01001535, (1888.0, 6784.0, 241.73, 0.0, 0.0, 1.570796)),  # Terminal del Generador Auxiliar
+        (0x0100283A, 0x01001535, (3153.23, 4380.32, 256.0, 0.0, 0.0, 1.570796)),  # Consola independiente del Generador Auxiliar (Control Central)
         (0x01002831, 0x01001536, (2323.83, 4161.60, 513.25, 0.0, 0.0, 3.19)),     # Terminal de Archivos VEF / Pan-Inmunidad
         (0x01002832, 0x01001537, (3792.0, 5616.0, 288.0, 0.0, 0.0, 1.570796)),   # Consola Maestra de ZAX 1.2 (Ajedrez)
     ]:
@@ -31024,7 +31601,7 @@ def build_esp_file(
                 flags=0x00000400,
             )
         )
-    # 5) Taquilla de Descontaminación (0x01002834), Cámara Acorazada de ZAX (0x01002835) y Dossiers (0x01002836..2837)
+    # 5) Taquilla de Descontaminación (0x01002834), Cámara Acorazada de ZAX (0x01002835 legado desactivado, 0x0100283B, 0x01002838, 0x01002839) y Dossiers (0x01002836..2837)
     pers_2800.extend(
         pack_record(
             "REFR",
@@ -31039,8 +31616,36 @@ def build_esp_file(
             "REFR",
             0x01002835,
             pack_sub("NAME", struct.pack("<I", 0x01001541))
-            + pack_sub("XLOC", bytes.fromhex("fd000000000000000000000000000000"))
             + pack_sub("DATA", struct.pack("<6f", 3620.0, 5525.1, 288.0, 0.0, 0.0, 1.570796)),
+            flags=0x00000C00,  # Persistent + Initially Disabled (legado retirado sin usar SetPosition)
+        )
+    )
+    pers_2800.extend(
+        pack_record(
+            "REFR",
+            0x0100283B,
+            pack_sub("NAME", struct.pack("<I", 0x01001541))
+            + pack_sub("XLOC", bytes.fromhex("fd000000000000000000000000000000"))
+            + pack_sub("DATA", struct.pack("<6f", 3120.0, 5865.0, 512.0, 0.0, 0.0, 1.570796)),
+            flags=0x00000400,
+        )
+    )
+    pers_2800.extend(
+        pack_record(
+            "REFR",
+            0x01002838,
+            pack_sub("NAME", struct.pack("<I", 0x0100153F))
+            + pack_sub("XLOC", bytes.fromhex("fd000000000000000000000000000000"))
+            + pack_sub("DATA", struct.pack("<6f", 3072.0, 5760.0, 512.0, 0.0, 0.0, 3.141593)),
+            flags=0x00000400,
+        )
+    )
+    pers_2800.extend(
+        pack_record(
+            "REFR",
+            0x01002839,
+            pack_sub("NAME", struct.pack("<I", 0x01009914))
+            + pack_sub("DATA", struct.pack("<6f", 2940.0, 5860.0, 610.0, 0.0, 0.0, 0.0)),
             flags=0x00000400,
         )
     )
@@ -31109,9 +31714,10 @@ def build_esp_file(
         },
         door_nav_replacements=[
             (0x000573B5, 0x01002801),
+            (0x00098364, 0x01002838),
         ],
         pers_records=bytes(pers_2800),
-        temp_start_fid=0x0109A000,
+        temp_start_fid=0x010A8000,
         custom_temp_props=[
             # West Tek / The Glow atmosphere: hazmat barrels, fallen skeleton & eerie glow lights
             (0x00118EEF, (2450.0, 2440.0, 256.0, 0.0, 0.0, 0.4), None),
@@ -31771,7 +32377,7 @@ def build_esp_file(
     v13_exterior_creatures = [
         # Northern Sierra Pass (Mole Rats & Radroaches between Vault 13 [-7000, 33000] and Shady Sands [6500, 23500])
         (0x01003580, 0x01001220, (-2800.0, 30400.0), 1.57),
-        (0x01003581, 0x01001221, (-800.0, 29000.0), 4.71),
+        (0x01003581, 0x01001221, (-1200.0, 29650.0), 4.71),
         (0x01003582, 0x01001221, (1400.0, 27600.0), 4.71),
         # Eastern Mojave Pass (Radscorpions & Khan Raider between Diana's Outpost [21500, 18500] and Vault 15 [33500, 13500])
         (0x01003583, 0x01001222, (27200.0, 16200.0), 4.71),
@@ -31790,8 +32396,8 @@ def build_esp_file(
         (0x0100358E, 0x01001222, (-25000.0, -800.0), 0.0),
         (0x0100358F, 0x01001223, (-14200.0, -26800.0), 0.0),
         # Additional Wilderness & Caravan Route Roaming Packs across the 400-cell map (0x01003590..0x0100359B)
-        (0x01003590, 0x01001220, (-3400.0, 30000.0), 0.78),
-        (0x01003591, 0x01001221, (-1600.0, 28400.0), 2.35),
+        (0x01003590, 0x01001220, (-3850.0, 29600.0), 0.78),
+        (0x01003591, 0x01001221, (-1900.0, 28000.0), 2.35),
         (0x01003592, 0x01001220, (400.0, 27000.0), 1.57),
         (0x01003593, 0x01001221, (2200.0, 27200.0), 3.92),
         (0x01003594, 0x01001222, (11800.0, 28500.0), 4.71),
@@ -31800,7 +32406,7 @@ def build_esp_file(
         (0x01003597, 0x01001202, (29500.0, 21500.0), 4.71),
         (0x01003598, 0x01001202, (30200.0, 21900.0), 2.10),
         (0x01003599, 0x01001222, (-14500.0, 14500.0), 3.14),
-        (0x0100359A, 0x01001223, (17500.0, -21500.0), 0.0),
+        (0x0100359A, 0x01001223, (17780.0, -21500.0), 0.0),
         (0x0100359B, 0x01001222, (25500.0, -25500.0), 1.57),
         # Guarida Lejana de los Mutascorpiones al NE de Shady Sands (0x010035A6..0x010035A8, en 16000, 34500 — a 14.534 uds de Shady Sands)
         (0x010035A6, 0x01001238, (16000.0, 34500.0), 3.141593),  # Mutascorpión Emperador de Shady Sands
@@ -31871,7 +32477,7 @@ def build_esp_file(
     _protected_hub_xy = [
         (-7000.0, 33000.0), (-6400.0, 32940.0), (-18000.0, 33500.0), (6500.0, 23500.0),
         (7500.0, 5500.0), (5950.0, 3650.0), (9150.0, 3650.0), (8980.0, 5750.0),
-        (5750.0, 5850.0), (7550.0, 7450.0),
+        (5750.0, 5850.0), (8040.0, 7860.0),
         (-3500.0, -13500.0), (-3500.0, -11400.0), (-5400.0, -11800.0),
         (-5400.0, -15450.0), (-3500.0, -15750.0), (-1650.0, -13000.0), (-1650.0, -14500.0),
         (2800.0, -13500.0), (21500.0, 18500.0),
@@ -31948,7 +32554,7 @@ def build_esp_file(
         (0x010035D9, 0x01001256, (26340.0, 33420.0, 206.0), 3.141593), # Escolta Secuestrador Khan 1
         (0x010035DA, 0x01001256, (26660.0, 33420.0, 206.0), 3.141593), # Escolta Secuestrador Khan 2
         # Side Quest 8 (Bloque C): Ciudad Chatarra — Neal, Doc Morbid + Distrito del Casino de Gizmo e Izo (-4000, 2000, Z=80) + Campamento SE de Vinnie (-2880, 1580, Z=80)
-        (0x010035DC, 0x01001259, (7550.0, 7450.0, 80.0), 3.141593),    # Neal — Distrito 5 Norte (Taberna La Espumadera)
+        (0x010035DC, 0x01001259, (8040.0, 7860.0, 86.5), 4.712389),    # Neal — Distrito 5 Norte (Interior de La Espumadera frente al mostrador)
         (0x010035DD, 0x0100125B, (9150.0, 3650.0, 80.0), 5.497787),    # Doc Morbid — Distrito 2 SE (Clínica de Junktown)
         (0x010035DE, 0x01001257, (-4160.0, 2260.0, 86.0), 3.141593),   # Gizmo — Jefe Mafioso del Casino de Junktown (-4160, 2260)
         (0x010035DF, 0x01001258, (-4300.0, 2260.0, 86.0), 3.141593),   # Izo — Guardaespaldas de Gizmo (-4300, 2260)
@@ -31970,6 +32576,8 @@ def build_esp_file(
         (0x01003626, 0x01001556, (-3200.0, -34900.0, 40.0), 0.785398),   # Talius — Superviviente del Refugio 13 (Seguidores Distrito 5)
         (0x01003627, 0x01001557, (-1800.0, -33300.0, 40.0), 3.141593),   # Heather — Exploradora / Espía de la Catedral (Seguidores Distrito 5)
         (0x01003628, 0x01001558, (2200.0, -34400.0, 40.0), 4.712389),    # Sammael — Carroñero de Los Espadas (Puesto Sur Distrito 6B)
+        (0x0100366A, 0x010015B9, (2340.0, -31440.0, 40.0), 4.450590),    # Pandillero de Los Espadas junto a Razor (Distrito 6A)
+        (0x0100366B, 0x010015BA, (2340.0, -31760.0, 40.0), 4.974188),    # Escolta de Los Espadas junto a Razor (Distrito 6A)
         # Capítulo 2 (Paso 3): Invasión Mutante de Necrópolis (0x01003640..41) + 5 Encuentros Casuales Canónicos del Desierto (0x01003642..4C)
         (0x01003640, 0x0100156C, (33380.0, -6880.0, 6.0), 3.141593),     # Supermutante Invasor de Necrópolis 1 (Initially Disabled hasta Día 110)
         (0x01003641, 0x01001208, (33620.0, -6880.0, 6.0), 3.141593),     # Nocturno Invasor de Necrópolis 2 (Initially Disabled hasta Día 110)
@@ -32011,9 +32619,9 @@ def build_esp_file(
         (0x01003667, 0x000C3884, (-6450.0, 32610.0, _arroyo_z, 0.0, 0.0, 1.10)),          # Palé de suministros de expedición
         (0x01003668, 0x00048281, (-18880.0, -31650.0, 26.0, 0.0, 0.0, 0.0)),  # Llamaradas sobre los escombros Este de las ruinas de La Catedral
         (0x01009940, 0x00000034, (-31000.0, 29600.0, 280.0, 0.0, 0.0, 0.0)),                                           # Mirador sur de cámara — Cinemática Mariposa
-        (0x01009941, 0x0000003B, (-31000.0, 30400.0, 280.0, 0.0, 0.0, 0.0)),                                           # Blanco de detonación nuclear — Mariposa
-        (0x01009942, 0x00048281, (-30920.0, 30320.0, 280.0, 0.0, 0.0, 0.0)),                                           # Columna de fuego cráter Mariposa 1 (Initially Disabled)
-        (0x01009943, 0x00048281, (-31080.0, 30460.0, 280.0, 0.0, 0.0, 0.0)),                                           # Columna de fuego cráter Mariposa 2 (Initially Disabled)
+        (0x01009941, 0x0000003B, (-31000.0, 30960.0, 295.0, 0.0, 0.0, 0.0)),                                           # Blanco de detonación nuclear — Mariposa
+        (0x01009942, 0x00048281, (-31420.0, 30950.0, 276.0, 0.0, 0.0, 0.0)),                                           # Columna de fuego cráter Mariposa 1 (Initially Disabled)
+        (0x01009943, 0x00048281, (-30580.0, 30950.0, 276.0, 0.0, 0.0, 0.0)),                                           # Columna de fuego cráter Mariposa 2 (Initially Disabled)
         (0x01009944, 0x00000034, (-19500.0, -32950.0, 40.0, 0.0, 0.0, 0.0)),                                           # Mirador sur de cámara — Cinemática Catedral
         (0x01009945, 0x0000003B, (-19500.0, -31680.0, 40.0, 0.0, 0.0, 0.0)),                                           # Blanco de detonación a ras de suelo — Catedral
         (0x01009948, 0x00000034, (-7139.6, 32864.8, 472.0, 0.0, 0.0, 3.926991)),                                          # Anclaje de tarjetas 3D — Horizonte SO de Arroyo (Exilio)
@@ -32064,6 +32672,36 @@ def build_esp_file(
             cath_subs += pack_sub("XSCL", struct.pack("<f", cath_scl))
         cath_subs += pack_sub("DATA", struct.pack("<6f", *cath_pos))
         v13_wrld_pers_refs.extend(pack_record("REFR", cath_fid, cath_subs, flags=cath_flags))
+
+    # Conjunto exterior persistente de Mariposa Intacta (0x01009975..0x0100997C) y Ruinas Post-Detonación (0x0100997D..0x01009989)
+    for mp_fid, mp_base, mp_pos, mp_scl, mp_flags in [
+        (0x01009975, 0x01001D02, (-31000.0, 31020.0, 280.0, 0.0, 0.0, 0.0), None, 0x00000400),        # StatV13MariposaBunkerFacade (Búnker Militar Pesado de Cubas VEF)
+        (0x01009976, 0x00022783, (-31000.0, 31020.0, 281.5, 0.0, 0.0, 1.570796), None, 0x00000400),   # Marco metálico de la compuerta 0x01003508
+        (0x01009977, 0x010011A4, (-31000.0, 30910.0, 472.0, 0.0, 0.0, 0.0), 0.85, 0x00000400),        # Placa Militar de Mariposa sobre el dintel
+        (0x01009978, 0x00048281, (-31340.0, 30820.0, 280.0, 0.0, 0.0, 0.0), None, 0x00000400),        # Brasero de perímetro Oeste
+        (0x01009979, 0x0008ADFA, (-31340.0, 30820.0, 378.0, 0.0, 0.0, 0.0), None, 0x00000400),        # Luz cálida brasero Oeste
+        (0x0100997A, 0x00048281, (-30660.0, 30820.0, 280.0, 0.0, 0.0, 0.0), None, 0x00000400),        # Brasero de perímetro Este
+        (0x0100997B, 0x0008ADFA, (-30660.0, 30820.0, 378.0, 0.0, 0.0, 0.0), None, 0x00000400),        # Luz cálida brasero Este
+        (0x0100997C, 0x000560DC, (-31000.0, 30860.0, 480.0, 0.0, 0.0, 0.0), None, 0x00000400),        # Reflector exterior de entrada Mariposa
+        (0x0100997D, 0x01001D0E, (-31000.0, 31020.0, 280.0, 0.0, 0.0, 0.0), None, 0x00000C00),        # StatV13MariposaRuins (Ruinas Hundidas de Mariposa, Initially Disabled)
+        (0x0100997E, 0x001F4A15, (-31000.0, 31500.0, 272.0, 0.0, 0.0, 0.0), 0.46, 0x00000C00),        # Cráter interno sobre las Cubas colapsadas (Initially Disabled)
+        (0x0100997F, 0x001BF098, (-31000.0, 31260.0, 278.0, 0.0, 0.0, 0.0), 0.68, 0x00000C00),        # Montículo ceniciento del núcleo VEF (Initially Disabled)
+        (0x01009980, 0x0024612E, (-31000.0, 30950.0, 280.0, 0.0, 0.0, 1.570796), 1.15, 0x00000C00),   # Escombros sellando el pórtico (Initially Disabled)
+        (0x01009981, 0x0024612F, (-31520.0, 30960.0, 280.0, 0.0, 0.0, 0.45), 1.15, 0x00000C00),       # Escombros de hormigón del ala Oeste (Initially Disabled)
+        (0x01009982, 0x0024612F, (-30480.0, 30960.0, 280.0, 0.0, 0.0, 2.65), 1.15, 0x00000C00),       # Escombros de hormigón del ala Este (Initially Disabled)
+        (0x01009983, 0x00212E6F, (-31000.0, 31020.0, 298.0, 0.0, 0.0, 0.0), 1.35, 0x00000C00),        # Gran columna de humo negro sobre el portal derrumbado (Initially Disabled)
+        (0x01009984, 0x00212E6F, (-31480.0, 31180.0, 295.0, 0.0, 0.0, 0.0), 1.15, 0x00000C00),        # Columna de humo denso sobre el ala Oeste (Initially Disabled)
+        (0x01009985, 0x0021113D, (-30520.0, 31180.0, 295.0, 0.0, 0.0, 0.0), 1.55, 0x00000C00),        # Penacho de humo negro sobre el ala Este (Initially Disabled)
+        (0x01009986, 0x00048283, (-31000.0, 30920.0, 266.0, 0.0, 0.0, 0.0), 1.80, 0x00000C00),        # Llamaradas y brasas en el umbral sellado (Initially Disabled)
+        (0x01009987, 0x00164199, (-31000.0, 30860.0, 410.0, 0.0, 0.0, 0.0), 1.00, 0x00000C00),        # Resplandor parpadeante de incendio en el portal (Initially Disabled)
+        (0x01009988, 0x00164199, (-31000.0, 31360.0, 430.0, 0.0, 0.0, 0.0), 1.00, 0x00000C00),        # Resplandor parpadeante de incendio sobre el cráter (Initially Disabled)
+        (0x01009989, 0x0000003B, (-31000.0, 31080.0, 500.0, 0.0, 0.0, 0.0), None, 0x00000400),        # Ancla aérea de detonación secundaria en el techo de Mariposa
+    ]:
+        mp_subs = pack_sub("NAME", struct.pack("<I", mp_base))
+        if mp_scl is not None:
+            mp_subs += pack_sub("XSCL", struct.pack("<f", mp_scl))
+        mp_subs += pack_sub("DATA", struct.pack("<6f", *mp_pos))
+        v13_wrld_pers_refs.extend(pack_record("REFR", mp_fid, mp_subs, flags=mp_flags))
 
     # Dobles del Morador del Refugio 13 para la cinemática de cierre (0x01009949 Hombre / 0x0100994A Mujer, Initially Disabled)
     for d_achr_fid, d_npc_base, d_xyz in [
@@ -32205,15 +32843,15 @@ def build_esp_file(
         # Encuentro Especial 3 (Noroeste — -20000.0, 19500.0, 160.0): "El Platillo Volante Estrellado" (Alien Ship, 0x01003540..0x01003548)
         ("REFR", 0x01003540, 0x010011A8, (-19920.0, 19580.0, 192.0, 0.22, -0.18, 0.65), 0x00000400),     # ActiV13AlienSaucer (Vehicles\UFO\UFO_01.nif estrellado en la arena)
         ("REFR", 0x01003541, 0x0008ADFA, (-19920.0, 19580.0, 316.0, 0.0, 0.0, 0.0), 0x00000400),        # Baliza luminosa del reactor del Platillo Volante
-        ("ACHR", 0x01003542, 0x01001253, (-20480.0, 19560.0, 162.0, 0.0, 0.0, 0.7854), 0x00020400),        # NPC_V13_AlienCorpse1 (Portador del Bláster Alienígena 0x0100110F; Starts Dead | Persistent)
-        ("ACHR", 0x01003543, 0x01001254, (-20260.0, 19060.0, 162.0, 0.0, 0.0, 1.9199), 0x00020400),        # NPC_V13_AlienCorpse2 (Portador del Cuadro de Terciopelo de «El Rey» Elvis 0x01001458; Starts Dead | Persistent)
+        ("ACHR", 0x01003542, 0x01001253, (-20340.0, 19260.0, 162.0, 0.0, 0.0, 0.7854), 0x00000400),        # NPC_V13_AlienCorpse1 (Portador del Bláster Alienígena 0x0100110F; asentado en OnLoad con ragdoll real)
+        ("ACHR", 0x01003543, 0x01001254, (-20260.0, 19060.0, 162.0, 0.0, 0.0, 1.9199), 0x00000400),        # NPC_V13_AlienCorpse2 (Portador del Cuadro de Terciopelo de «El Rey» Elvis 0x01001458; asentado en OnLoad con ragdoll real)
         ("REFR", 0x01003544, 0x010011AA, (-20450.0, 19240.0, 160.0, 0.0, 0.0, 0.0), 0x00000400),        # TermV13AlienShipDesk (Terminal de Prospección Aeroespacial a Z=160.0)
         ("REFR", 0x01003545, 0x01001C81, (-20415.0, 19236.0, 216.5, 0.0, 0.0, 0.25), 0x00000400),       # BookV13AlienShipArea51Doc (Expediente Área 51 sobre el escritorio a Z=160+56.5)
         ("REFR", 0x01003546, 0x0001F453, (-20440.0, 19240.0, 160.0, 0.0, 0.0, 1.570796), 0x00000400),   # FederalistDesk01_Prewar soportando el terminal y expediente
-        ("REFR", 0x01003547, 0x01001458, (-20235.0, 19085.0, 164.0, 0.0, 0.0, 0.85), 0x00000400),        # MiscV13FuzzyPaintingElvis (Cuadro de Terciopelo de Elvis)
-        ("REFR", 0x01003548, 0x0100110F, (-20505.0, 19585.0, 164.0, 0.0, 0.0, 1.25), 0x00000400),        # WeapV13AlienBlaster (Bláster Alienígena)
+        ("REFR", 0x01003547, 0x01001458, (-20235.0, 19085.0, 163.5, 0.0, 0.0, 0.85), 0x00000400),        # MiscV13FuzzyPaintingElvis (Cuadro de Terciopelo de Elvis)
+        ("REFR", 0x01003548, 0x0100110F, (-20320.0, 19242.0, 163.5, 0.0, 0.0, 1.25), 0x00000400),        # WeapV13AlienBlaster (Bláster Alienígena)
         # Encuentro Especial 4 (Sureste — 20000.0, -33500.0, 160.0): "La Huella Gigante de Godzilla" (Giant Footprint, 0x01003560..0x01003564)
-        ("ACHR", 0x01003560, 0x01001265, (20000.0, -33500.0, 162.2, 0.0, 0.0, 1.570796), 0x00020400),  # NPC_V13_FootprintVictim (Viajero aplastado en el fondo de la Huella Gigante con el Stealth Boy; Starts Dead | Persistent)
+        ("ACHR", 0x01003560, 0x01001265, (20000.0, -33500.0, 181.13, 0.0, 0.0, 1.570796), 0x00000600),  # NPC_V13_FootprintVictim (Viajero aplastado en el fondo de la Huella Gigante con el Stealth Boy; Starts Dead 0x00000600 + XRGD)
         ("REFR", 0x01003561, 0x010011AF, (20000.0, -33500.0, 160.0, 0.0, 0.0, 0.0), 0x00000400),       # ActiV13GiantFootprint (Malla 3D estática de la Huella Gigante de Tres Dedos asentada en Z=160)
         ("REFR", 0x01003562, 0x010011B0, (19370.0, -33960.0, 160.0, 0.0, 0.0, 0.0), 0x00000400),       # TermV13GiantFootprintDesk (Terminal de Prospección Paleontológica al SO de la huella a Z=160.0)
         ("REFR", 0x01003563, 0x01001C8A, (19405.0, -33964.0, 216.5, 0.0, 0.0, 0.25), 0x00000400),      # BookV13GiantFootprintDoc (Diario sobre el escritorio al SO de la huella a Z=160+56.5)
@@ -32237,6 +32875,7 @@ def build_esp_file(
                 tr_rtype,
                 tr_fid,
                 pack_sub("NAME", struct.pack("<I", tr_base))
+                + (tpl["human_corpse_xrgd_subs"] if tr_fid == 0x01003560 else b"")
                 + pack_sub("DATA", struct.pack("<6f", *tr_pos)),
                 flags=tr_flags,
             )
@@ -32249,7 +32888,7 @@ def build_esp_file(
         + [(_p4r.wx, _p4r.wy) for _p4r in _p4_ext_refs if _p4r.is_achr]
         + [
             (-31260.0, 16640.0),
-            (-20480.0, 19560.0),
+            (-20340.0, 19260.0),
             (-20260.0, 19060.0),
             (20000.0, -33500.0),
             (5500.0, -4780.0),
@@ -32343,6 +32982,7 @@ def build_esp_file(
         for cx in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1)
     }
     next_ext_ref_fid = 0x010B0000
+    next_shady_archive_fid = 0x010B8000
     next_skirt_ref_fid = 0x010C5000
     _in_bunker_build = False
     # Concrete bunker surface doors (Lost Hills, Mariposa & Cathedral now use custom 3D monuments 0x01001D00..1D02)
@@ -32380,6 +33020,7 @@ def build_esp_file(
         0x01001D00: (-870.0, 870.0, 48.0, 1255.0),      # StatV13CathedralMonument nave (portal walkway Y<=48 stays NavMeshed)
         0x01001D01: (-640.0, 640.0, 48.0, 860.0),       # StatV13LostHillsSurfaceBunker main shell (doorway Y<=48 stays NavMeshed)
         0x01001D02: (-860.0, 860.0, 48.0, 940.0),       # StatV13MariposaBunkerFacade main shell (doorway Y<=48 stays NavMeshed)
+        0x01001D0E: (-860.0, 860.0, 48.0, 940.0),       # StatV13MariposaRuins collapsed shell
         0x01001D03: (-1250.0, 1250.0, -1250.0, 1250.0), # StatV13TheGlowCrater radioactive chasm
         0x01001D05: (-450.0, 450.0, -260.0, 310.0),     # StatV13ShadySandsAdobeHall
         0x01001D06: (-270.0, 270.0, -190.0, 230.0),     # StatV13ShadySandsAdobeHouse
@@ -32387,6 +33028,7 @@ def build_esp_file(
         0x01001D09: (-280.0, 280.0, -280.0, 280.0),     # StatV13HubWaterTower base
     }
     _solid_building_navm_cut_boxes: list[tuple[float, float, float, float]] = []
+    _extra_obstacle_boxes: list[tuple[float, float, float, float, float, float, float]] = []
 
     def _record_rotated_navm_cut_box(
         cx_b: float,
@@ -32407,6 +33049,23 @@ def build_esp_file(
                 pts_y.append(cy_b - lx_b * sin_b + ly_b * cos_b)
         _solid_building_navm_cut_boxes.append((min(pts_x), max(pts_x), min(pts_y), max(pts_y)))
 
+    _TREE_POS_ZMIN: dict[int, float] = {
+        0x000531BC: 65.0,  # TreeMapleblasted06 (OBND z_min=+63)
+        0x0004D93B: 13.0,  # TreeMapleblasted01 (OBND z_min=+11)
+        0x00039BF1: 10.0,  # TreeBlasted03 (OBND z_min=+8)
+        0x000531B3: 7.0,   # TreeMapleblasted05 (OBND z_min=+5)
+    }
+
+    _FLORA_GUARD_FIDS = {
+        0x000F40EF, 0x000F40F1, 0x000F40F3, 0x00133853, 0x00133854, 0x00133855,
+        0x00133851, 0x00133852, 0x00195CC6, 0x00195CC5, 0x0018BA4F, 0x0018BA50,
+        0x0013384D, 0x0013384E, 0x0013384B, 0x00133849, 0x000D594B, 0x000D594D,
+        0x000D594E, 0x000F35CC, 0x000F4791, 0x001AE7E1, 0x001AE7E2, 0x001B0731,
+        0x00018CE5, 0x000531BC, 0x0004D93B, 0x00039BF1, 0x000531B3, 0x000531BA,
+        0x000531BB, 0x000531BD, 0x0004D93C, 0x0004D93D, 0x00039BF2, 0x00039BF3,
+    }
+    _placed_flora_hash: dict[tuple[int, int], list[tuple[float, float]]] = {}
+
     def add_ext_scenery_ref(
         base_fid: int,
         wx: float,
@@ -32416,8 +33075,10 @@ def build_esp_file(
         ry: float = 0.0,
         rz: float = 0.0,
         scale: float | None = None,
+        use_archive_fid: bool = False,
+        ref_flags: int = 0,
     ) -> None:
-        nonlocal next_ext_ref_fid, next_skirt_ref_fid
+        nonlocal next_ext_ref_fid, next_shady_archive_fid, next_skirt_ref_fid
         cx = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(wx / 4096.0))))
         cy = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(wy / 4096.0))))
         is_play_cell = is_playable_ext_cell(cx, cy)
@@ -32443,6 +33104,11 @@ def build_esp_file(
             if base_fid in _solid_building_local_boxes:
                 _b_dx0, _b_dx1, _b_dy0, _b_dy1 = _solid_building_local_boxes[base_fid]
                 _record_rotated_navm_cut_box(wx, wy, rz, _b_dx0 * _scl, _b_dx1 * _scl, _b_dy0 * _scl, _b_dy1 * _scl)
+            if base_fid in (
+                0x001F97BE, 0x001F9795, 0x001AE17A, 0x000F397A, 0x0006FD6E,
+                0x01001D05, 0x01001D06, 0x01001D08, 0x0000466D,
+            ):
+                _extra_obstacle_boxes.append((wx, wy, rz, -440.0 * _scl, 440.0 * _scl, -440.0 * _scl, 440.0 * _scl))
             # Wing-only NavMesh cuts for open gate arches & portal wings so central gateways remain 100% walkable:
             if base_fid == 0x01001D00:
                 _record_rotated_navm_cut_box(wx, wy, rz, -870.0 * _scl, -450.0 * _scl, -140.0 * _scl, 48.0 * _scl)
@@ -32462,15 +33128,25 @@ def build_esp_file(
         if base_fid == 0x0021C948 and wz > -1000.0:
             # Sink BOSBarricadeBase01Military by -1.8 units so its Z=0 flat shadow decal plane is buried beneath the terrain surface and never Z-fights
             wz -= 1.8
+        elif base_fid in _TREE_POS_ZMIN and wz > -1000.0:
+            wz -= _TREE_POS_ZMIN[base_fid] * (scale if scale is not None else 1.0)
+        if base_fid in _FLORA_GUARD_FIDS and wz > -1000.0:
+            _placed_flora_hash.setdefault(
+                (int(math.floor(wx / 512.0)), int(math.floor(wy / 512.0))), []
+            ).append((wx, wy))
         r_subs = bytearray(pack_sub("NAME", struct.pack("<I", base_fid)))
         if scale is not None:
             r_subs.extend(pack_sub("XSCL", struct.pack("<f", scale)))
         r_subs.extend(pack_sub("DATA", struct.pack("<6f", wx, wy, wz, rx, ry, rz)))
         if is_play_cell:
-            ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_ext_ref_fid, bytes(r_subs)))
-            next_ext_ref_fid += 1
+            if use_archive_fid:
+                ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_shady_archive_fid, bytes(r_subs), flags=ref_flags))
+                next_shady_archive_fid += 1
+            else:
+                ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_ext_ref_fid, bytes(r_subs), flags=ref_flags))
+                next_ext_ref_fid += 1
         else:
-            ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_skirt_ref_fid, bytes(r_subs)))
+            ext_cell_temp_refs[(cx, cy)].extend(pack_record("REFR", next_skirt_ref_fid, bytes(r_subs), flags=ref_flags))
             next_skirt_ref_fid += 1
 
     def add_surface_bunker_entrance(
@@ -32488,6 +33164,7 @@ def build_esp_file(
         """
         nonlocal _in_bunker_build
         _in_bunker_build = True
+        _extra_obstacle_boxes.append((door_x + 64.0, door_y + 388.0, 0.0, -520.0, 520.0, -420.0, 420.0))
         bx = door_x + 64.0
         by = door_y + 132.0
         bunker_z = door_z + 1.5
@@ -32544,6 +33221,7 @@ def build_esp_file(
         target_rz: float,
         base_rz: float,
         pieces: list[tuple[int, float, float, float, float, float, float]],
+        use_archive_fid: bool = False,
     ) -> None:
         """
         Transforms a group of (base_fid, dx, dy, dz, rx, ry, rz) offsets recorded relative
@@ -32559,7 +33237,7 @@ def build_esp_file(
             wy = cy - dx * sin_d + dy * cos_d
             wz = cz + dz
             wrz = (p_rz + d_rz) % two_pi
-            add_ext_scenery_ref(p_fid, wx, wy, wz, p_rx, p_ry, wrz)
+            add_ext_scenery_ref(p_fid, wx, wy, wz, p_rx, p_ry, wrz, use_archive_fid=use_archive_fid)
 
     def add_furnished_red_rocket_station(wx: float, wy: float, wz: float, rz: float = 0.0) -> None:
         """
@@ -32580,7 +33258,7 @@ def build_esp_file(
             (0x00176E7A, -300.5,   95.6,   1.0,  0.00,  0.00, 0.00),  # CounterOuterCrnOut02
             (0x00176E41, -236.6,   30.5,   1.0,  0.00,  0.00, 4.71),  # CounterOuterMid02
             (0x00176E41,   15.4,   29.9,   1.0,  0.00,  0.00, 4.71),  # CounterOuterMid02
-            (0x00176E2D, -110.2,   32.4,  -3.7, -0.11,  0.06, 4.76),  # CounterOuterMid01
+            (0x00176E2D, -110.2,   30.2,   1.0,  0.00,  0.00, 4.71),  # CounterOuterMid01
             (0x00076A4F,  299.0,   74.0,   1.0,  0.00,  0.00, 0.02),  # DinerIntCounterThinHalf02
             (0x00077C8B,  297.5,   10.0,   1.0,  0.00,  0.00, 3.17),  # DinerIntCounterCornerTranThinRight
             (0x00180A15,   44.9,   85.8,  57.0,  0.00,  0.00, 2.95),  # CONT CashRegisterContainer (Lootable)
@@ -32598,7 +33276,7 @@ def build_esp_file(
             (0x000211C4,  452.6, -173.8,  57.0,  0.00,  0.00, 3.40),  # CoffeeCup01
             (0x0004835D,   32.0,   84.0,  57.5,  0.00,  0.00, 0.80),  # NukaCola on counter
             (0x00059A9A,  246.4,   41.8,  -1.0,  0.00,  0.00, 3.40),  # CONT Loot_Toolbox (Red Toolbox)
-            (0x00049DA0,  -72.6,   27.7,  24.4, -1.42, -1.17, 0.16),  # CONT Prewar_Cabinet_Garage_02
+            (0x00049DA0, -315.0,  148.0,  -0.8,  0.00,  0.00, 0.00),  # CONT Prewar_Cabinet_Garage_02
             (0x0012EA9B, -298.6, -352.2,  -0.5,  0.00,  0.00, 6.21),  # FURN WorkbenchArmorA
             (0x0017E787,  141.0,  305.1,   3.0,  0.00,  0.00, 3.29),  # FURN workbenchWeaponsB
             (0x00143B1C, -414.1, -316.7,  -1.8,  0.00,  0.00, 4.75),  # CONT IceMachine01
@@ -32830,6 +33508,7 @@ def build_esp_file(
         # Convert step-82 ccw_local (relative to crz = pi/2) to raw (dx = -ly_ccw, dy = lx_ccw)
         base_crz = 1.570796251296997
         _record_rotated_navm_cut_box(wx, wy, rz - base_crz, -120.0, 500.0, 10.0, 500.0)
+        _extra_obstacle_boxes.append((wx, wy, rz - base_crz, -340.0, 780.0, -460.0, 700.0))
         diner_raw: list[tuple[int, float, float, float, float, float, float]] = [
             (fid, -ly_c, lx_c, lz_c, rx_c, ry_c, (lrz_c + base_crz) % (2.0 * math.pi))
             for fid, lx_c, ly_c, lz_c, rx_c, ry_c, lrz_c in diner_ccw_items
@@ -32984,8 +33663,83 @@ def build_esp_file(
     add_ext_scenery_ref(0x00101183, 7950.0, 24720.0, 270.0, 0.0, 0.0, 0.0)
     add_ext_scenery_ref(0x01001D06, 4920.0, 23920.0, 160.0, 0.0, 0.0, 4.712389)      # Casa de Adobe Calle Oeste N (puerta al Este)
     add_ext_scenery_ref(0x01001D06, 4920.0, 23080.0, 160.0, 0.0, 0.0, 4.712389)      # Casa de Adobe Calle Oeste S (puerta al Este)
-    add_ext_scenery_ref(0x01001D06, 8080.0, 23920.0, 160.0, 0.0, 0.0, 1.570796)      # Casa de Adobe Calle Este N (puerta al Oeste)
+    add_ext_scenery_ref(0x01001D06, 8080.0, 23920.0, 160.0, 0.0, 0.0, 1.570796)      # Casa Fundacional y Archivo Histórico de Shady Sands (Calle Este N, puerta al Oeste)
     add_ext_scenery_ref(0x01001D06, 8080.0, 23080.0, 160.0, 0.0, 0.0, 1.570796)      # Casa de Adobe Calle Este S (puerta al Oeste)
+    # Interior del Archivo Fundacional de Shady Sands (8080, 23920, Z_piso=163, rz=1.570796):
+    # Reliquia G.E.C.K., Planos del Refugio 15, Mapa del Éxodo, Estela de 2142, Terminal y 3 Manuscritos Históricos
+    _place_local_group(
+        8080.0, 23920.0, 163.0, 1.570796, 0.0,
+        [
+            (0x01009931,  -95.0,  244.0, 152.0, 0.0, 0.0, 0.0),       # Plano Arquitectónico del Refugio 15 (pared fondo izq.)
+            (0x01009932,   95.0,  244.0, 152.0, 0.0, 0.0, 0.0),       # Mapa del Éxodo Refugio 15 -> Shady Sands y RNC (pared fondo der.)
+            (0x01009930,    0.0,   45.0,   0.0, 0.0, 0.0, 0.0),       # Pedestal Conmemorativo y Carcasa del G.E.C.K. (2142)
+            (0x01009933, -275.0,  135.0,   0.0, 0.0, 0.0, 4.712389),  # Estela Tallada Fundacional de 2142 (rincón norte)
+            (0x0001F453, -240.0,  -70.0,   0.0, 0.0, 0.0, 0.0),       # Escritorio del Archivo Fundacional (apoya terminal 0x01009934)
+            (0x01009934, -235.0,  -90.0,   0.0, 0.0, 0.0, 1.570796),  # Terminal del Archivo Fundacional de Shady Sands
+            (0x00080E52, -180.0,  -70.0,   0.0, 0.0, 0.0, 0.0),       # Taburete ante el terminal del archivo
+            (0x0001F453,  240.0,  -45.0,   0.0, 0.0, 0.0, 0.0),       # Mesa de Lectura de Testimonios (apoya los 3 manuscritos a Z=56.5)
+            (0x01009935,  235.0,  -82.0,  56.5, 0.0, 0.0, 1.35),      # Diario del Éxodo del Refugio 15 (Aradesh)
+            (0x01009936,  238.0,  -45.0,  56.5, 0.0, 0.0, 1.62),      # Registro Técnico del G.E.C.K. Unidad #02
+            (0x01009937,  235.0,   -8.0,  56.5, 0.0, 0.0, 1.85),      # Cuaderno de Tandi: Federación en Nueva California
+            (0x0001F43F,  278.0,  145.0,   0.0, 0.0, 0.0, 0.0),       # Librería con tomos del Archivo
+            (0x000711B5,    0.0,  -15.0,   1.5, 0.0, 0.0, 0.0),       # Alfombra central de la sala
+            (0x0008E7C5, -235.0,  -30.0,  56.5, 0.0, 0.0, 0.0),       # Lámpara de aceite sobre el escritorio
+            (0x0008ADFA, -235.0,  -30.0,  92.0, 0.0, 0.0, 0.0),       # Luz cálida sobre el escritorio del archivo
+            (0x00101183,    0.0,   40.0, 195.0, 0.0, 0.0, 0.0),       # Iluminación principal del Archivo Fundacional
+        ],
+        use_archive_fid=True,
+    )
+    # Mobiliario y luz interior de los restantes edificios de Adobe de Shady Sands (NE Consejo, NO Comunal y 3 viviendas)
+    _place_local_group(
+        7950.0, 24720.0, 163.0, 0.0, 0.0,
+        [
+            (0x01009933,    0.0,  260.0,   0.0, 0.0, 0.0, 0.0),       # Estela del Consejo Comunitario NE
+            (0x0006F9DB, -210.0,   40.0,   0.0, 0.0, 0.0, 0.0),       # Mesa del Consejo
+            (0x000DF45A, -210.0,  -35.0,   0.0, 0.0, 0.0, 0.0),       # Banco del Consejo
+            (0x0001F43F,  435.0,  140.0,   0.0, 0.0, 0.0, 0.0),       # Estantería de actas
+            (0x000C3884, -390.0,  250.0,   0.0, 0.0, 0.0, 0.4),       # Suministros comunales
+            (0x000C3884,  370.0, -210.0,   0.0, 0.0, 0.0, 0.9),
+            (0x000711B5, -210.0,   20.0,   1.5, 0.0, 0.0, 0.0),       # Alfombra bajo mesa
+            (0x0008E7C5, -210.0,   40.0,  56.5, 0.0, 0.0, 0.0),       # Lámpara de aceite
+        ],
+        use_archive_fid=True,
+    )
+    _place_local_group(
+        5050.0, 24720.0, 163.0, 0.0, 0.0,
+        [
+            (0x0006F9DB,    0.0,   80.0,   0.0, 0.0, 0.0, 0.0),       # Mesa comunal central
+            (0x00080E52,  -35.0,   25.0,   0.0, 0.0, 0.0, 0.0),
+            (0x00080E52,   35.0,   25.0,   0.0, 0.0, 0.0, 0.0),
+            (0x0014D092, -380.0,  200.0,   0.0, 0.0, 0.0, 0.0),       # Litera oeste
+            (0x0014D090, -380.0,  200.0,   0.0, 0.0, 0.0, 0.0),
+            (0x0014D092,  380.0,  200.0,   0.0, 0.0, 0.0, 0.0),       # Litera este
+            (0x0014D090,  380.0,  200.0,   0.0, 0.0, 0.0, 0.0),
+            (0x000913FA, -380.0, -180.0,   0.0, 0.0, 0.0, 4.712389),  # Cómoda oeste
+            (0x000913FA,  380.0, -180.0,   0.0, 0.0, 0.0, 1.570796),  # Cómoda este
+            (0x000711B5,    0.0,   60.0,   1.5, 0.0, 0.0, 0.0),
+            (0x0008E7C5,    0.0,   80.0,  56.5, 0.0, 0.0, 0.0),
+        ],
+        use_archive_fid=True,
+    )
+    for _ah_x, _ah_y, _ah_rz in (
+        (4920.0, 23920.0, 4.712389),
+        (4920.0, 23080.0, 4.712389),
+        (8080.0, 23080.0, 1.570796),
+    ):
+        _place_local_group(
+            _ah_x, _ah_y, 163.0, _ah_rz, 0.0,
+            [
+                (0x0014D092, -245.0,  150.0,   0.0, 0.0, 0.0, 0.0),
+                (0x0014D090, -245.0,  150.0,   0.0, 0.0, 0.0, 0.0),
+                (0x000913FA, -245.0,  -80.0,   0.0, 0.0, 0.0, 4.712389),
+                (0x0006F9DB,  200.0,  140.0,   0.0, 0.0, 0.0, 1.570796),
+                (0x00080E52,  135.0,  140.0,   0.0, 0.0, 0.0, 4.712389),
+                (0x000711B5,    0.0,   10.0,   1.5, 0.0, 0.0, 0.0),
+                (0x0008E7C5,  200.0,  140.0,  56.5, 0.0, 0.0, 0.0),
+                (0x00101183,    0.0,   20.0, 190.0, 0.0, 0.0, 0.0),
+            ],
+            use_archive_fid=True,
+        )
     add_furnished_wasteland_cabin(5820.0, 24780.0, 160.0, rz=4.712389)              # Cabaña Amueblada de Colonos Norte
     add_furnished_roadside_diner(3620.0, 22450.0, 160.0, rz=1.570796)                # Diner de Caravanas SO (exterior extramuros)
     add_furnished_super_duper_mart(9120.0, 24250.0, 160.0, rz=0.0)                   # Almacén Mercantil NE (exterior extramuros)
@@ -33025,11 +33779,11 @@ def build_esp_file(
     add_ext_scenery_ref(0x001F9795, 16620.0, 34620.0, 160.0, 0.0, 0.0, 4.712389)     # Quonset02 — Barracón Minero Abandonado
     add_ext_scenery_ref(0x001AE17A, 15580.0, 34080.0, 160.0, 0.0, 0.0, 0.0)          # Torre de Vigilancia de la Mina del Norte
     for emp_fid, empx, empy, empz, emprz, empscl in [
-        (0x000FDB9A, 15650.0, 34820.0, 148.0, 0.4, 1.20),
-        (0x000FDB9A, 16350.0, 34820.0, 148.0, 2.7, 1.20),
-        (0x0020A6F2, 16000.0, 34960.0, 148.0, 1.5, 1.30),
-        (0x0020A6F3, 15620.0, 34380.0, 148.0, 0.9, 1.15),
-        (0x0020A6F3, 16380.0, 34380.0, 148.0, 5.1, 1.15),
+        (0x000FDB9A, 15480.0, 35320.0, 148.0, 0.4, 1.20),
+        (0x000FDB9A, 16520.0, 35320.0, 148.0, 2.7, 1.20),
+        (0x0020A6F2, 16000.0, 35420.0, 148.0, 1.5, 1.30),
+        (0x0020A6F3, 14720.0, 35020.0, 148.0, 0.9, 1.15),
+        (0x0020A6F3, 17240.0, 34960.0, 148.0, 5.1, 1.15),
     ]:
         add_ext_scenery_ref(emp_fid, empx, empy, empz, 0.0, 0.0, emprz, empscl)
     add_ext_scenery_ref(0x002039E3, 16000.0, 34820.0, 160.0, 0.0, 0.0, 0.0)          # Montículo Principal del Nido del Emperador
@@ -33070,9 +33824,11 @@ def build_esp_file(
     add_ext_scenery_ref(0x0100114A, 9210.0, 5916.0, 136.5, 0.0, 0.0, 0.3)            # Acta de Arresto contra Gizmo sobre la mesa
     # Distrito 4 Oeste: Posada Crash House (Tycho en 5750, 5850 + Dogmeat 5890, 5830)
     add_furnished_wasteland_cabin(5160.0, 5850.0, 80.0, rz=3.141593)
-    # Distrito 5 Norte: Taberna «La Espumadera» / Skum Pitt (Neal en 7550, 7450)
-    add_furnished_roadside_diner(7920.0, 7700.0, 80.0, rz=0.0)
-    add_ext_scenery_ref(0x0001F453, 7620.0, 7620.0, 80.0, 0.0, 0.0, 0.0)             # Barra exterior de Neal frente a La Espumadera
+    # Distrito 5 Norte: Taberna «La Espumadera» / Skum Pitt (Neal en 8040, 7860, Z=86.5)
+    add_furnished_roadside_diner(7820.0, 7880.0, 80.0, rz=3.141593)
+    add_ext_scenery_ref(0x0001F453, 7580.0, 7740.0, 80.0, 0.0, 0.0, 1.570796)        # Barra exterior de Neal junto a la entrada de La Espumadera
+    add_ext_scenery_ref(0x00048281, 7560.0, 8040.0, 80.0, 0.0, 0.0, 0.0, use_archive_fid=True)             # Bidón de fuego junto a la entrada Oeste de La Espumadera
+    add_ext_scenery_ref(0x0008ADFA, 7560.0, 8040.0, 178.0, 0.0, 0.0, 0.0, use_archive_fid=True)
     # Plaza Central Despejada de Junktown (7500, 5500)
     add_ext_scenery_ref(0x00048281, 7460.0, 5360.0, 80.0, 0.0, 0.0, 0.0)             # Bidón de fuego central de la plaza de Junktown
     add_ext_scenery_ref(0x0008ADFA, 7460.0, 5360.0, 178.0, 0.0, 0.0, 0.0)
@@ -33258,14 +34014,13 @@ def build_esp_file(
             add_ext_scenery_ref(0x00067A4B, wt_sx, wt_sy, 118.0, 0.0, 0.0, 0.0)
 
     # 6. Base Militar de Mariposa — Fachada Acorazada Monumental en el Extremo Noroeste (-31000, +31020, +280, NIF 0x01001D02)
-    add_ext_scenery_ref(0x01001D02, -31000.0, 31020.0, 280.0, 0.0, 0.0, 0.0)        # StatV13MariposaBunkerFacade (Búnker Militar Pesado de Cubas VEF)
-    add_ext_scenery_ref(0x00022783, -31000.0, 31020.0, 281.5, 0.0, 0.0, 1.570796)   # Marco metálico de la compuerta 0x01003508
-    add_ext_scenery_ref(0x010011A4, -31000.0, 30910.0, 472.0, 0.0, 0.0, 0.0, 0.85)  # Placa Militar de Mariposa sobre el dintel
-    add_ext_scenery_ref(0x00048281, -31340.0, 30820.0, 280.0, 0.0, 0.0, 0.0)        # Brasero de perímetro Oeste
-    add_ext_scenery_ref(0x0008ADFA, -31340.0, 30820.0, 378.0, 0.0, 0.0, 0.0)
-    add_ext_scenery_ref(0x00048281, -30660.0, 30820.0, 280.0, 0.0, 0.0, 0.0)        # Brasero de perímetro Este
-    add_ext_scenery_ref(0x0008ADFA, -30660.0, 30820.0, 378.0, 0.0, 0.0, 0.0)
-    add_ext_scenery_ref(0x000560DC, -31000.0, 30860.0, 480.0, 0.0, 0.0, 0.0)
+    #    (El búnker intacto y las ruinas tras la autodestrucción son persistentes en 0x01009975..0x01009989;
+    #     retiramos las 8 refs temporales heredadas 0x010B07A0..0x010B07A7 in-situ para preservar todos los FormIDs posteriores.)
+    _record_rotated_navm_cut_box(-31000.0, 31020.0, 0.0, -860.0, 860.0, 48.0, 940.0)
+    _record_rotated_navm_cut_box(-31000.0, 31020.0, 0.0, -860.0, -120.0, -185.0, 48.0)
+    _record_rotated_navm_cut_box(-31000.0, 31020.0, 0.0, 120.0, 860.0, -185.0, 48.0)
+    for _ in range(8):
+        add_ext_scenery_ref(0x0000003B, -31000.0, 31020.0, -3000.0, 0.0, 0.0, 0.0, ref_flags=0x00000800)
     add_ext_scenery_ref(0x00193508, -32350.0, 31300.0, 280.0, 0.0, 0.0, 0.0)        # Torre Búnker Militar Oeste
     add_ext_scenery_ref(0x001F9795, -29650.0, 31250.0, 280.0, 0.0, 0.0, 4.712389)   # Barracón Militar Quonset02 Este
     add_ext_scenery_ref(0x001909DF, -29850.0, 31980.0, 280.0, 0.0, 0.0, 0.0)        # Torre de Radio Militar de Mariposa
@@ -33462,14 +34217,14 @@ def build_esp_file(
     add_ext_scenery_ref(0x000655D6, 10420.0, -15590.0, 48.0, -0.20, 0.30, 2.10)
     add_ext_scenery_ref(0x0020A6F2, 9820.0, -14920.0, 48.0, 0.0, 0.0, 1.1)
     add_ext_scenery_ref(0x0020A6F3, 11480.0, -14980.0, 48.0, 0.0, 0.0, 2.7)
-    add_ext_scenery_ref(0x000F40EF, 10340.0, -15720.0, 48.0, 0.0, 0.0, 1.8)
+    add_ext_scenery_ref(0x000F40EF, 10180.0, -15860.0, 48.0, 0.0, 0.0, 1.8)
     add_ext_scenery_ref(0x00048281, 10020.0, -15660.0, 48.0, 0.0, 0.0, 0.0)
     add_ext_scenery_ref(0x0008ADFA, 10020.0, -15660.0, 146.0, 0.0, 0.0, 0.0)
     # H) Encuentro Especial 3: El Platillo Volante Estrellado (-20000.0, 19500.0, 160.0)
-    add_ext_scenery_ref(0x0020A6F2, -20280.0, 19820.0, 160.0, 0.0, 0.0, 0.7)
-    add_ext_scenery_ref(0x0020A6F3, -19580.0, 19780.0, 160.0, 0.0, 0.0, 2.4)
-    add_ext_scenery_ref(0x0020A6F2, -19620.0, 19220.0, 160.0, 0.0, 0.0, 3.9)
-    add_ext_scenery_ref(0x000F40F1, -20240.0, 19560.0, 160.0, 0.0, 0.0, 1.5)
+    add_ext_scenery_ref(0x0020A6F2, -20520.0, 20020.0, 160.0, 0.0, 0.0, 0.7)
+    add_ext_scenery_ref(0x0020A6F3, -19320.0, 20020.0, 160.0, 0.0, 0.0, 2.4)
+    add_ext_scenery_ref(0x0020A6F2, -19340.0, 19060.0, 160.0, 0.0, 0.0, 3.9)
+    add_ext_scenery_ref(0x000F40F1, -20780.0, 19920.0, 160.0, 0.0, 0.0, 1.5)
     add_ext_scenery_ref(0x00048281, -20500.0, 19320.0, 160.0, 0.0, 0.0, 0.0)
     add_ext_scenery_ref(0x0008ADFA, -20500.0, 19320.0, 258.0, 0.0, 0.0, 0.0)
     # I) Encuentro Especial 4: La Huella Gigante de Godzilla (20000.0, -33500.0, 160.0)
@@ -33569,24 +34324,36 @@ def build_esp_file(
             -0.5 * (_bx1 - _bx0) - 80.0, 0.5 * (_bx1 - _bx0) + 80.0,
             -0.5 * (_by1 - _by0) - 80.0, 0.5 * (_by1 - _by0) + 80.0,
         )
+    for _ex_cx, _ex_cy, _ex_rz, _ex_x0, _ex_x1, _ex_y0, _ex_y1 in _extra_obstacle_boxes:
+        _hash_oriented_box(_ex_cx, _ex_cy, _ex_rz, _ex_x0, _ex_x1, _ex_y0, _ex_y1)
+    for _ec_fid_o, _ec_b_o, (_ecx_o, _ecy_o), _ in v13_exterior_creatures:
+        _hash_oriented_box(_ecx_o, _ecy_o, 0.0, -180.0, 180.0, -180.0, 180.0)
+    for _sa_fid_o, _sa_b_o, (_sax_o, _say_o, _saz_o), _ in shady_sands_pers_actors:
+        if _saz_o > -1000.0:
+            _hash_oriented_box(_sax_o, _say_o, 0.0, -180.0, 180.0, -180.0, 180.0)
     for _cp_h in _civ_pieces:
         if _cp_h.category == "road" and _cp_h.base_fid in (0x000217F8, 0x000219A6, 0x00021D94, 0x00021D93, 0x000217FB, 0x000217F9, 0x00021C2B, 0x00021C24, 0x00021C26):
-            _hash_oriented_box(_cp_h.wx, _cp_h.wy, _cp_h.rz, -520.0, 520.0, -400.0, 400.0)
+            _hash_oriented_box(_cp_h.wx, _cp_h.wy, _cp_h.rz, -620.0, 620.0, -480.0, 480.0)
         elif _cp_h.category == "viaduct" or _cp_h.base_fid in (0x00107993, 0x001DF4BD):
-            _hash_oriented_box(_cp_h.wx, _cp_h.wy, 0.0, -900.0, 900.0, -900.0, 900.0)
+            _hash_oriented_box(_cp_h.wx, _cp_h.wy, 0.0, -1050.0, 1050.0, -1050.0, 1050.0)
         else:
-            _hash_oriented_box(_cp_h.wx, _cp_h.wy, 0.0, -480.0, 480.0, -480.0, 480.0)
+            _hash_oriented_box(_cp_h.wx, _cp_h.wy, 0.0, -540.0, 540.0, -540.0, 540.0)
     for _hp_h in _hor_pieces:
+        if _hp_h.base_fid in _FLORA_GUARD_FIDS:
+            _placed_flora_hash.setdefault(
+                (int(math.floor(_hp_h.wx / 512.0)), int(math.floor(_hp_h.wy / 512.0))), []
+            ).append((_hp_h.wx, _hp_h.wy))
         if _hp_h.base_fid in (0x00240C27, 0x00240C24):  # BNDS_TOWER_SPLINE, BNDS_WIRE_SPLINE
             continue
-        _hr_h = 620.0 if _hp_h.category in ("powerline", "billboard", "gantry", "biome_cliff") else 420.0
+        _hr_h = 820.0 if _hp_h.category in ("powerline", "billboard", "gantry", "biome_cliff") else 560.0
         _hash_oriented_box(_hp_h.wx, _hp_h.wy, 0.0, -_hr_h, _hr_h, -_hr_h, _hr_h)
         if _hp_h.category == "biome_cliff":
             _hash_boulder_circle(_hp_h.wx, _hp_h.wy, 950.0)
     for _p4_h in _p4_ext_refs:
-        if _p4_h.is_achr or _p4_h.category not in ("building", "suitcase", "door"):
-            continue
-        _hash_oriented_box(_p4_h.wx, _p4_h.wy, 0.0, -260.0, 260.0, -260.0, 260.0)
+        if _p4_h.is_achr or _p4_h.category == "enemy":
+            _hash_oriented_box(_p4_h.wx, _p4_h.wy, 0.0, -180.0, 180.0, -180.0, 180.0)
+        elif _p4_h.category in ("building", "suitcase", "door"):
+            _hash_oriented_box(_p4_h.wx, _p4_h.wy, 0.0, -380.0, 380.0, -380.0, 380.0)
 
     def _is_clear_of_obstacles(wx_pt: float, wy_pt: float, radius: float = 0.0) -> bool:
         gx0 = int(math.floor((wx_pt - radius) / _SH_CELL))
@@ -33615,6 +34382,18 @@ def build_esp_file(
             for gy_h in range(gy0, gy1 + 1):
                 for bx_c, by_c, br_c in _boulder_hash.get((gx_h, gy_h), ()):
                     if math.hypot(wx_pt - bx_c, wy_pt - by_c) < max(min_floor, br_c + extra):
+                        return False
+        return True
+
+    def _is_clear_of_placed_flora(wx_pt: float, wy_pt: float, min_dist: float = 290.0) -> bool:
+        gx0 = int(math.floor((wx_pt - min_dist) / _SH_CELL))
+        gx1 = int(math.floor((wx_pt + min_dist) / _SH_CELL))
+        gy0 = int(math.floor((wy_pt - min_dist) / _SH_CELL))
+        gy1 = int(math.floor((wy_pt + min_dist) / _SH_CELL))
+        for gx_h in range(gx0, gx1 + 1):
+            for gy_h in range(gy0, gy1 + 1):
+                for fx_c, fy_c in _placed_flora_hash.get((gx_h, gy_h), ()):
+                    if math.hypot(wx_pt - fx_c, wy_pt - fy_c) < min_dist:
                         return False
         return True
 
@@ -33709,25 +34488,52 @@ def build_esp_file(
     def add_wasteland_boulder(rk_fid: int, wx_r: float, wy_r: float, rot_z: float, scl_r: float) -> None:
         """Places a 100% closed 3D boulder seated by 4-corner terrain height and clear of structures/trees."""
         r_boulder = (260.0 if rk_fid in _LARGE_BOULDER_FIDS else 180.0) * scl_r
-        if not _is_clear_of_obstacles(wx_r, wy_r, r_boulder * 0.7):
-            return
-        if math.hypot(wx_r - 20000.0, wy_r - (-33500.0)) < 1150.0:
-            gz = -3000.0
-        else:
-            d_c = 180.0 * scl_r
+        d_c = 180.0 * scl_r
+
+        def _valid_boulder_spot(bx_cand: float, by_cand: float) -> float | None:
+            if abs(bx_cand) > 39500.0 or abs(by_cand) > 39500.0:
+                return None
+            if math.hypot(bx_cand - 20000.0, by_cand - (-33500.0)) < 1150.0:
+                return -3000.0
+            if not (
+                _is_clear_of_bunkers(bx_cand, by_cand)
+                and _is_clear_of_obstacles(bx_cand, by_cand, r_boulder)
+                and _is_clear_of_boulders(bx_cand, by_cand, tree_or_shrub=False)
+                and _is_clear_of_placed_flora(bx_cand, by_cand, max(290.0, r_boulder + 60.0))
+            ):
+                return None
             zs_b = [
-                global_california_height(wx_r + dx_b, wy_r + dy_b)
+                global_california_height(bx_cand + dx_b, by_cand + dy_b)
                 for dx_b in (-d_c, d_c)
                 for dy_b in (-d_c, d_c)
             ]
-            if max(zs_b) - min(zs_b) > 130.0:
-                return
-            gz = min(zs_b) - 14.0 * scl_r
+            if min(zs_b) <= 12.0 or (max(zs_b) - min(zs_b)) > 130.0:
+                return None
+            return min(zs_b) - 14.0 * scl_r
+
+        px_r, py_r = wx_r, wy_r
+        gz = _valid_boulder_spot(px_r, py_r)
+        if gz is None:
+            for rad_sp in (520.0, 780.0, 1080.0, 1420.0):
+                for k_sp in range(12):
+                    ang_sp = k_sp * (math.pi / 6.0)
+                    cand_x = wx_r + rad_sp * math.cos(ang_sp)
+                    cand_y = wy_r + rad_sp * math.sin(ang_sp)
+                    if highway_proximity(cand_x, cand_y) > 0.14:
+                        continue
+                    gz_cand = _valid_boulder_spot(cand_x, cand_y)
+                    if gz_cand is not None:
+                        px_r, py_r, gz = cand_x, cand_y, gz_cand
+                        break
+                if gz is not None:
+                    break
+        if gz is None:
+            gz = -3000.0
         rx_t = 0.04 * math.sin(rot_z * 1.7)
         ry_t = 0.04 * math.cos(rot_z * 1.3)
-        add_ext_scenery_ref(rk_fid, wx_r, wy_r, gz, rx_t, ry_t, rot_z, scl_r)
+        add_ext_scenery_ref(rk_fid, px_r, py_r, gz, rx_t, ry_t, rot_z, scl_r)
         if gz > -1000.0:
-            _hash_boulder_circle(wx_r, wy_r, r_boulder)
+            _hash_boulder_circle(px_r, py_r, r_boulder)
 
     def add_wasteland_tire_or_barrel(tb_fid: int, wx_b: float, wy_b: float, rot_z: float) -> None:
         gz = global_california_height(wx_b, wy_b)
@@ -33906,8 +34712,8 @@ def build_esp_file(
 
     # Scenic Arroyo Camp lighting & distant framing rocks (>= 850u away, outside SW yaw=234° sunset cone)
     for _ar_fid, _ar_x, _ar_y, _ar_z, _ar_rz, _ar_scl in [
-        (0x000FDB9A, -7450.0, 33350.0, 312.0, 0.55, 1.35),   # Farallón rocoso lejano NW tras la salida del Refugio 13
-        (0x000FDB9A, -6150.0, 31750.0, 312.0, 4.10, 1.35),   # Farallón rocoso lejano SE fuera del corredor del ocaso
+        (0x000FDB9A, -8050.0, 33750.0, global_california_height(-8050.0, 33750.0) - 18.0, 0.55, 1.35),   # Farallón rocoso lejano NW despejado del búnker Refugio 13
+        (0x000FDB9A, -4550.0, 31450.0, global_california_height(-4550.0, 31450.0) - 18.0, 4.10, 1.35),   # Farallón rocoso lejano SE despejado de Red Rocket
         (0x000560DC, -6570.0, 32620.0, 450.0, 0.00, 1.00),   # Iluminación cálida de relleno sobre Theresa y Lyle
         (0x000560DC, -7110.0, 32870.0, 455.0, 0.00, 1.00),   # Iluminación cálida frontal para la zona de tarjetas del ocaso
     ]:
@@ -35858,6 +36664,10 @@ def build_vault13_textures_ba2(dst_tex_ba2: str) -> None:
         "CathedralStainedGlass_d.dds",
         "CathedralAltarRelief_d.dds",
         "MasterVaultPlaque_d.dds",
+        "ShadyGeckRelic_d.dds",
+        "Vault15Blueprint_d.dds",
+        "ShadyExodusMap_d.dds",
+        "ShadyFoundingStele_d.dds",
     ]:
         for base_dir in (THIS_DIR, MOD_ROOT_DIR):
             mon_dds_path = os.path.join(

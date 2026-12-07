@@ -11,6 +11,9 @@ bool bFootprintStealthBoySeeded = False
 bool bMotionSensorBonusActive = False
 int iLastMotionHostiles = -1
 float fLastMotionAlertTime = -999.0
+bool bUFOAlien1SettledV11 = False
+bool bUFOAlien2SettledV11 = False
+bool bUFORagdollBusy = False
 
 int Function GetEncounterType()
     Quest qNuka = Game.GetFormFromFile(0x00016000, "Vault13Chronicles.esp") as Quest
@@ -135,32 +138,101 @@ int Function ComputeFallout1NukaTruckCaps()
     return totalCaps
 EndFunction
 
+Function SettleUFOAliensRagdollIfLoaded()
+    if GetEncounterType() != 3 || bUFORagdollBusy
+        return
+    endif
+    bUFORagdollBusy = True
+    Actor alien1 = Game.GetFormFromFile(0x00003542, "Vault13Chronicles.esp") as Actor
+    Actor alien2 = Game.GetFormFromFile(0x00003543, "Vault13Chronicles.esp") as Actor
+    Form blasterBase = Game.GetFormFromFile(0x0000110F, "Vault13Chronicles.esp")
+    Form elvisBase = Game.GetFormFromFile(0x00001458, "Vault13Chronicles.esp")
+    Actor player = Game.GetPlayer()
+
+    if alien1 != None && !alien1.IsDisabled() && alien1.Is3DLoaded()
+        if !bUFOAlien1SettledV11
+            bool hadBlaster = (blasterBase != None && alien1.GetItemCount(blasterBase) > 0)
+            if alien1.IsDead()
+                alien1.Resurrect()
+                Utility.Wait(0.1)
+            endif
+            if blasterBase != None && (hadBlaster || (alien1.GetItemCount(blasterBase) == 0 && (player == None || player.GetItemCount(blasterBase) == 0)))
+                alien1.AddItem(blasterBase, 1, True)
+            endif
+            alien1.SetPosition(-20340.0, 19260.0, 165.0)
+            alien1.SetAngle(0.0, 0.0, 45.0)
+            Utility.Wait(0.05)
+            alien1.KillSilent()
+            Utility.Wait(0.1)
+            alien1.ApplyHavokImpulse(0.7, -0.5, -0.2, 24.0)
+            bUFOAlien1SettledV11 = True
+        elseif !alien1.IsDead()
+            alien1.KillSilent()
+            Utility.Wait(0.1)
+            alien1.ApplyHavokImpulse(0.7, -0.5, -0.2, 24.0)
+        endif
+    endif
+
+    if alien2 != None && !alien2.IsDisabled() && alien2.Is3DLoaded()
+        if !bUFOAlien2SettledV11
+            bool hadElvis = (elvisBase != None && alien2.GetItemCount(elvisBase) > 0)
+            if alien2.IsDead()
+                alien2.Resurrect()
+                Utility.Wait(0.1)
+            endif
+            if elvisBase != None && (hadElvis || (alien2.GetItemCount(elvisBase) == 0 && (player == None || player.GetItemCount(elvisBase) == 0)))
+                alien2.AddItem(elvisBase, 1, True)
+            endif
+            alien2.SetPosition(-20260.0, 19060.0, 165.0)
+            alien2.SetAngle(0.0, 0.0, 110.0)
+            Utility.Wait(0.05)
+            alien2.KillSilent()
+            Utility.Wait(0.1)
+            alien2.ApplyHavokImpulse(0.7, -0.5, -0.2, 24.0)
+            bUFOAlien2SettledV11 = True
+        elseif !alien2.IsDead()
+            alien2.KillSilent()
+            Utility.Wait(0.1)
+            alien2.ApplyHavokImpulse(0.7, -0.5, -0.2, 24.0)
+        endif
+    endif
+    bUFORagdollBusy = False
+EndFunction
+
 Function EnsureUFOAliensAccessible()
     ObjectReference alien1 = Game.GetFormFromFile(0x00003542, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference alien2 = Game.GetFormFromFile(0x00003543, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference elvisRef = Game.GetFormFromFile(0x00003547, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference blasterRef = Game.GetFormFromFile(0x00003548, "Vault13Chronicles.esp") as ObjectReference
     if alien1 != None && !alien1.IsDisabled() && alien1.Is3DLoaded()
-        if alien1.GetPositionX() > -20320.0 || alien1.GetPositionZ() < 156.0
-            alien1.SetPosition(-20480.0, 19560.0, 162.0)
+        Actor a1 = alien1 as Actor
+        float dx1 = Math.Abs(alien1.GetPositionX() - (-20340.0))
+        float dy1 = Math.Abs(alien1.GetPositionY() - 19260.0)
+        if a1 == None || !a1.IsDead() || alien1.GetPositionZ() < 140.0 || alien1.GetPositionZ() > 240.0 || dx1 > 350.0 || dy1 > 350.0
+            alien1.SetPosition(-20340.0, 19260.0, 165.0)
             alien1.SetAngle(0.0, 0.0, 45.0)
         endif
     endif
     if alien2 != None && !alien2.IsDisabled() && alien2.Is3DLoaded()
-        if alien2.GetPositionX() > -20150.0 || alien2.GetPositionY() > 19200.0 || alien2.GetPositionZ() < 156.0
-            alien2.SetPosition(-20260.0, 19060.0, 162.0)
+        Actor a2 = alien2 as Actor
+        float dx2 = Math.Abs(alien2.GetPositionX() - (-20260.0))
+        float dy2 = Math.Abs(alien2.GetPositionY() - 19060.0)
+        if a2 == None || !a2.IsDead() || alien2.GetPositionZ() < 140.0 || alien2.GetPositionZ() > 240.0 || dx2 > 350.0 || dy2 > 350.0
+            alien2.SetPosition(-20260.0, 19060.0, 165.0)
             alien2.SetAngle(0.0, 0.0, 110.0)
         endif
     endif
     if elvisRef != None && elvisRef.Is3DLoaded() && elvisRef.GetContainer() == None && !elvisRef.IsDisabled()
-        if elvisRef.GetPositionX() > -20150.0 || elvisRef.GetPositionY() > 19200.0 || elvisRef.GetPositionZ() < 156.0
-            elvisRef.SetPosition(-20235.0, 19085.0, 164.0)
+        if Math.Abs(elvisRef.GetPositionX() - (-20235.0)) > 90.0 || Math.Abs(elvisRef.GetPositionY() - 19085.0) > 90.0 || elvisRef.GetPositionZ() < 158.0 || elvisRef.GetPositionZ() > 190.0
+            elvisRef.SetPosition(-20235.0, 19085.0, 163.5)
         endif
+        elvisRef.SetMotionType(elvisRef.Motion_Keyframed, False)
     endif
     if blasterRef != None && blasterRef.Is3DLoaded() && blasterRef.GetContainer() == None && !blasterRef.IsDisabled()
-        if blasterRef.GetPositionX() > -20320.0 || blasterRef.GetPositionZ() < 156.0
-            blasterRef.SetPosition(-20505.0, 19585.0, 164.0)
+        if Math.Abs(blasterRef.GetPositionX() - (-20320.0)) > 90.0 || Math.Abs(blasterRef.GetPositionY() - 19242.0) > 90.0 || blasterRef.GetPositionZ() < 158.0 || blasterRef.GetPositionZ() > 190.0
+            blasterRef.SetPosition(-20320.0, 19242.0, 163.5)
         endif
+        blasterRef.SetMotionType(blasterRef.Motion_Keyframed, False)
     endif
 EndFunction
 
@@ -268,22 +340,13 @@ Function RefreshTardisEncounterLayout()
         if ufoLight != None && ufoLight.IsDisabled()
             ufoLight.EnableNoWait()
         endif
-        if alien1 != None
-            if alien1.IsDisabled()
-                alien1.EnableNoWait()
-            endif
-            if !alien1.IsDead()
-                alien1.KillSilent()
-            endif
+        if alien1 != None && alien1.IsDisabled()
+            alien1.EnableNoWait()
         endif
-        if alien2 != None
-            if alien2.IsDisabled()
-                alien2.EnableNoWait()
-            endif
-            if !alien2.IsDead()
-                alien2.KillSilent()
-            endif
+        if alien2 != None && alien2.IsDisabled()
+            alien2.EnableNoWait()
         endif
+        SettleUFOAliensRagdollIfLoaded()
         EnsureUFOAliensAccessible()
         Actor player3 = Game.GetPlayer()
         Form elvisBase = Game.GetFormFromFile(0x00001458, "Vault13Chronicles.esp")
@@ -344,7 +407,7 @@ Function RefreshTardisEncounterLayout()
                 if legacyDrifter != None && victimAct.GetItemCount(legacyDrifter) > 0
                     victimAct.RemoveItem(legacyDrifter, victimAct.GetItemCount(legacyDrifter), True)
                 endif
-                if nonPlayDrifter != None
+                if nonPlayDrifter != None && !victimAct.IsDead()
                     if victimAct.GetItemCount(nonPlayDrifter) == 0
                         victimAct.AddItem(nonPlayDrifter, 1, True)
                     endif
@@ -358,10 +421,10 @@ Function RefreshTardisEncounterLayout()
                         victimAct.AddItem(sbBase, 1, True)
                     endif
                 endif
-                if victimAct.GetPositionZ() < 156.0 || victimAct.GetPositionZ() > 175.0 || Math.Abs(victimAct.GetPositionX() - 20000.0) > 45.0 || Math.Abs(victimAct.GetPositionY() - (-33500.0)) > 45.0
-                    victimAct.SetPosition(20000.0, -33500.0, 162.2)
+                if victimAct.GetPositionZ() < 155.0 || victimAct.GetPositionZ() > 198.0 || Math.Abs(victimAct.GetPositionX() - 20000.0) > 45.0 || Math.Abs(victimAct.GetPositionY() - (-33500.0)) > 45.0
+                    victimAct.SetPosition(20000.0, -33500.0, 181.13)
                 endif
-                if !victimAct.IsDead()
+                if victimAct.Is3DLoaded() && !victimAct.IsDead()
                     victimAct.KillSilent()
                 endif
             endif
@@ -652,10 +715,16 @@ Function SetupTardisListeners(bool abRefreshLayout = True)
         ObjectReference alien1Ref = Game.GetFormFromFile(0x00003542, "Vault13Chronicles.esp") as ObjectReference
         if alien1Ref != None
             RegisterForRemoteEvent(alien1Ref, "OnActivate")
+            RegisterForRemoteEvent(alien1Ref, "OnLoad")
         endif
         ObjectReference alien2Ref = Game.GetFormFromFile(0x00003543, "Vault13Chronicles.esp") as ObjectReference
         if alien2Ref != None
             RegisterForRemoteEvent(alien2Ref, "OnActivate")
+            RegisterForRemoteEvent(alien2Ref, "OnLoad")
+        endif
+        if inCaliWorld
+            SettleUFOAliensRagdollIfLoaded()
+            EnsureUFOAliensAccessible()
         endif
         ObjectReference termRef3 = Game.GetFormFromFile(0x00003544, "Vault13Chronicles.esp") as ObjectReference
         if termRef3 != None
@@ -817,6 +886,10 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
     endif
     SetupTardisListeners(False)
     if inCaliWorld
+        if GetEncounterType() == 3
+            SettleUFOAliensRagdollIfLoaded()
+            EnsureUFOAliensAccessible()
+        endif
         StartTimer(2.5, 97)
     endif
     if GetEncounterType() == 1
@@ -839,6 +912,10 @@ Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLo
     Actor player = Game.GetPlayer()
     WorldSpace caliWorld = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
     if player != None && caliWorld != None && player.GetWorldSpace() == caliWorld
+        if GetEncounterType() == 3
+            SettleUFOAliensRagdollIfLoaded()
+            EnsureUFOAliensAccessible()
+        endif
         if !bRewardGranted && !Self.IsCompleted() && !Self.IsStageDone(30) && Self.GetStage() < 30 && !HasEncounterCompletionProof(GetEncounterType(), player)
             StartTimer(1.5, 98)
         endif
@@ -1132,6 +1209,13 @@ Event ObjectReference.OnItemAdded(ObjectReference akSender, Form akBaseItem, int
         if akBaseItem == sensorBase
             NotifyMotionSensorRecovered()
         endif
+    endif
+EndEvent
+
+Event ObjectReference.OnLoad(ObjectReference akSender)
+    if GetEncounterType() == 3
+        SettleUFOAliensRagdollIfLoaded()
+        EnsureUFOAliensAccessible()
     endif
 EndEvent
 

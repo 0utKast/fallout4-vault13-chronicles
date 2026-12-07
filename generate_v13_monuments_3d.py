@@ -82,6 +82,7 @@ MONUMENT_NIF_SPECS: list[tuple[int, str, str, str, str]] = [
     (0x01001D09, "StatV13HubWaterTower",          "V13HubWaterTower.nif",          "HubWaterTower",     "HubWaterTower"),
     (0x01001D0A, "StatV13MasterBiomechanicalThrone", "V13MasterBiomechanicalThrone.nif", "MasterThrone", "MasterThrone"),
     (0x01001D0D, "StatV13CathedralRuins",         "V13CathedralRuins.nif",         "CathedralMonument", "CathedralStone"),
+    (0x01001D0E, "StatV13MariposaRuins",          "V13MariposaRuins.nif",          "MariposaBunker",    "MariposaMilitary"),
     (0x01009920, "StatV13CathedralBannerTall",     "V13CathedralBannerTall.nif",     "CathedralBanner",       "CathedralBanner"),
     (0x01009921, "StatV13CathedralStainedGlass",   "V13CathedralStainedGlass.nif",   "CathedralStainedGlass", "CathedralStainedGlass"),
     (0x01009922, "StatV13CathedralAltarMonolith",  "V13CathedralAltarMonolith.nif",  "CathedralAltarRelief",  "CathedralAltarRelief"),
@@ -94,6 +95,10 @@ MONUMENT_NIF_SPECS: list[tuple[int, str, str, str, str]] = [
     (0x0100992B, "StatV13EndingCreditCard04",      "V13EndingCreditCard04.nif",      "V13CreditCard04",       "V13CreditCard04"),
     (0x0100992C, "StatV13EndingCreditCard05",      "V13EndingCreditCard05.nif",      "V13CreditCard05",       "V13CreditCard05"),
     (0x0100992D, "StatV13EndingCreditCard06",      "V13EndingCreditCard06.nif",      "V13CreditCard06",       "V13CreditCard06"),
+    (0x01009930, "StatV13ShadyGeckRelicCase",      "V13ShadyGeckRelicCase.nif",      "ShadyGeckRelic",        "ShadyGeckRelic"),
+    (0x01009931, "StatV13Vault15BlueprintBoard",   "V13Vault15BlueprintBoard.nif",   "Vault15Blueprint",      "Vault15Blueprint"),
+    (0x01009932, "StatV13ShadyExodusWallMap",      "V13ShadyExodusWallMap.nif",      "ShadyExodusMap",        "ShadyExodusMap"),
+    (0x01009933, "StatV13ShadyFoundingStele",      "V13ShadyFoundingStele.nif",      "ShadyFoundingStele",    "ShadyFoundingStele"),
 ]
 
 # Verified opaque (alpha=0, tile=3) native Fallout 4 .BGSM -> .dds mappings from Fallout4 - Materials.ba2
@@ -326,6 +331,46 @@ CUSTOM_MONUMENT_MAT_DEFS: dict[str, tuple[str, str, str, str, str, float, float,
         0.35,
         0.80,
         0.85,
+    ),
+    "custom_shady_geck": (
+        "ShadyGeckRelic",
+        "ShadyGeckRelic",
+        "interiors/vault/vault111/v111struct01_n.dds",
+        "interiors/vault/vault111/v111struct01_s.dds",
+        "Shared/Cubemaps/mipblur_DefaultOutside1.dds",
+        0.28,
+        0.72,
+        0.75,
+    ),
+    "custom_vault15_bp": (
+        "Vault15Blueprint",
+        "Vault15Blueprint",
+        "Architecture/Buildings/Concrete01A_n.dds",
+        "architecture/buildings/concrete01a_s.dds",
+        "",
+        0.0,
+        0.22,
+        0.35,
+    ),
+    "custom_shady_map": (
+        "ShadyExodusMap",
+        "ShadyExodusMap",
+        "architecture/buildings/plaster01_n.dds",
+        "architecture/buildings/plaster01_s.dds",
+        "",
+        0.0,
+        0.20,
+        0.32,
+    ),
+    "custom_shady_stele": (
+        "ShadyFoundingStele",
+        "ShadyFoundingStele",
+        "Architecture/Buildings/ChurchStoneWall01_n.dds",
+        "Architecture/Buildings/ChurchStoneWall01_s.dds",
+        "Shared/Cubemaps/mipblur_DefaultOutside1.dds",
+        0.16,
+        0.45,
+        0.52,
     ),
 }
 
@@ -682,6 +727,145 @@ def generate_monument_textures_and_bgsms(force: bool = False) -> None:
             dr.text((88, sy0 + 168), l1, fill=(82, 198, 88), font=f_med)
             dr.text((88, sy0 + 278), l2, fill=(148, 232, 134), font=f_med)
         _write_bc1_dds_1024(_weather_panel(im, seed=108, rust_amount=0.06, grime_amount=0.22, chip_speckles=90), p_mthr)
+
+    # 9. ShadyGeckRelic_d.dds (Top: Vault-Tec V15 G.E.C.K. diagnostic console; Bottom: Brass founding plaque)
+    p_geck = os.path.join(TEX_OUT_DIR, "ShadyGeckRelic_d.dds")
+    if force or not os.path.isfile(p_geck):
+        im = Image.new("RGB", (1024, 1024), (56, 68, 76))
+        dr = ImageDraw.Draw(im)
+        # Top half: Vault-Tec G.E.C.K. instrument panel (y=24..496)
+        dr.rectangle([28, 24, 996, 496], fill=(44, 62, 82), outline=(176, 148, 62), width=10)
+        dr.rectangle([48, 44, 976, 128], fill=(178, 142, 48), outline=(28, 32, 36), width=4)
+        dr.text((92, 62), "VAULT-TEC // G.E.C.K. UNIT V15-02", fill=(24, 28, 32), font=f_big)
+        # Left analog gauges
+        for gx in (185, 365):
+            dr.ellipse([gx - 68, 165, gx + 68, 301], fill=(214, 206, 178), outline=(34, 38, 42), width=8)
+            dr.line([(gx, 233), (gx + 38, 188)], fill=(154, 42, 32), width=6)
+            dr.ellipse([gx - 10, 223, gx + 10, 243], fill=(42, 44, 46))
+        # Right phosphor CRT status window
+        dr.rectangle([476, 160, 948, 336], fill=(18, 46, 26), outline=(74, 82, 78), width=10)
+        for sy in range(172, 328, 10):
+            dr.line([(486, sy), (938, sy)], fill=(24, 62, 34), width=2)
+        dr.text((506, 182), "GARDEN OF EDEN KIT", fill=(116, 226, 118), font=f_med)
+        dr.text((506, 232), "FUSION + SEED MATRIX", fill=(94, 204, 98), font=f_med)
+        dr.text((506, 280), "DEPLOYED: 2142 // SS", fill=(166, 232, 132), font=f_sm)
+        dr.rectangle([62, 364, 948, 470], fill=(74, 82, 86), outline=(28, 32, 36), width=4)
+        dr.text((104, 392), "ARADESH EXODUS RELIC • VAULT 15 ARCHIVE", fill=(224, 206, 146), font=f_med)
+        # Bottom half: Tarnished brass & bronze museum plaque (y=528..1000)
+        dr.rectangle([34, 528, 990, 996], fill=(122, 98, 56), outline=(56, 42, 24), width=12)
+        dr.rectangle([58, 552, 966, 972], fill=(144, 118, 68), outline=(68, 52, 30), width=4)
+        for rx in (86, 938):
+            for ry in (580, 944):
+                dr.ellipse([rx - 10, ry - 10, rx + 10, ry + 10], fill=(72, 56, 32), outline=(188, 158, 92), width=2)
+        dr.text((156, 610), "SHADY SANDS • ANNO 2142", fill=(36, 26, 16), font=f_big)
+        dr.line([(120, 684), (904, 684)], fill=(54, 40, 22), width=4)
+        dr.text((144, 718), "RELIC OF VAULT 15 G.E.C.K. ACTIVATION", fill=(42, 30, 18), font=f_med)
+        dr.text((130, 790), "WATER WELLS • ADOBE WALLS • FIRST HARVEST", fill=(48, 34, 20), font=f_sm)
+        dr.text((196, 862), "TRUST IN COMMUNITY AND HARD WORK", fill=(62, 42, 24), font=f_med)
+        _write_bc1_dds_1024(_weather_panel(im, seed=119, rust_amount=0.18, grime_amount=0.28, chip_speckles=180), p_geck)
+
+    # 10. Vault15Blueprint_d.dds (Cyanotype cross-section engineering blueprint of Vault 15)
+    p_v15 = os.path.join(TEX_OUT_DIR, "Vault15Blueprint_d.dds")
+    if force or not os.path.isfile(p_v15):
+        im = Image.new("RGB", (1024, 1024), (24, 68, 114))
+        dr = ImageDraw.Draw(im)
+        for gx in range(32, 1024, 64):
+            dr.line([(gx, 24), (gx, 1000)], fill=(38, 92, 146), width=2)
+        for gy in range(32, 1024, 64):
+            dr.line([(24, gy), (1000, gy)], fill=(38, 92, 146), width=2)
+        dr.rectangle([24, 24, 1000, 1000], outline=(206, 232, 248), width=8)
+        dr.rectangle([38, 38, 986, 168], fill=(20, 56, 98), outline=(188, 224, 246), width=4)
+        dr.text((64, 54), "VAULT-TEC BLUEPRINT // VAULT 15", fill=(228, 244, 255), font=f_big)
+        dr.text((68, 120), "DEMONSTRATION FACILITY • CALIFORNIA SIERRA • SEALED 2077", fill=(168, 214, 244), font=f_sm)
+        # Mountain surface line & gear shaft
+        dr.polygon([(52, 260), (220, 212), (420, 238), (640, 206), (972, 250)], fill=None, outline=(196, 228, 248), width=5)
+        dr.rectangle([168, 226, 244, 780], outline=(214, 238, 252), width=5)
+        dr.ellipse([146, 248, 266, 368], fill=(32, 86, 142), outline=(228, 244, 255), width=6)
+        # Levels I, II, III cross sections
+        for idx_lv, (ly0, ly1, title_lv, sub_lv) in enumerate((
+            (290, 440, "LEVEL I // ENTRY GATE & ATRIUM", "EXODUS DEPARTURE SHAFT -> 2141"),
+            (470, 620, "LEVEL II // RESIDENTIAL BLOCKS", "FOUR IDEOLOGIES -> GREAT SCHISM"),
+            (650, 800, "LEVEL III // REACTOR & COMMAND", "G.E.C.K. CRATES • WATER ARCHIVES"),
+        )):
+            dr.rectangle([280, ly0, 944, ly1], fill=(28, 76, 128), outline=(212, 236, 252), width=5)
+            for rx in range(440, 940, 160):
+                dr.line([(rx, ly0), (rx, ly1)], fill=(138, 194, 232), width=3)
+            dr.text((302, ly0 + 24), title_lv, fill=(232, 246, 255), font=f_med)
+            dr.text((302, ly0 + 82), sub_lv, fill=(174, 216, 244), font=f_sm)
+        # Title block bottom
+        dr.rectangle([38, 836, 986, 984], fill=(18, 50, 88), outline=(188, 224, 246), width=4)
+        dr.text((64, 856), "2141 SCHISM: PIONEERS (ARADESH + G.E.C.K.) -> WEST", fill=(236, 246, 255), font=f_med)
+        dr.text((64, 914), "FACTIONS REMAINING: KHANS • VIPERS • JACKALS (DOC #V15-A)", fill=(168, 212, 240), font=f_sm)
+        _write_bc1_dds_1024(_weather_panel(im, seed=120, rust_amount=0.05, grime_amount=0.22, chip_speckles=110), p_v15)
+
+    # 11. ShadyExodusMap_d.dds (Aged parchment 2141 exodus & New California pioneer survey map)
+    p_map = os.path.join(TEX_OUT_DIR, "ShadyExodusMap_d.dds")
+    if force or not os.path.isfile(p_map):
+        im = Image.new("RGB", (1024, 1024), (194, 172, 132))
+        dr = ImageDraw.Draw(im)
+        dr.rectangle([24, 24, 1000, 1000], outline=(78, 56, 36), width=10)
+        dr.rectangle([40, 40, 984, 984], outline=(112, 82, 52), width=4)
+        dr.text((76, 62), "SHADY SANDS SURVEY // EXODUS 2141–2161", fill=(54, 36, 22), font=f_big)
+        # Compass rose top right
+        rcx, rcy = 874, 168
+        dr.ellipse([rcx - 62, rcy - 62, rcx + 62, rcy + 62], outline=(72, 48, 30), width=4)
+        dr.polygon([(rcx, rcy - 58), (rcx + 14, rcy), (rcx, rcy + 58), (rcx - 14, rcy)], fill=(122, 44, 34))
+        dr.text((rcx - 10, rcy - 90), "N", fill=(54, 34, 20), font=f_med)
+        # Mountain ridge contour arcs around Vault 15 (NE / right)
+        for mx, my in ((800, 390), (850, 460), (740, 340)):
+            dr.polygon([(mx - 65, my + 48), (mx, my - 46), (mx + 65, my + 48)], outline=(96, 72, 48), width=4)
+        dr.ellipse([748, 412, 800, 464], fill=(64, 96, 128), outline=(44, 32, 20), width=4)
+        dr.text((674, 482), "VAULT 15 (2141)", fill=(44, 32, 20), font=f_med)
+        # Dotted Exodus trail West to Shady Sands
+        trail_pts = [(748, 438), (640, 430), (540, 462), (440, 448), (336, 468)]
+        for i in range(len(trail_pts) - 1):
+            dr.line([trail_pts[i], trail_pts[i + 1]], fill=(144, 42, 30), width=7)
+        # Shady Sands walled octagon center-left
+        dr.rectangle([206, 392, 344, 530], fill=(176, 134, 88), outline=(58, 38, 22), width=7)
+        dr.ellipse([254, 440, 296, 482], fill=(66, 118, 72), outline=(44, 32, 20), width=3)
+        dr.text((132, 548), "SHADY SANDS (2142)", fill=(46, 30, 18), font=f_med)
+        dr.text((146, 590), "WELLS • CROPS • G.E.C.K.", fill=(68, 86, 46), font=f_sm)
+        # Caravan routes south to Junktown & The Hub
+        dr.line([(275, 530), (318, 710)], fill=(86, 62, 42), width=5)
+        dr.line([(318, 710), (242, 872)], fill=(86, 62, 42), width=5)
+        dr.ellipse([298, 692, 336, 730], fill=(134, 98, 62), outline=(44, 32, 20), width=4)
+        dr.text((352, 694), "JUNKTOWN", fill=(48, 34, 20), font=f_med)
+        dr.ellipse([222, 854, 262, 894], fill=(134, 98, 62), outline=(44, 32, 20), width=4)
+        dr.text((278, 858), "THE HUB", fill=(48, 34, 20), font=f_med)
+        # Future NCR Two-Headed Bear sketch box bottom right
+        dr.rectangle([578, 668, 954, 954], fill=(182, 158, 116), outline=(74, 52, 32), width=5)
+        dr.ellipse([700, 748, 832, 828], fill=(116, 68, 42), outline=(48, 32, 20), width=4)
+        dr.ellipse([664, 726, 718, 774], fill=(116, 68, 42), outline=(48, 32, 20), width=4)
+        dr.ellipse([814, 726, 868, 774], fill=(116, 68, 42), outline=(48, 32, 20), width=4)
+        dr.text((610, 684), "TANDI'S FEDERATION SKETCH", fill=(62, 40, 24), font=f_sm)
+        dr.text((612, 872), "NEW CALIFORNIA COMPACT", fill=(122, 42, 30), font=f_med)
+        _write_bc1_dds_1024(_weather_panel(im, seed=121, rust_amount=0.10, grime_amount=0.26, chip_speckles=140), p_map)
+
+    # 12. ShadyFoundingStele_d.dds (Sandstone & bronze 2142 Founding Charter relief)
+    p_stl = os.path.join(TEX_OUT_DIR, "ShadyFoundingStele_d.dds")
+    if force or not os.path.isfile(p_stl):
+        im = Image.new("RGB", (1024, 1024), (154, 126, 88))
+        dr = ImageDraw.Draw(im)
+        dr.rectangle([30, 30, 994, 994], fill=(142, 114, 78), outline=(78, 58, 38), width=16)
+        dr.rectangle([62, 62, 962, 962], outline=(98, 74, 48), width=6)
+        # Upper sunray arch & Vault 15 emblem
+        dr.arc([232, 110, 792, 540], start=180, end=360, fill=(84, 62, 38), width=14)
+        for ang_deg in range(200, 341, 20):
+            ang_r = math.radians(ang_deg)
+            dr.line([(512, 330), (512 + 230 * math.cos(ang_r), 330 + 185 * math.sin(ang_r))], fill=(176, 138, 72), width=6)
+        dr.ellipse([438, 224, 586, 372], fill=(116, 94, 56), outline=(58, 44, 28), width=8)
+        dr.text((466, 272), "XV", fill=(224, 194, 118), font=f_big)
+        # Central Founding Banner
+        dr.rectangle([108, 412, 916, 616], fill=(118, 92, 54), outline=(58, 42, 26), width=8)
+        dr.text((226, 442), "SHADY SANDS • 2142", fill=(228, 202, 146), font=f_big)
+        dr.text((190, 536), "EX VAULT XV • ARADESH & DHARMA", fill=(208, 182, 128), font=f_med)
+        # Lower Two-Headed Bear & Harvest Bronze Medallion
+        dr.rectangle([160, 668, 864, 904], fill=(124, 98, 62), outline=(66, 48, 30), width=6)
+        dr.ellipse([442, 704, 582, 784], fill=(92, 58, 36), outline=(44, 30, 18), width=4)
+        dr.ellipse([406, 686, 456, 734], fill=(92, 58, 36), outline=(44, 30, 18), width=4)
+        dr.ellipse([568, 686, 618, 734], fill=(92, 58, 36), outline=(44, 30, 18), width=4)
+        dr.text((196, 822), "SEED OF THE NEW CALIFORNIA REPUBLIC", fill=(42, 30, 18), font=f_med)
+        _write_bc1_dds_1024(_weather_panel(im, seed=122, rust_amount=0.14, grime_amount=0.32, chip_speckles=220), p_stl)
 
     # Write all custom .BGSM materials paired with REAL Fallout 4 vanilla _n.dds & _s.dds maps
     for _mk, (bgsm_stem, dds_stem, normal_rel, spec_rel, env_rel, env_scale, spec_mult, smoothness) in CUSTOM_MONUMENT_MAT_DEFS.items():
@@ -1253,6 +1437,106 @@ def build_mariposa_bunker(vis: MultiMeshBuilder, col: MultiMeshBuilder):
     col.box(-280, 280, -165, 60, 248, 520, UV_ARMOR)
 
 
+def build_mariposa_ruins(vis: MultiMeshBuilder, col: MultiMeshBuilder):
+    '''Post-detonation collapsed & smoking Mariposa Military Base ruins on the V13MariposaBunkerFacade footprint.'''
+    UV_CONC   = MultiMeshBuilder.uv_tiled("bunker_conc2", 280.0)
+    UV_CONC1  = MultiMeshBuilder.uv_tiled("bunker_conc1", 256.0)
+    UV_STEPS  = MultiMeshBuilder.uv_tiled("concrete01", 256.0)
+    UV_SLAB   = MultiMeshBuilder.uv_tiled("concrete02", 220.0)
+    UV_ARMOR  = MultiMeshBuilder.uv_tiled("assorted_rust", 200.0)
+    UV_PIPES  = MultiMeshBuilder.uv_tiled("diamond_pipes", 140.0)
+    UV_CRAT   = MultiMeshBuilder.uv_tiled("corrosion", 340.0)
+    UV_ASH    = MultiMeshBuilder.uv_tiled("cracked_mud", 380.0)
+    UV_HAZARD = MultiMeshBuilder.uv_rect("custom_mariposa", 0.02, 0.86, 0.98, 0.99)
+    UV_SIGN   = MultiMeshBuilder.uv_rect("custom_mariposa", 0.02, 0.02, 0.98, 0.98)
+
+    # 1. Scorched bunker apron skirt & central vitrified subsidence crater bowl over the Vats core
+    vis.box(-620, 620, 10, 940, -8, 18, UV_ASH)
+    col.box(-620, 620, 10, 940, -8, 18, UV_ASH)
+    n_c = 24
+    c_radii = [95.0, 210.0, 340.0, 445.0]
+    c_heights = [12.0, 22.0, 66.0, 18.0]
+    cy_mid = 490.0
+    for B, step_n in ((vis, n_c), (col, 12)):
+        rings = []
+        for ri, rr in enumerate(c_radii):
+            ring = []
+            for ai in range(step_n):
+                ang = (2.0 * math.pi * ai) / step_n
+                jag = (11.0 * math.sin(4.0 * ang + ri) + 6.0 * math.cos(7.0 * ang)) if ri >= 1 else 0.0
+                ring.append((rr * math.cos(ang), cy_mid + 1.05 * rr * math.sin(ang), c_heights[ri] + jag))
+            rings.append(ring)
+        for ri in range(len(c_radii) - 1):
+            uv_r = UV_ASH if ri == len(c_radii) - 2 else UV_CRAT
+            for ai in range(step_n):
+                nai = (ai + 1) % step_n
+                B.quad(rings[ri][ai], rings[ri + 1][ai], rings[ri + 1][nai], rings[ri][nai], uv_r)
+        B.poly_world(rings[0], UV_CRAT)
+
+    # 2. Shattered West & East reinforced concrete casemate wing stumps + caved-in steel armor turrets
+    wing_specs = [
+        # (bx0, bx1, top_base_z, step_x0, step_x1, step_z, turret_x0, turret_x1, turret_z)
+        (-860, -195, 235.0, -805, -420, 345.0, -680, -380, 295.0),
+        ( 195,  860, 195.0,  430,  800, 310.0,  380,  680, 265.0),
+    ]
+    for bx0, bx1, bz, sx0, sx1, sz, tx0, tx1, tz in wing_specs:
+        vis.frustum(bx0, bx1, -85, 920, bx0 + 48, bx1 - 48, 25, 865, -8, bz, UV_CONC, uv_front=UV_ARMOR)
+        col.frustum(bx0, bx1, -85, 920, bx0 + 48, bx1 - 48, 25, 865, -8, bz, UV_CONC)
+        vis.frustum(sx0, sx1, 55, 810, sx0 + 36, sx1 - 36, 120, 745, bz - 10, sz, UV_CONC1, uv_top=UV_SLAB)
+        col.box(sx0, sx1, 55, 810, bz - 10, sz, UV_CONC1)
+        vis.frustum(tx0, tx1, -135, 90, tx0 + 20, tx1 - 20, -110, 70, 165, tz, UV_ARMOR, uv_top=UV_SLAB)
+        col.box(tx0, tx1, -135, 90, 165, tz, UV_ARMOR)
+
+    # Rear collapsed north bunker retaining walls framing the crater
+    for rx0, rx1, rz in ((-740, -165, 325.0), (165, 740, 285.0)):
+        vis.frustum(rx0, rx1, 760, 935, rx0 + 28, rx1 - 28, 780, 915, -8, rz, UV_CONC)
+        col.box(rx0, rx1, 760, 935, -8, rz, UV_CONC)
+
+    # 3. Sheared hazard-striped blast portal jambs + massive concrete rubble sealing the entrance + fallen sign lintel
+    for (hx0, hx1, hz) in ((-235, -130, 185.0), (130, 235, 155.0)):
+        vis.frustum(hx0, hx1, -175, 50, hx0 + 8, hx1 - 8, -115, 50, -8, hz, UV_HAZARD, uv_top=UV_SLAB)
+        col.box(hx0, hx1, -175, 50, -8, hz, UV_HAZARD)
+
+    # Solid collapsed blast-door concrete choke mound completely sealing (-160..160, -55..160)
+    vis.frustum(-160, 160, -55, 160, -125, 125, -20, 130, -8, 215, UV_CONC1, uv_top=UV_SLAB, uv_front=UV_STEPS)
+    col.box(-160, 160, -55, 160, -8, 215, UV_CONC1)
+    vis.frustum(-115, 135, -95, 45, -80, 95, -75, 25, -8, 128, UV_SLAB, uv_front=UV_HAZARD)
+    col.box(-115, 135, -95, 45, -8, 128, UV_SLAB)
+
+    # Fallen U.S. Army Mariposa nameplate lintel slab lying skewed in front debris (leaves Y <= -190 clear for arrival)
+    vis.frustum(-240, 200, -180, -65, -210, 175, -165, -78, -6, 98, UV_ARMOR, uv_front=UV_SIGN, uv_top=UV_HAZARD)
+    col.box(-240, 200, -180, -65, -6, 98, UV_ARMOR)
+
+    # 4. Protruding bent steel I-beams & ruptured green-streaked FEV vat conduits jutting from the crater & wings
+    beam_specs = [
+        (-590, -555, 210, 245, -655, -630, 195, 225, 290.0, 395.0, UV_ARMOR),
+        (-360, -328, 150, 185, -265, -242, 130, 158, 210.0, 345.0, UV_ARMOR),
+        ( 335,  368, 160, 195,  255,  280, 135, 162, 180.0, 315.0, UV_ARMOR),
+        ( 565,  600, 230, 265,  635,  660, 210, 240, 275.0, 385.0, UV_ARMOR),
+        (-285, -255, 620, 650, -240, -215, 595, 620,  35.0, 225.0, UV_PIPES),
+        ( 250,  282, 590, 620,  205,  230, 560, 585,  35.0, 205.0, UV_PIPES),
+    ]
+    for bx0, bx1, by0, by1, tx0, tx1, ty0, ty1, bz0, bz1, buv in beam_specs:
+        vis.frustum(bx0, bx1, by0, by1, tx0, tx1, ty0, ty1, bz0, bz1, buv)
+    for px, py, pz0, pz1, pr0, pr1 in (
+        (-215.0, 360.0, 18.0, 145.0, 26.0, 22.0),
+        ( 225.0, 410.0, 18.0, 168.0, 28.0, 24.0),
+        (-130.0, 680.0, 20.0, 132.0, 24.0, 20.0),
+    ):
+        vis.cylinder(px, py, pz0, pz1, pr0, pr1, 10, UV_PIPES, uv_cap=UV_ARMOR)
+
+    # 5. Heavy blasted concrete slabs scattered along flank wings
+    debris_slabs = [
+        (-520, -330, -170, -40, -8, 72, UV_CONC1),
+        ( 340,  540, -175, -45, -8, 66, UV_SLAB),
+        (-420, -260,  290, 450, 14, 98, UV_CONC),
+        ( 270,  430,  340, 510, 14, 92, UV_SLAB),
+    ]
+    for dx0, dx1, dy0, dy1, dz0, dz1, duv in debris_slabs:
+        vis.frustum(dx0, dx1, dy0, dy1, dx0 + 22, dx1 - 22, dy0 + 22, dy1 - 22, dz0, dz1, duv)
+        col.box(dx0, dx1, dy0, dy1, dz0, dz1, duv)
+
+
 def build_glow_crater(vis: MultiMeshBuilder, col: MultiMeshBuilder):
     UV_GLASS  = MultiMeshBuilder.uv_tiled("corrosion", 360.0)
     UV_SAND   = MultiMeshBuilder.uv_tiled("cracked_mud", 420.0)
@@ -1616,11 +1900,89 @@ def _make_credit_card_builder(card_idx: int):
     return _build
 
 
+def build_shady_geck_relic(vis: MultiMeshBuilder, col: MultiMeshBuilder):
+    # Shady Sands Founding Archive G.E.C.K. Vault 15 Relic Case & Plinth (0x01009930).
+    UV_ADOBE = MultiMeshBuilder.uv_tiled("adobe_plaster", 180.0)
+    UV_WOOD  = MultiMeshBuilder.uv_tiled("plywood", 120.0)
+    UV_VLT   = MultiMeshBuilder.uv_tiled("vault_blue", 110.0)
+    UV_PIPE  = MultiMeshBuilder.uv_tiled("diamond_pipes", 90.0)
+    UV_RUST  = MultiMeshBuilder.uv_tiled("assorted_rust", 100.0)
+    UV_TOP   = MultiMeshBuilder.uv_rect("custom_shady_geck", 0.02, 0.51, 0.98, 0.98)
+    UV_PLQ   = MultiMeshBuilder.uv_rect("custom_shady_geck", 0.02, 0.02, 0.98, 0.48)
+
+    # Stepped adobe & timber museum pedestal
+    vis.box(-38, 38, -26, 26, 0, 10, UV_ADOBE)
+    vis.box(-34, 34, -22, 22, 10, 52, UV_ADOBE)
+    vis.box(-37, 37, -25, 25, 52, 58, UV_WOOD)
+    # Front commemorative brass plaque recessed cleanly on pedestal (-Y face)
+    vis.quad((-28, -22.8, 15), (28, -22.8, 15), (28, -22.8, 49), (-28, -22.8, 49), UV_PLQ)
+    # Open Vault-Tec G.E.C.K. lower armored chassis & brass corner clasps
+    vis.box(-28, 28, -16, 16, 58, 76, UV_VLT)
+    for sx in (-28.5, 25.5):
+        vis.box(sx, sx + 3.0, -16.8, 16.8, 58, 77, UV_RUST)
+    # Cold-fusion stabilizer vials & manifold tubes along deck
+    for cx in (-18.0, -9.0, 9.0, 18.0):
+        vis.cylinder(cx, -5.0, 76.0, 86.0, 2.8, 2.8, 10, UV_PIPE, uv_cap=UV_RUST)
+    # Open upper diagnostic lid angled upward facing -Y viewer
+    vis.box(-28, 28, 8, 16, 76, 106, UV_VLT)
+    vis.quad((-26, 7.2, 78), (26, 7.2, 78), (26, 7.2, 104), (-26, 7.2, 104), UV_TOP)
+    col.box(-38, 38, -26, 26, 0, 106, UV_ADOBE)
+
+
+def build_vault15_blueprint_board(vis: MultiMeshBuilder, col: MultiMeshBuilder):
+    # Framed Vault 15 Cross-Section Cyanotype Blueprint Board (0x01009931).
+    UV_WOOD = MultiMeshBuilder.uv_tiled("plywood", 120.0)
+    UV_RUST = MultiMeshBuilder.uv_tiled("assorted_rust", 90.0)
+    UV_BP   = MultiMeshBuilder.uv_rect("custom_vault15_bp", 0.02, 0.02, 0.98, 0.98)
+
+    vis.box(-76, 76, -1.0, 3.0, -52, 52, UV_WOOD)
+    for bx0, bx1, bz0, bz1 in (
+        (-78, 78, 48, 54), (-78, 78, -54, -48), (-78, -72, -54, 54), (72, 78, -54, 54)
+    ):
+        vis.box(bx0, bx1, -3.5, 3.5, bz0, bz1, UV_WOOD)
+    for cx0, cx1 in ((-79, -68), (68, 79)):
+        for cz0, cz1 in ((-55, -44), (44, 55)):
+            vis.box(cx0, cx1, -4.0, 4.0, cz0, cz1, UV_RUST)
+    vis.quad((-71, -1.6, -47), (71, -1.6, -47), (71, -1.6, 47), (-71, -1.6, 47), UV_BP)
+    col.box(-78, 78, -4.0, 4.0, -54, 54, UV_WOOD)
+
+
+def build_shady_exodus_wall_map(vis: MultiMeshBuilder, col: MultiMeshBuilder):
+    # Pioneer Parchment Survey Map of Vault 15 -> Shady Sands Exodus & Caravan Routes (0x01009932).
+    UV_WOOD = MultiMeshBuilder.uv_tiled("plywood", 120.0)
+    UV_RUST = MultiMeshBuilder.uv_tiled("assorted_rust", 90.0)
+    UV_MAP  = MultiMeshBuilder.uv_rect("custom_shady_map", 0.02, 0.02, 0.98, 0.98)
+
+    vis.box(-74, 74, -1.0, 2.5, -50, 50, UV_WOOD)
+    vis.box(-78, 78, -3.5, 3.5, 48, 55, UV_WOOD)
+    vis.box(-78, 78, -3.5, 3.5, -55, -48, UV_WOOD)
+    for px in (-66, 66):
+        for pz in (-51.5, 51.5):
+            vis.box(px - 3, px + 3, -4.2, 4.2, pz - 3, pz + 3, UV_RUST)
+    vis.quad((-72, -1.6, -47), (72, -1.6, -47), (72, -1.6, 47), (-72, -1.6, 47), UV_MAP)
+    col.box(-78, 78, -4.0, 4.0, -55, 55, UV_WOOD)
+
+
+def build_shady_founding_stele(vis: MultiMeshBuilder, col: MultiMeshBuilder):
+    # Carved Adobe & Sandstone 2142 Founding Stele with Two-Headed Bear Relief (0x01009933).
+    UV_ADOBE = MultiMeshBuilder.uv_tiled("adobe_plaster", 200.0)
+    UV_STONE = MultiMeshBuilder.uv_tiled("church_stone", 160.0)
+    UV_STL   = MultiMeshBuilder.uv_rect("custom_shady_stele", 0.02, 0.02, 0.98, 0.98)
+
+    vis.box(-46, 46, -22, 22, 0, 14, UV_STONE)
+    vis.frustum(-42, 42, -18, 18, -38, 38, -16, 16, 14, 128, UV_ADOBE)
+    vis.box(-41, 41, -18, 18, 128, 138, UV_STONE)
+    # Front inscribed charter panel
+    vis.quad((-33, -17.6, 22), (33, -17.6, 22), (33, -17.6, 122), (-33, -17.6, 122), UV_STL)
+    col.box(-46, 46, -22, 22, 0, 138, UV_STONE)
+
+
 BUILDERS = [
     ("V13CathedralMonument.nif",         build_cathedral),
     ("V13CathedralRuins.nif",            build_cathedral_ruins),
     ("V13LostHillsSurfaceBunker.nif",    build_lost_hills_bunker),
     ("V13MariposaBunkerFacade.nif",      build_mariposa_bunker),
+    ("V13MariposaRuins.nif",             build_mariposa_ruins),
     ("V13TheGlowCrater.nif",             build_glow_crater),
     ("V13ShadySandsGateArch.nif",        build_shady_gate_arch),
     ("V13ShadySandsAdobeHall.nif",       build_shady_adobe_hall),
@@ -1641,6 +2003,10 @@ BUILDERS = [
     ("V13EndingCreditCard04.nif",        _make_credit_card_builder(4)),
     ("V13EndingCreditCard05.nif",        _make_credit_card_builder(5)),
     ("V13EndingCreditCard06.nif",        _make_credit_card_builder(6)),
+    ("V13ShadyGeckRelicCase.nif",        build_shady_geck_relic),
+    ("V13Vault15BlueprintBoard.nif",     build_vault15_blueprint_board),
+    ("V13ShadyExodusWallMap.nif",        build_shady_exodus_wall_map),
+    ("V13ShadyFoundingStele.nif",        build_shady_founding_stele),
 ]
 
 

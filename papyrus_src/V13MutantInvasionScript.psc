@@ -15,6 +15,11 @@ bool bFishermanGiftGiven = False
 bool bViperCodexFound = False
 bool bUnityRadioFound = False
 int sceneWaitTicks = 0
+float fAccumulated2161Days = 0.0
+float fLast2161SampleTime = -1.0
+bool b2161ClockMigrated = False
+bool bStrict1997InvasionMode = False
+int modeToastTicks = 0
 
 Function ForceQuestAlias(int aiAliasID, int aiFormID)
     ObjectReference targetRef = Game.GetFormFromFile(aiFormID, "Vault13Chronicles.esp") as ObjectReference
@@ -89,6 +94,58 @@ Function FailSideQuestByInvasion(Quest akQuest, string asQuestTitle, string asSe
     endif
 EndFunction
 
+bool Function IsPlayerIn2161California(Actor akPlayer)
+    if akPlayer == None
+        return False
+    endif
+    WorldSpace ws2161 = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
+    if ws2161 != None && akPlayer.GetWorldSpace() == ws2161
+        return True
+    endif
+    Location caliLoc = Game.GetFormFromFile(0x00003300, "Vault13Chronicles.esp") as Location
+    if caliLoc != None && akPlayer.IsInLocation(caliLoc)
+        return True
+    endif
+    Cell pCell = akPlayer.GetParentCell()
+    if pCell != None
+        Cell c2100 = Game.GetFormFromFile(0x00002100, "Vault13Chronicles.esp") as Cell
+        Cell c2D80 = Game.GetFormFromFile(0x00002D80, "Vault13Chronicles.esp") as Cell
+        if (c2100 != None && pCell == c2100) || (c2D80 != None && pCell == c2D80)
+            return True
+        endif
+    endif
+    return False
+EndFunction
+
+Function SetStrict1997InvasionMode(bool abStrict)
+    if !Self.IsRunning()
+        Self.Start()
+    endif
+    BindInvasionAndEncounterListeners()
+    Actor player = Game.GetPlayer()
+    bool in2161 = IsPlayerIn2161California(player)
+    float nowGT = Utility.GetCurrentGameTime()
+    b2161ClockMigrated = True
+    if abStrict && !bStrict1997InvasionMode
+        fAccumulated2161Days = 0.0
+        if in2161
+            fCampaignStartDay = nowGT
+            fLast2161SampleTime = nowGT
+        else
+            fLast2161SampleTime = -1.0
+        endif
+    elseif !abStrict
+        if in2161
+            fLast2161SampleTime = nowGT
+        else
+            fLast2161SampleTime = -1.0
+        endif
+    endif
+    bStrict1997InvasionMode = abStrict
+    modeToastTicks = 0
+    StartTimer(0.5, 504)
+EndFunction
+
 Function CheckMutantInvasionCalendar()
     Actor player = Game.GetPlayer()
     if player == None
@@ -97,27 +154,53 @@ Function CheckMutantInvasionCalendar()
     Quest qAct4 = Game.GetFormFromFile(0x00007000, "Vault13Chronicles.esp") as Quest
     if qAct4 != None && qAct4.GetStage() >= 30
         bVatsDestroyed = True
+        fLast2161SampleTime = -1.0
         return
     endif
     if bVatsDestroyed
+        fLast2161SampleTime = -1.0
         return
     endif
 
-    WorldSpace ws2161 = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
-    Quest qAct1 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as Quest
-    if fCampaignStartDay < 0.0
-        if (ws2161 != None && player.GetWorldSpace() == ws2161) || (qAct1 != None && qAct1.GetStage() >= 18)
-            fCampaignStartDay = Utility.GetCurrentGameTime()
+    bool in2161 = IsPlayerIn2161California(player)
+    float nowGT = Utility.GetCurrentGameTime()
+
+    if !b2161ClockMigrated
+        b2161ClockMigrated = True
+        if fCampaignStartDay >= 0.0 && in2161
+            float prevElapsed = nowGT - fCampaignStartDay
+            if prevElapsed > 0.0
+                fAccumulated2161Days = prevElapsed
+            endif
+        endif
+        if in2161
+            fLast2161SampleTime = nowGT
         else
-            return
+            fLast2161SampleTime = -1.0
         endif
     endif
 
-    float elapsedDays = Utility.GetCurrentGameTime() - fCampaignStartDay
-    if elapsedDays < 0.0
-        fCampaignStartDay = Utility.GetCurrentGameTime()
-        elapsedDays = 0.0
+    if !in2161
+        fLast2161SampleTime = -1.0
+        return
     endif
+
+    if fCampaignStartDay < 0.0
+        fCampaignStartDay = nowGT
+    endif
+    if fLast2161SampleTime >= 0.0
+        float deltaDays = nowGT - fLast2161SampleTime
+        if deltaDays > 0.0
+            fAccumulated2161Days += deltaDays
+        endif
+    endif
+    fLast2161SampleTime = nowGT
+
+    if !bStrict1997InvasionMode
+        return
+    endif
+
+    float elapsedDays = fAccumulated2161Days
 
     float caravanAcceleration = 0.0
     Quest qHubSyn = Game.GetFormFromFile(0x0001A000, "Vault13Chronicles.esp") as Quest
@@ -428,6 +511,17 @@ Event OnTimer(int aiTimerID)
                 ForceAllInvasionAliases()
                 fiScn.Start()
             endif
+        endif
+    elseif aiTimerID == 504
+        if Utility.IsInMenuMode() && modeToastTicks < 120
+            modeToastTicks += 1
+            StartTimer(0.5, 504)
+            return
+        endif
+        if bStrict1997InvasionMode
+            Debug.Notification("[Calendario Clásico 1997] Activo: invasiones mutantes en días 110-230 (reloj pausado en 2287).")
+        else
+            Debug.Notification("[Modo Exploración Libre] Activo: sin límite de tiempo en ciudades (reloj pausado en 2287).")
         endif
     endif
 EndEvent

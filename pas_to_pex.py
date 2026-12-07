@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -494,56 +495,61 @@ def compile_psc_dir_to_pex(
     compiler_exe: str = PAPYRUS_COMPILER_DEFAULT,
 ) -> int:
     """
-    Batch-compiles every `.psc` script in `psc_dir` into `pex_out_dir/*.pex`.
-    Tries native `PapyrusCompiler.exe` first; falls back to `.pas` + pure-Python v3.9 assembler
-    when `.NET 3.5` or 32-bit `MSVCR110.dll` (`PapyrusAssembler.exe`) is absent.
+    Chunk-compiles every `.psc` script in `psc_dir` into `pex_out_dir/*.pex`.
+    Limits each 32-bit `PapyrusCompiler.exe` batch to at most 8 scripts using `-asmonly`
+    under `COMPLUS_OnlyUseLatestCLR=1` (preventing 29-thread 2 GB OOM and avoiding hanging
+    32-bit `PapyrusAssembler.exe`), then assembles every `.pas` via pure-Python `assemble_pas()`.
     """
     os.makedirs(pex_out_dir, exist_ok=True)
     psc_files = sorted(fn for fn in os.listdir(psc_dir) if fn.lower().endswith(".psc"))
     if not psc_files:
         return 0
 
-    base_cmd = [
-        compiler_exe,
-        psc_dir,
-        "-f=Institute_Papyrus_Flags.flg",
-        f"-i={base_scripts_dir};{psc_dir}",
-    ]
-    native_res = subprocess.run(base_cmd + [f"-o={pex_out_dir}", "-a"], capture_output=True, text=True)
-    if native_res.returncode == 0:
-        missing = [
-            fn for fn in psc_files
-            if not os.path.isfile(os.path.join(pex_out_dir, os.path.splitext(fn)[0] + ".pex"))
-        ]
-        if not missing:
-            return len(psc_files)
-
-    # Fallback path: run compiler front-end under latest CLR with `-keepasm` into isolated temp dir
     env = {**os.environ, "COMPLUS_OnlyUseLatestCLR": "1"}
+    batch_size = 8
     with tempfile.TemporaryDirectory(prefix="v13_pas_") as tmp_dir:
-        res = subprocess.run(
-            base_cmd + [f"-o={tmp_dir}", "-a", "-keepasm"],
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        diag = "\n".join(part for part in (res.stdout, res.stderr) if part).strip()
-        err_lines = [ln for ln in diag.splitlines() if _ERR_LINE_RE.search(ln)]
-        if err_lines:
-            raise RuntimeError("Papyrus compilation error(s):\n" + "\n".join(err_lines) + "\n\nFull output:\n" + diag)
+        asm_out_dir = os.path.join(tmp_dir, "asm_out")
+        os.makedirs(asm_out_dir, exist_ok=True)
+
+        for chunk_idx in range(0, len(psc_files), batch_size):
+            batch_files = psc_files[chunk_idx : chunk_idx + batch_size]
+            batch_src_dir = os.path.join(tmp_dir, f"batch_{chunk_idx // batch_size:02d}")
+            os.makedirs(batch_src_dir, exist_ok=True)
+            for fn in batch_files:
+                shutil.copy2(os.path.join(psc_dir, fn), os.path.join(batch_src_dir, fn))
+
+            cmd = [
+                compiler_exe,
+                batch_src_dir,
+                "-f=Institute_Papyrus_Flags.flg",
+                f"-i={base_scripts_dir};{psc_dir}",
+                f"-o={asm_out_dir}",
+                "-a",
+                "-asmonly",
+            ]
+            res = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=120)
+            diag = "\n".join(part for part in (res.stdout, res.stderr) if part).strip()
+            err_lines = [ln for ln in diag.splitlines() if _ERR_LINE_RE.search(ln)]
+            if err_lines or res.returncode != 0:
+                raise RuntimeError(
+                    f"Papyrus compilation error(s) in batch {chunk_idx // batch_size:02d}:\n"
+                    + "\n".join(err_lines)
+                    + "\n\nFull output:\n"
+                    + diag
+                )
 
         missing_pas = [
             fn for fn in psc_files
-            if not os.path.isfile(os.path.join(tmp_dir, os.path.splitext(fn)[0] + ".pas"))
+            if not os.path.isfile(os.path.join(asm_out_dir, os.path.splitext(fn)[0] + ".pas"))
         ]
         if missing_pas:
             raise RuntimeError(
-                f"Papyrus front-end did not emit .pas for {len(missing_pas)} script(s): {missing_pas}\n" + diag
+                f"Papyrus front-end did not emit .pas for {len(missing_pas)} script(s): {missing_pas}"
             )
 
         for fn in psc_files:
             stem = os.path.splitext(fn)[0]
-            pas_path = os.path.join(tmp_dir, stem + ".pas")
+            pas_path = os.path.join(asm_out_dir, stem + ".pas")
             pex_path = os.path.join(pex_out_dir, stem + ".pex")
             with open(pas_path, "r", encoding="utf-8") as rf:
                 pex_bytes = assemble_pas(rf.read())

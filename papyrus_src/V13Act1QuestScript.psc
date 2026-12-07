@@ -54,6 +54,7 @@ bool bVault15KhansHostile = true
 bool bVault15KhansTruce = false
 bool bGarlMenuBusy = false
 bool californiaCoordsSyncedOnce = false
+bool bEdCorpseRagdollFixedV11 = false
 
 Function SilenceResidentActor(Actor akRes)
     if akRes == None
@@ -762,6 +763,10 @@ Function SyncVault13ExpeditionDoors()
         activeStage = q4.GetStage()
     endif
 
+    V13Act4QuestScript act4DoorS = q4 as V13Act4QuestScript
+    bool inMariposaDoorNow = (act4DoorS != None && act4DoorS.IsPlayerInMariposa(Game.GetPlayer()))
+    bool act4DoorDestroyed = (q4 != None && !inMariposaDoorNow && ((act4DoorS != None && act4DoorS.IsMariposaCollapsed()) || ((q4.GetStage() >= 30 || q4.IsCompleted()) && (act4DoorS == None || !act4DoorS.IsMariposaCountdownActive()))))
+
     int[] expDoors = new int[5]
     expDoors[0] = 0x00002101
     expDoors[1] = 0x00002142
@@ -778,7 +783,7 @@ Function SyncVault13ExpeditionDoors()
                     dRef.EnableNoWait()
                 endif
                 if dRef.Is3DLoaded() || IsPlayerInAny2161Cell()
-                    if activeAct == 2 && activeStage < 20
+                    if (activeAct == 2 && activeStage < 20) || (activeAct == 4 && act4DoorDestroyed)
                         if !dRef.IsLocked()
                             dRef.SetLockLevel(253)
                             dRef.Lock(true, false)
@@ -921,10 +926,13 @@ Function SyncVault13ExpeditionDoors()
     Quest q5Gate = Game.GetFormFromFile(0x00008000, "Vault13Chronicles.esp") as Quest
     Quest qGlowGate = Game.GetFormFromFile(0x00013000, "Vault13Chronicles.esp") as Quest
     V13Act3QuestScript act3GateS = q3Gate as V13Act3QuestScript
+    V13Act4QuestScript act4GateS = q4Gate as V13Act4QuestScript
     V13Act5QuestScript act5GateS = q5Gate as V13Act5QuestScript
+    bool inMariposaNow = (act4GateS != None && act4GateS.IsPlayerInMariposa(Game.GetPlayer()))
     bool inCathNow = (act5GateS != None && act5GateS.IsPlayerInCathedral(Game.GetPlayer()))
     bool lostHillsAdmitted = (qGlowGate != None && qGlowGate.GetStage() >= 30) || (act3GateS != None && act3GateS.IsLostHillsAdmitted())
-    bool act4Unlocked = (q4Gate != None && q4Gate.GetStage() >= 15)
+    bool act4Destroyed = (q4Gate != None && !inMariposaNow && ((act4GateS != None && act4GateS.IsMariposaCollapsed()) || ((q4Gate.GetStage() >= 30 || q4Gate.IsCompleted()) && (act4GateS == None || !act4GateS.IsMariposaCountdownActive()))))
+    bool act4Unlocked = (q4Gate != None && q4Gate.GetStage() >= 15) && !act4Destroyed
     bool act5Destroyed = (q5Gate != None && q5Gate.GetStage() >= 30 && !inCathNow && (act5GateS == None || !act5GateS.IsNuclearCountdownActive()))
     bool act5Unlocked = (q5Gate != None && q5Gate.GetStage() >= 15) || inCathNow || (q3Gate != None && (q3Gate.IsCompleted() || q3Gate.GetStage() >= 40))
 
@@ -942,7 +950,15 @@ Function SyncVault13ExpeditionDoors()
     while sdIdx < 10
         ObjectReference sdRef = Game.GetFormFromFile(0x00003500 + sdIdx, "Vault13Chronicles.esp") as ObjectReference
         if sdRef != None
-            if !(sdIdx == 9 && act5Destroyed)
+            if (sdIdx == 8 && act4Destroyed) || (sdIdx == 9 && act5Destroyed)
+                if sdRef.Is3DLoaded() || IsPlayerInAny2161Cell()
+                    sdRef.SetLockLevel(253)
+                    sdRef.Lock(true, false)
+                endif
+                if !sdRef.IsDisabled() && !(sdIdx == 8 && act4GateS != None && act4GateS.IsMariposaWaitingFlash())
+                    sdRef.DisableNoWait()
+                endif
+            else
                 if sdRef.IsDisabled()
                     sdRef.EnableNoWait()
                 endif
@@ -1901,6 +1917,14 @@ Function TriggerVault15KhansHostile()
 EndFunction
 
 Function EnsureExplorerEdCorpseDead()
+    ObjectReference dupMedkit = Game.GetFormFromFile(0x00002578, "Vault13Chronicles.esp") as ObjectReference
+    if dupMedkit != None && !dupMedkit.IsDisabled()
+        dupMedkit.DisableNoWait()
+    endif
+    ObjectReference floatMedkit = Game.GetFormFromFile(0x00040314, "Vault13Chronicles.esp") as ObjectReference
+    if floatMedkit != None && !floatMedkit.IsDisabled()
+        floatMedkit.DisableNoWait()
+    endif
     Actor edCorpse = Game.GetFormFromFile(0x00002589, "Vault13Chronicles.esp") as Actor
     if edCorpse == None
         return
@@ -1917,15 +1941,22 @@ Function EnsureExplorerEdCorpseDead()
         edCorpse.RemoveItem(v13SuitPlayable, edCorpse.GetItemCount(v13SuitPlayable), true, None)
     endif
     Form v13SuitEdNP = Game.GetFormFromFile(0x00001308, "Vault13Chronicles.esp")
-    if v13SuitEdNP != None
-        if edCorpse.GetItemCount(v13SuitEdNP) == 0
-            edCorpse.AddItem(v13SuitEdNP, 1, true)
-        endif
-        if !edCorpse.IsEquipped(v13SuitEdNP)
-            edCorpse.EquipItem(v13SuitEdNP, true, true)
-        endif
+    if !edCorpse.Is3DLoaded()
+        return
     endif
-    if !edCorpse.IsDead()
+    if !edCorpse.IsDead() || !bEdCorpseRagdollFixedV11
+        if edCorpse.IsDead()
+            edCorpse.Resurrect()
+            Utility.Wait(0.1)
+        endif
+        if v13SuitEdNP != None
+            if edCorpse.GetItemCount(v13SuitEdNP) == 0
+                edCorpse.AddItem(v13SuitEdNP, 1, true)
+            endif
+            if !edCorpse.IsEquipped(v13SuitEdNP)
+                edCorpse.EquipItem(v13SuitEdNP, true, true)
+            endif
+        endif
         ActorValue aggrAV = Game.GetAggressionAV()
         ActorValue confAV = Game.GetConfidenceAV()
         if aggrAV != None
@@ -1940,17 +1971,16 @@ Function EnsureExplorerEdCorpseDead()
         endif
         edCorpse.StopCombat()
         edCorpse.StopCombatAlarm()
-        if edCorpse.Is3DLoaded()
-            edCorpse.SetPosition(5710.0, -5365.0, -511.0)
-            edCorpse.SetAngle(0.0, 0.0, 126.0)
-        endif
+        edCorpse.SetPosition(5710.0, -5365.0, -490.0)
+        edCorpse.SetAngle(0.0, 0.0, 126.0)
+        Utility.Wait(0.05)
         edCorpse.KillSilent(None)
         if !edCorpse.IsDead()
             edCorpse.KillEssential(None)
         endif
-    elseif edCorpse.GetPositionX() < 5600.0 && edCorpse.Is3DLoaded()
-        edCorpse.SetPosition(5710.0, -5365.0, -511.0)
-        edCorpse.SetAngle(0.0, 0.0, 126.0)
+        Utility.Wait(0.1)
+        edCorpse.ApplyHavokImpulse(0.6, 0.8, -0.2, 22.0)
+        bEdCorpseRagdollFixedV11 = true
     endif
 EndFunction
 
@@ -2741,6 +2771,7 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
     silencedResidentIdx = -1
     californiaCoordsSyncedOnce = false
     EnsurePlayerAndTeamAboveCaliforniaTerrain()
+    RefreshV11VisitedFurniture()
     int stg = Self.GetStage()
     if Self.IsCompleted() || Self.IsStageDone(40) || hydroCoreAnalyzedInTerm || rewardsGiven
         stg = 40
@@ -3766,7 +3797,7 @@ Function SyncAllCaliforniaPersistentCoords()
     ftY[11] = 33360.0
     ftZ[11] = 320.0
     ftX[12] = 7500.0
-    ftY[12] = 5540.0
+    ftY[12] = 5500.0
     ftZ[12] = 80.0
     ftX[13] = -3500.0
     ftY[13] = -13460.0
@@ -4089,12 +4120,12 @@ Function SyncAllCaliforniaPersistentCoords()
     ecX[15] = -14200.0
     ecY[15] = -26800.0
     ecZ[15] = 78.0
-    ecX[16] = -3400.0
-    ecY[16] = 30000.0
-    ecZ[16] = 270.0
-    ecX[17] = -1600.0
-    ecY[17] = 28400.0
-    ecZ[17] = 246.0
+    ecX[16] = -3850.0
+    ecY[16] = 29600.0
+    ecZ[16] = 307.0
+    ecX[17] = -1900.0
+    ecY[17] = 28000.0
+    ecZ[17] = 244.0
     ecX[18] = 400.0
     ecY[18] = 27000.0
     ecZ[18] = 238.0
@@ -4157,8 +4188,8 @@ Function SyncAllCaliforniaPersistentCoords()
     ambY[2] = 22280.0
     ambZ[2] = 160.0
     ambFids[3] = 0x000035C3
-    ambX[3] = 7640.0
-    ambY[3] = 5960.0
+    ambX[3] = 5890.0
+    ambY[3] = 5830.0
     ambZ[3] = 80.0
     ambFids[4] = 0x000035CD
     ambX[4] = -1950.0
@@ -4196,15 +4227,15 @@ Function SyncAllCaliforniaPersistentCoords()
     npcZ[0] = 160.0
     npcAng[0] = 180.0
     npcFids[1] = 0x000035C0
-    npcX[1] = 7750.0
-    npcY[1] = 5520.0
+    npcX[1] = 8980.0
+    npcY[1] = 5750.0
     npcZ[1] = 80.0
-    npcAng[1] = 225.0
+    npcAng[1] = 270.0
     npcFids[2] = 0x000035C1
-    npcX[2] = 7210.0
-    npcY[2] = 5520.0
+    npcX[2] = 5950.0
+    npcY[2] = 3650.0
     npcZ[2] = 80.0
-    npcAng[2] = 90.0
+    npcAng[2] = 45.0
     npcFids[3] = 0x000035C7
     npcX[3] = -1650.0
     npcY[3] = -14500.0
@@ -4255,6 +4286,7 @@ Function SyncAllCaliforniaPersistentCoords()
     npcY[9] = -7840.0
     npcZ[9] = 124.0
     npcAng[9] = 210.0
+    ObjectReference ftJk = Game.GetFormFromFile(0x0000351C, "Vault13Chronicles.esp") as ObjectReference
     int nIdx = 0
     while nIdx < 10
         Actor sNpc = Game.GetFormFromFile(npcFids[nIdx], "Vault13Chronicles.esp") as Actor
@@ -4267,11 +4299,13 @@ Function SyncAllCaliforniaPersistentCoords()
             if Math.Abs(sNpc.GetPositionX() - npcX[nIdx]) > 40.0 || Math.Abs(sNpc.GetPositionY() - npcY[nIdx]) > 40.0 || npcPosZ < minAllowedZ || npcPosZ > (npcZ[nIdx] + 18.0)
                 if (nIdx == 8 || nIdx == 9) && ftLh != None
                     sNpc.MoveTo(ftLh, npcX[nIdx] - (-24500.0), npcY[nIdx] - (-7680.0), 2.0, false)
+                elseif (nIdx == 1 || nIdx == 2) && ftJk != None
+                    sNpc.MoveTo(ftJk, npcX[nIdx] - 7500.0, npcY[nIdx] - 5500.0, 0.0, false)
                 else
                     sNpc.SetPosition(npcX[nIdx], npcY[nIdx], npcZ[nIdx])
                 endif
                 sNpc.SetAngle(0.0, 0.0, npcAng[nIdx])
-                sNpc.EvaluatePackage()
+                sNpc.EvaluatePackage(true)
             elseif sNpc.Is3DLoaded()
                 float angDiff = Math.Abs(sNpc.GetAngleZ() - npcAng[nIdx])
                 if angDiff > 35.0 && angDiff < 325.0
@@ -4963,6 +4997,7 @@ Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLo
     ForceAllAct1Aliases()
     californiaCoordsSyncedOnce = false
     SyncAllCaliforniaPersistentCoords()
+    RefreshV11VisitedFurniture()
     UpdateSouthernCaliforniaMapMarkers()
     int stg = Self.GetStage()
     if Self.IsCompleted() || Self.IsStageDone(40) || hydroCoreAnalyzedInTerm || rewardsGiven
@@ -4989,6 +5024,15 @@ Event Terminal.OnMenuItemRun(Terminal akSender, int auiMenuItemID, ObjectReferen
         ReturnPlayerToCommonwealthFromTerminal()
     elseif (akSender == mnemoTermBase || akSender == None) && auiMenuItemID == 4
         ActivateTemporalPortal()
+    elseif (akSender == mnemoTermBase || akSender == overseerTermBase || akSender == None) && (auiMenuItemID == 25 || auiMenuItemID == 26)
+        Quest qInvCfg = Game.GetFormFromFile(0x000D5000, "Vault13Chronicles.esp") as Quest
+        if qInvCfg != None && !qInvCfg.IsRunning()
+            qInvCfg.Start()
+        endif
+        V13MutantInvasionScript invCfgS = qInvCfg as V13MutantInvasionScript
+        if invCfgS != None
+            invCfgS.SetStrict1997InvasionMode(auiMenuItemID == 26)
+        endif
     elseif (akSender == mnemoTermBase || akSender == None) && auiMenuItemID >= 5 && auiMenuItemID <= 11
         V13Act2QuestScript act2Jump = Game.GetFormFromFile(0x00005000, "Vault13Chronicles.esp") as V13Act2QuestScript
         if act2Jump != None
@@ -5441,7 +5485,11 @@ Function CheckSettlementQuestProximity(Actor player, bool inCaliWorld, Cell pCel
         TriggerSettlementProximityStage(0x00009500, 11)
         Quest qShady = Game.GetFormFromFile(0x00009500, "Vault13Chronicles.esp") as Quest
         if qShady != None && (qShady.IsCompleted() || qShady.GetStage() >= 40 || qShady.IsStageDone(40))
-            TriggerSettlementProximityStage(0x00018000, 15)
+            Actor aradeshProx = Game.GetFormFromFile(0x000035A0, "Vault13Chronicles.esp") as Actor
+            Actor tandiProx = Game.GetFormFromFile(0x000035A1, "Vault13Chronicles.esp") as Actor
+            if (aradeshProx == None || (!aradeshProx.IsTalking() && !aradeshProx.IsInDialogueWithPlayer() && player.GetDistance(aradeshProx) >= 2200.0)) && (tandiProx == None || player.GetDistance(tandiProx) >= 2000.0)
+                TriggerSettlementProximityStage(0x00018000, 15)
+            endif
         endif
     endif
 
@@ -5513,5 +5561,35 @@ Function CheckSettlementQuestProximity(Actor player, bool inCaliWorld, Cell pCel
     dy = py + 34400.0
     if dx * dx + dy * dy <= 5760000.0
         TriggerSettlementProximityStage(0x000D4000, 11)
+    endif
+EndFunction
+
+Function RefreshV11VisitedFurniture()
+    Actor player = Game.GetPlayer()
+    WorldSpace v13World = Game.GetFormFromFile(0x00003400, "Vault13Chronicles.esp") as WorldSpace
+    if player == None || v13World == None || player.GetWorldSpace() != v13World
+        return
+    endif
+    ObjectReference subCab = Game.GetFormFromFile(0x00113374, "Vault13Chronicles.esp") as ObjectReference
+    if subCab != None && subCab.Is3DLoaded()
+        if Math.Abs(subCab.GetAngleZ() - 270.0) > 5.0 || Math.Abs(subCab.GetPositionX() - 23788.0) > 5.0
+            subCab.SetPosition(23788.0, -23095.0, 308.0)
+            subCab.SetAngle(0.0, 0.0, 270.0)
+        endif
+    endif
+    Form cabBase = Game.GetFormFromFile(0x00049DA0, "Fallout4.esm")
+    Form rrBase = Game.GetFormFromFile(0x000F397A, "Fallout4.esm")
+    if cabBase != None && rrBase != None
+        ObjectReference cabRef = Game.FindClosestReferenceOfType(cabBase, player.GetPositionX(), player.GetPositionY(), player.GetPositionZ(), 1600.0)
+        if cabRef != None && cabRef.Is3DLoaded() && (Math.Abs(cabRef.GetAngleX()) > 5.0 || Math.Abs(cabRef.GetAngleY()) > 5.0)
+            ObjectReference rrRef = Game.FindClosestReferenceOfType(rrBase, cabRef.GetPositionX(), cabRef.GetPositionY(), cabRef.GetPositionZ(), 800.0)
+            if rrRef != None && rrRef.Is3DLoaded()
+                float angZ = rrRef.GetAngleZ()
+                float c = Math.Cos(angZ)
+                float s = Math.Sin(angZ)
+                cabRef.SetPosition(rrRef.GetPositionX() - 315.0 * c + 148.0 * s, rrRef.GetPositionY() + 315.0 * s + 148.0 * c, rrRef.GetPositionZ())
+                cabRef.SetAngle(0.0, 0.0, angZ)
+            endif
+        endif
     endif
 EndFunction

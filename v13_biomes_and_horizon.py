@@ -752,7 +752,7 @@ def _emit_railway_and_train(
     excl_zones.append((bx1_x, bx1_y, 1100.0))
 
     door_x, door_y = 10760.0, -9010.0
-    pieces.append(HorizonPiece(STAT_RR_BOXCAR_DOOR, door_x, door_y, global_california_height(door_x, door_y) + 8.0, 1.48, 0.12, 0.65, None, None, None, False, "railway"))
+    pieces.append(HorizonPiece(STAT_RR_BOXCAR_DOOR, door_x, door_y, global_california_height(door_x, door_y) + 109.0, 0.04, 1.55, 0.65, None, None, None, False, "railway"))
     cr1_x, cr1_y = 10880.0, -8580.0
     pieces.append(HorizonPiece(STAT_CRATE_ORANGE, cr1_x, cr1_y, global_california_height(cr1_x, cr1_y), 0.04, -0.05, 0.85, None, None, None, False, "railway"))
     cr2_x, cr2_y = 11420.0, -8860.0
@@ -769,7 +769,7 @@ def _emit_railway_and_train(
     # Boxcar #2 overturned on its side as desert tactical cover
     bx2_x, bx2_y = 12550.0, -9120.0
     pieces.append(
-        HorizonPiece(STAT_RR_BOXCAR_02, bx2_x, bx2_y, global_california_height(bx2_x, bx2_y) + 96.0, 1.42, 0.08, 4.82, None, None, None, False, "railway")
+        HorizonPiece(STAT_RR_BOXCAR_02, bx2_x, bx2_y, global_california_height(bx2_x, bx2_y) + 104.0, 0.03, 1.50, 4.82, None, None, None, False, "railway")
     )
     navm_cuts.append(_rotated_aabb(bx2_x, bx2_y, 4.82, -190.0, 190.0, -580.0, 580.0))
     excl_zones.append((bx2_x, bx2_y, 1100.0))

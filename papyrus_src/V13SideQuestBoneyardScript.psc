@@ -140,9 +140,13 @@ Function RefreshBoneyardSettlementLayout()
 
     Form noteBase = Game.GetFormFromFile(0x0000114E, "Vault13Chronicles.esp")
     if noteBase != None
-        ObjectReference noteRef = Game.FindClosestReferenceOfType(noteBase, -2500.0, -30170.0, 40.0, 400.0)
-        if noteRef != None && noteRef.GetContainer() == None
-            noteRef.SetPosition(-2530.0, -30174.0, 96.5)
+        ObjectReference noteRef = Game.FindClosestReferenceOfType(noteBase, -2640.0, -30264.0, 40.0, 500.0)
+        if noteRef != None && noteRef.Is3DLoaded() && noteRef.GetContainer() == None
+            if Math.Abs(noteRef.GetPositionX() + 2750.0) > 25.0 || Math.Abs(noteRef.GetPositionY() + 30354.0) > 25.0 || noteRef.GetPositionZ() < 86.0 || noteRef.GetPositionZ() > 106.0
+                noteRef.SetPosition(-2750.0, -30354.0, 96.5)
+                noteRef.SetAngle(0.0, 0.0, 0.0)
+            endif
+            noteRef.SetMotionType(noteRef.Motion_Keyframed, False)
         endif
     endif
 
@@ -576,7 +580,7 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         SilenceBoneyardActorsExcept(smittyRef as Actor, 0)
         NotifyBoneyardClawRecovered()
         DeliverClawToSmitty()
-    elseif akSender == gabrielRef && (curStage == 25 || curStage == 30 || (bItemDelivered && curStage < 40) || (clawBase != None && player.GetItemCount(clawBase) > 0 && curStage < 40))
+    elseif akSender == gabrielRef && (curStage == 30 || (bItemDelivered && curStage < 40))
         SilenceBoneyardActorsExcept(gabrielRef as Actor, 0)
         if !bItemDelivered
             DeliverClawToSmitty()
@@ -636,11 +640,13 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
             endif
         endif
         SilenceBoneyardActorsExcept(gabrielRef as Actor, 1)
-        if curStage < 25
+        if curStage <= 25
             CancelTimer(92)
             sceneWaitTicks = 0
             StartTimer(1.2, 91)
-            StartTimer(2.0, 94)
+            if curStage < 20
+                StartTimer(2.0, 94)
+            endif
         endif
     elseif akSender == nicoleRef && curStage < 20
         SilenceBoneyardActorsExcept(nicoleRef as Actor, 0)
@@ -661,8 +667,14 @@ Event OnTimer(int aiTimerID)
     if aiTimerID == 91
         Scene introScene = Game.GetFormFromFile(0x00014100, "Vault13Chronicles.esp") as Scene
         Actor gabrielActor = Game.GetFormFromFile(0x000035D4, "Vault13Chronicles.esp") as Actor
-        if Self.IsRunning() && introScene != None && Self.GetStage() < 25
-            if !introScene.IsPlaying() && !Utility.IsInMenuMode() && (gabrielActor == None || (!gabrielActor.IsInDialogueWithPlayer() && !gabrielActor.IsTalking()))
+        if Self.IsRunning() && introScene != None && Self.GetStage() <= 25
+            if Utility.IsInMenuMode() || (gabrielActor != None && (gabrielActor.IsInDialogueWithPlayer() || gabrielActor.IsTalking()))
+                if sceneWaitTicks < 8
+                    sceneWaitTicks += 1
+                    StartTimer(0.6, 91)
+                endif
+            elseif !introScene.IsPlaying()
+                sceneWaitTicks = 0
                 ForceAllBoneyardAliases()
                 SilenceBoneyardActorsExcept(gabrielActor, 1)
                 if Self.IsRunning()
@@ -707,7 +719,15 @@ Event OnTimer(int aiTimerID)
         endif
     elseif aiTimerID == 94
         if Self.GetStage() < 20
-            Self.SetStage(20)
+            Scene sc94Gab = Game.GetFormFromFile(0x00014100, "Vault13Chronicles.esp") as Scene
+            Scene sc94Sm = Game.GetFormFromFile(0x00014101, "Vault13Chronicles.esp") as Scene
+            Actor a94Gab = Game.GetFormFromFile(0x000035D4, "Vault13Chronicles.esp") as Actor
+            Actor a94Sm = Game.GetFormFromFile(0x000035D5, "Vault13Chronicles.esp") as Actor
+            if (sc94Gab != None && sc94Gab.IsPlaying()) || (sc94Sm != None && sc94Sm.IsPlaying()) || Utility.IsInMenuMode() || (a94Gab != None && (a94Gab.IsInDialogueWithPlayer() || a94Gab.IsTalking())) || (a94Sm != None && (a94Sm.IsInDialogueWithPlayer() || a94Sm.IsTalking()))
+                StartTimer(1.0, 94)
+            else
+                Self.SetStage(20)
+            endif
         endif
     elseif aiTimerID == 95
         bMenuJumpBusy = False
@@ -807,6 +827,9 @@ Event OnStageSet(int auiStageID, int auiItemID)
             Self.SetActive(True)
         endif
     elseif auiStageID == 20
+        if Self.IsCompleted() || Self.GetStage() > 20 || Self.IsStageDone(25) || Self.IsStageDone(30) || Self.IsStageDone(40) || bItemDelivered || bRewardGranted
+            return
+        endif
         if IsObjectiveDisplayed(11)
             SetObjectiveCompleted(11, True)
             SetObjectiveDisplayed(11, False, False)

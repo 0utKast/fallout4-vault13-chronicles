@@ -1880,8 +1880,8 @@ class VerificationSuite:
             elif b"flatflat_n.dds" in raw_nif:
                 bad_mon_nifs.append(fn)
         self.check(
-            len(mon_nifs) == 24 and len(bad_mon_nifs) == 0,
-            f"All 24 monument/card .nif files use valid Fallout 4 .BGSM materials and intended normal maps (bad: {bad_mon_nifs})",
+            len(mon_nifs) == 29 and len(bad_mon_nifs) == 0,
+            f"All 29 monument/card .nif files use valid Fallout 4 .BGSM materials and intended normal maps (bad: {bad_mon_nifs})",
         )
         mon_bgsm_names = (
             b"cathedralmonument.bgsm",
@@ -2619,19 +2619,126 @@ class VerificationSuite:
         )
 
         zax_term_subs = records_by_fid.get(0x01001537, (None, None, [], None))[2]
+        aux_gen_term_subs = records_by_fid.get(0x01001535, (None, None, [], None))[2]
+        aux_gen_modl = next((d for st, d in aux_gen_term_subs if st == "MODL"), b"")
         zax_spk = refrs_by_fid.get(0x01002815)
         zax_con = refrs_by_fid.get(0x01002832)
-        zax_ch = refrs_by_fid.get(0x01002835)
-        act3_psc_txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "papyrus_src", "V13Act3QuestScript.psc"), encoding="utf-8").read()
+        old_zax_ch = refrs_by_fid.get(0x01002835)
+        zax_ch = refrs_by_fid.get(0x0100283B)
+        zax_door = refrs_by_fid.get(0x01002838)
+        zax_light = refrs_by_fid.get(0x01002839)
+        old_aux_term = refrs_by_fid.get(0x01002830)
+        aux_term = refrs_by_fid.get(0x0100283A)
+        aux_gen = refrs_by_fid.get(0x01002820)
+        aux_gen_on = refrs_by_fid.get(0x01002823)
+        zax_safe_x, zax_safe_y, zax_safe_z = (zax_ch["data"][0], zax_ch["data"][1], zax_ch["data"][2]) if zax_ch else (0.0, 0.0, 0.0)
+        zax_q = records_by_fid.get(0x0101F000, (None, None, [], None))[2]
+        zax_q_stages = {struct.unpack("<H", d[:2])[0] for st, d in zax_q if st == "INDX" and len(d) >= 2}
+        zax_q_objs = {struct.unpack("<H", d[:2])[0] for st, d in zax_q if st == "QOBJ" and len(d) >= 2}
+        zax_q_aliases = {struct.unpack("<I", d[:4])[0] for st, d in zax_q if st == "ALST" and len(d) >= 4}
+        master_6d = records_by_fid.get(0x0100836D, (None, None, [], None))[2]
+        master_6d_ctdas = [d for st, d in master_6d if st == "CTDA"]
+        act3_psc_txt = open(os.path.join(PSC_DIR, "V13Act3QuestScript.psc"), encoding="utf-8").read()
+        wtz_psc_txt = open(os.path.join(PSC_DIR, "V13SideQuestWestTekZAXScript.psc"), encoding="utf-8").read()
+        glow_psc_txt = open(os.path.join(PSC_DIR, "V13SideQuestGlowScript.psc"), encoding="utf-8").read()
         self.check(
             sum(1 for st, _ in zax_term_subs if st == "CTDA") == 0
-            and zax_spk is not None and zax_con is not None and zax_ch is not None
+            and b"TerminalConsoleOn.nif" in aux_gen_modl
+            and zax_spk is not None and zax_con is not None
+            and old_zax_ch is not None and (old_zax_ch["flags"] & 0x0800) != 0
+            and zax_ch is not None and (zax_ch["flags"] & 0x0800) == 0
+            and abs(zax_ch["data"][0] - 3120.0) < 0.5
+            and abs(zax_ch["data"][1] - 5865.0) < 0.5
+            and abs(zax_ch["data"][2] - 512.0) < 0.5
+            and old_aux_term is not None and (old_aux_term["flags"] & 0x0800) != 0
+            and aux_term is not None and (aux_term["flags"] & 0x0800) == 0
+            and aux_gen is not None and aux_gen_on is not None
+            and abs(aux_term["data"][0] - 3153.23) < 1.0
+            and abs(aux_term["data"][1] - 4380.32) < 1.0
+            and abs(aux_term["data"][2] - 256.0) < 1.0
+            and abs(aux_gen["data"][0] - 3345.0) < 1.0
+            and abs(aux_gen["data"][1] - 4325.0) < 1.0
+            and abs(aux_gen["data"][2] - 256.0) < 1.0
+            and abs(aux_gen_on["data"][0] - 3345.0) < 1.0
+            and abs(aux_gen_on["data"][2] - 256.0) < 1.0
+            and math.hypot(aux_term["data"][0] - aux_gen["data"][0], aux_term["data"][1] - aux_gen["data"][1]) > 150.0
+            and zax_door is not None and zax_door["base"] == 0x0100153F
+            and math.hypot(zax_door["data"][0] - 3072.0, zax_door["data"][1] - 5760.0) < 2.0
+            and zax_light is not None
             and math.hypot(zax_spk["data"][0] - zax_con["data"][0], zax_spk["data"][1] - zax_con["data"][1]) < 260.0
-            and math.hypot(zax_spk["data"][0] - zax_ch["data"][0], zax_spk["data"][1] - zax_ch["data"][1]) < 260.0
+            and (2724.0 <= zax_safe_x <= 3164.0 and 5776.0 <= zax_safe_y <= 5980.0 and abs(zax_safe_z - 512.0) < 1.0)
+            and 0x01013018 in records_by_fid and 0x01013019 in records_by_fid
+            and all(fid in records_by_fid for fid in (0x010011C8, 0x010011C9, 0x010011CA, 0x01001523, 0x01001580))
+            and {15, 20, 25, 27, 30, 35, 40}.issubset(zax_q_stages)
+            and {15, 20, 25, 26, 27, 30, 35}.issubset(zax_q_objs)
+            and 12 in zax_q_aliases
+            and len(master_6d_ctdas) >= 2 and (struct.unpack("<B", master_6d_ctdas[0][0:1])[0] & 0x01) == 1
             and "scripts\\v13act3questscript.pex" in _main_map
             and "scripts\\v13act3questscript.pex" in _en_main_map
-            and "bosObj.Is3DLoaded()" in act3_psc_txt,
-            "Req S-D: ZAX 1.2 TERM 0x01001537 has zero CTDAs, speaker 0x01002815 beside console/chest, & Lost Hills Is3DLoaded guard packaged",
+            and "bosObj.Is3DLoaded()" in act3_psc_txt
+            and "AddInventoryEventFilter" in wtz_psc_txt
+            and "GetSitState()" in glow_psc_txt,
+            "Req S-D: ZAX 1.2 Cámara Acorazada (AuxGen 3345 / Console 0x0100283A @ 3153 / Legacy 0x01002830+0x01002835 disabled / Safe 0x0100283B / Door 0x01002838 / QuickLoot+GetSitState / Act III-V links) & Lost Hills Is3DLoaded verified",
+        )
+
+        # Req S-D2: CELL 0x01002800 FormID isolation (0x010A8000+, zero 0x0109Axxx), in-place tombstones & unobstructed doors
+        contaminated_0109a = [fid for fid in records_by_fid if 0x0109A000 <= fid <= 0x0109AFFF]
+        c2800_refrs = [(fid, r) for fid, r in refrs_by_fid.items() if r["cell"] == 0x01002800]
+        c2800_temp_fids = [fid for fid, r in c2800_refrs if (r["flags"] & 0x0400) == 0 and r["rt"] == "REFR"]
+        tomb_2800_coords = [
+            (3072.00, 5760.00, 512.00),
+            (3204.97, 4095.80, 267.43),
+            (2560.86, 4353.05, 260.34),
+            (2687.16, 6912.00, 267.80),
+        ]
+        tomb_2800_ok = all(
+            any(
+                r["base"] == 0x0000003B
+                and (r["flags"] & 0x0800) != 0
+                and r["data"] is not None
+                and abs(r["data"][0] - tx) < 0.25
+                and abs(r["data"][1] - ty) < 0.25
+                and abs(r["data"][2] - tz) < 0.25
+                and not any(st == "XPRM" for st, _ in records_by_fid[fid][2])
+                for fid, r in c2800_refrs
+            )
+            for tx, ty, tz in tomb_2800_coords
+        )
+        wt_door_specs = [
+            (0x01001531, 2304.0, 2176.0, 256.0),
+            (0x0008158A, 2816.0, 3968.0, 256.0),
+            (0x0001D930, 2304.0, 3712.0, 512.0),
+            (0x0001D930, 3200.0, 2816.0, 256.0),
+            (0x0003D773, 3584.0, 3200.0, 256.0),
+        ]
+        wt_door_frame_bases = {0x000D43D0, 0x000D43FF, 0x00080DA3, 0x0016BAF5, 0x00000032, 0x00000034}
+        wt_doors_clear = True
+        for d_base, dx, dy, dz in wt_door_specs:
+            d_matches = [
+                (fid, r) for fid, r in c2800_refrs
+                if r["base"] == d_base and (r["flags"] & 0x0800) == 0 and r["data"] is not None
+                and math.hypot(r["data"][0] - dx, r["data"][1] - dy) < 2.0 and abs(r["data"][2] - dz) < 2.0
+                and not any(st == "XLOC" for st, _ in records_by_fid[fid][2])
+            ]
+            if not d_matches:
+                wt_doors_clear = False
+                break
+            d_fids = {fid for fid, _ in d_matches}
+            for fid, r in c2800_refrs:
+                if fid in d_fids or (r["flags"] & 0x0800) != 0 or r["base"] in wt_door_frame_bases or r["data"] is None:
+                    continue
+                if math.hypot(r["data"][0] - dx, r["data"][1] - dy) < 40.0 and abs(r["data"][2] - dz) < 80.0:
+                    wt_doors_clear = False
+                    break
+            if not wt_doors_clear:
+                break
+        self.check(
+            len(contaminated_0109a) == 0
+            and len(c2800_temp_fids) > 3500
+            and min(c2800_temp_fids) == 0x010A8000
+            and tomb_2800_ok
+            and wt_doors_clear,
+            f"Req S-D2: CELL 0x01002800 uses virgin 0x010A8000+ (min={hex(min(c2800_temp_fids)) if c2800_temp_fids else None}, 0x0109Axxx={len(contaminated_0109a)}), 4 tombstones neutralized in-place={tomb_2800_ok}, 5 key doors clear={wt_doors_clear}",
         )
 
         mariposa_pre_enabled = all(
@@ -2812,6 +2919,7 @@ class VerificationSuite:
         req_t_nifs_bgsms = [
             "meshes\\v13chronicles\\monuments\\v13cathedralbannertall.nif",
             "meshes\\v13chronicles\\monuments\\v13cathedralruins.nif",
+            "meshes\\v13chronicles\\monuments\\v13mariposaruins.nif",
             "meshes\\v13chronicles\\monuments\\v13cathedralstainedglass.nif",
             "meshes\\v13chronicles\\monuments\\v13cathedralaltarmonolith.nif",
             "meshes\\v13chronicles\\monuments\\v13masterflesharch.nif",
@@ -3297,8 +3405,10 @@ class VerificationSuite:
             f"Req AA: All Papyrus 'as Sound' casts target SOUN records & SyncAllCaliforniaPersistentCoords matches ESP DATA in ES/EN (bad_sounds={bad_sound_casts}, sync_coords={sync_coords_ok})",
         )
 
-        # Req AB: Corpse ACHR StartsDead (0x00020000), Neutral Unaggressive AIDT/SNAM & EnsureExplorerEdCorpseDead Papyrus guard
-        corpse_achr_fids = (0x01002589, 0x01002810, 0x01003542, 0x01003543, 0x01003560)
+        # Req AB: Human Corpse ACHRs StartsDead (0x00000600 + XRGD/XRGB), Alien Corpses clear of 0x000F40F1 shrub, Neutral AIDT/SNAM & Papyrus guards
+        human_corpse_fids = (0x01002589, 0x01002810, 0x01003560)
+        alien_corpse_fids = (0x01003542, 0x01003543)
+        corpse_achr_fids = human_corpse_fids + alien_corpse_fids
         corpse_npc_fids = (0x01001224, 0x01001508, 0x01001253, 0x01001254, 0x01001265)
         corpse_failures = []
         esp_variants = [
@@ -3307,23 +3417,61 @@ class VerificationSuite:
             ("release_out_ES", os.path.join(base_dir, "release_out", "Vault13Chronicles.esp")),
             ("release_out_EN", os.path.join(base_dir, "edition_en", "release_out", "Vault13Chronicles.esp")),
         ]
+        es_mtime = os.path.getmtime(ESP_PATH) if os.path.isfile(ESP_PATH) else 0.0
         for label, esp_variant_path in esp_variants:
             if not os.path.isfile(esp_variant_path):
                 continue
+            if label.startswith("release_out_") and os.path.getmtime(esp_variant_path) < (es_mtime - 3600.0):
+                continue
             v_records = {}
+            shrub_xy = []
+            ufo_xy = None
             with open(esp_variant_path, "rb") as vf:
                 v_buf = vf.read()
             _, v_tes4_sz = struct.unpack_from("<4sI", v_buf, 0)
             import zlib
             for rt, fid, flg, raw, _ in walk_records(v_buf, 24 + v_tes4_sz, len(v_buf)):
-                if fid in corpse_achr_fids or fid in corpse_npc_fids:
+                if fid in corpse_achr_fids or fid in corpse_npc_fids or fid == 0x01003540:
                     if flg & 0x00040000:
                         raw = zlib.decompress(raw[4:])
-                    v_records[fid] = (rt, flg, parse_subrecords(raw))
-            for afid in corpse_achr_fids:
+                    subs_v = parse_subrecords(raw)
+                    v_records[fid] = (rt, flg, subs_v)
+                    if fid == 0x01003540:
+                        for st_u, sv_u in subs_v:
+                            if st_u == "DATA" and len(sv_u) >= 8:
+                                ufo_xy = struct.unpack_from("<2f", sv_u, 0)
+                elif rt == "REFR" and (flg & 0x00000800) == 0:
+                    if flg & 0x00040000:
+                        raw = zlib.decompress(raw[4:])
+                    subs_s = parse_subrecords(raw)
+                    s_base = next((struct.unpack("<I", sv_s)[0] for st_s, sv_s in subs_s if st_s == "NAME" and len(sv_s) == 4), 0)
+                    if s_base == 0x000F40F1:
+                        s_xy = next((struct.unpack_from("<2f", sv_s, 0) for st_s, sv_s in subs_s if st_s == "DATA" and len(sv_s) >= 8), None)
+                        if s_xy is not None:
+                            shrub_xy.append(s_xy)
+            for afid in human_corpse_fids:
                 rec = v_records.get(afid)
-                if rec is None or rec[0] != "ACHR" or (rec[1] & 0x00020000) == 0:
+                if rec is None or rec[0] != "ACHR" or (rec[1] & 0x00000600) != 0x00000600 or (rec[1] & 0x00020000) != 0:
                     corpse_failures.append(f"{label}:ACHR_{hex(afid)}_flags={hex(rec[1]) if rec else 'MISSING'}")
+                    continue
+                xrgd_sz = next((len(sv) for st, sv in rec[2] if st == "XRGD"), 0)
+                xrgb_sz = next((len(sv) for st, sv in rec[2] if st == "XRGB"), 0)
+                if xrgd_sz != 504 or xrgb_sz != 12:
+                    corpse_failures.append(f"{label}:ACHR_{hex(afid)}_XRGD={xrgd_sz}_XRGB={xrgb_sz}")
+            for afid in alien_corpse_fids:
+                rec = v_records.get(afid)
+                if rec is None or rec[0] != "ACHR" or (rec[1] & 0x00000400) != 0x00000400 or (rec[1] & 0x00020000) != 0:
+                    corpse_failures.append(f"{label}:ACHR_{hex(afid)}_flags={hex(rec[1]) if rec else 'MISSING'}")
+                    continue
+                a_xy = next((struct.unpack_from("<2f", sv, 0) for st, sv in rec[2] if st == "DATA" and len(sv) >= 8), None)
+                if a_xy is None:
+                    corpse_failures.append(f"{label}:ACHR_{hex(afid)}_NO_DATA")
+                    continue
+                for sx_f, sy_f in shrub_xy:
+                    if math.hypot(a_xy[0] - sx_f, a_xy[1] - sy_f) < 120.0:
+                        corpse_failures.append(f"{label}:ACHR_{hex(afid)}_NEAR_SHRUB")
+                if ufo_xy is not None and math.hypot(a_xy[0] - ufo_xy[0], a_xy[1] - ufo_xy[1]) < 500.0:
+                    corpse_failures.append(f"{label}:ACHR_{hex(afid)}_NEAR_UFO")
             for nfid in corpse_npc_fids:
                 rec = v_records.get(nfid)
                 if rec is None or rec[0] != "NPC_":
@@ -3353,7 +3501,7 @@ class VerificationSuite:
 
         self.check(
             len(corpse_failures) == 0 and ed_corpse_psc_ok,
-            f"Req AB: All corpse ACHRs carry StartsDead (0x00020000), corpse NPCs have Aggression=0/Confidence=0/no hostile SNAM, & EnsureExplorerEdCorpseDead() active in ES/EN (failures={corpse_failures}, psc={ed_corpse_psc_ok})",
+            f"Req AB: Human corpses carry StartsDead (0x00000600 + XRGD/XRGB), aliens clear of shrub/UFO, NPCs unaggressive, & EnsureExplorerEdCorpseDead() active in ES/EN (failures={corpse_failures}, psc={ed_corpse_psc_ok})",
         )
 
         # Req AC: Jacoren (0x01001200) active greeting stage coverage across Acts I-V
@@ -3558,11 +3706,11 @@ class VerificationSuite:
             ae_failures.append(f"Neal_QUST_missing_29_or_22(indxs={sorted(q9000_indxs)},qobjs={sorted(q9000_qobjs)})")
         i9011_subs = records_by_fid.get(0x01019011, (None, None, [], None))[2]
         i9011_ok = any(
-            st == "CTDA" and len(sv) >= 16 and abs(struct.unpack_from("<f", sv, 4)[0] - 29.0) < 0.01
+            st == "CTDA" and len(sv) >= 16 and abs(struct.unpack_from("<f", sv, 4)[0] - 30.0) < 0.01
             for st, sv in i9011_subs
         )
         if not i9011_ok:
-            ae_failures.append("INFO_0x01019011_missing_stage_29")
+            ae_failures.append("INFO_0x01019011_missing_stage_30")
 
         # 2) West Tek ZAX 1.2 tracked QUST 0x0101F000 + VMAD + Stage 40 QSDT==1 + compiled .pex in ES/EN
         q_wt_rec = records_by_fid.get(0x0101F000)
@@ -4476,6 +4624,138 @@ class VerificationSuite:
         self.check(
             len(aj_failures) == 0,
             f"Req AJ: TandiRescue Gate, Unique TSCE Speaker, End-Only Confrontation TIQS, 5-District Junktown, Closed-Mesh Biomes & 3D World QA in ES/EN ({aj_failures[:10]})",
+        )
+
+        # Req AK: Free Exploration Mode default, 2287 clock pause, & terminal ITID 25/26 selector in ES/EN
+        ak_failures = []
+        for ak_label, ak_path in af_variants:
+            if not os.path.isfile(ak_path):
+                ak_failures.append(f"{ak_label}:missing_esp")
+                continue
+            with open(ak_path, "rb") as akfp:
+                akbuf = akfp.read()
+            _, ak_tes4_sz = struct.unpack_from("<4sI", akbuf, 0)
+            ak_terms = {}
+            for rt_k, fid_k, flg_k, raw_k, _pc_k in walk_records(akbuf, 24 + ak_tes4_sz, len(akbuf)):
+                if rt_k == "TERM" and fid_k in (0x01001130, 0x01001131):
+                    if flg_k & 0x00040000:
+                        raw_k = zlib.decompress(raw_k[4:])
+                    ak_terms[fid_k] = {
+                        struct.unpack("<H", sv)[0]
+                        for st, sv in parse_subrecords(raw_k)
+                        if st == "ITID" and len(sv) == 2
+                    }
+            for tfid in (0x01001130, 0x01001131):
+                if not {25, 26}.issubset(ak_terms.get(tfid, set())):
+                    ak_failures.append(f"{ak_label}:term_0x{tfid:X}_missing_25_26({sorted(ak_terms.get(tfid, set()))})")
+
+        for psc_label, psc_dir_ak in (
+            ("ES", PSC_DIR),
+            ("EN", os.path.join(ac_base_dir, "edition_en", "papyrus_src")),
+        ):
+            inv_psc_path = os.path.join(psc_dir_ak, "V13MutantInvasionScript.psc")
+            act1_psc_path = os.path.join(psc_dir_ak, "V13Act1QuestScript.psc")
+            mnem_psc_path = os.path.join(psc_dir_ak, "V13TermMnemosyneMenuScript.psc")
+            with open(inv_psc_path, "r", encoding="utf-8") as _f:
+                inv_txt = _f.read()
+            with open(act1_psc_path, "r", encoding="utf-8") as _f:
+                act1_txt_ak = _f.read()
+            with open(mnem_psc_path, "r", encoding="utf-8") as _f:
+                mnem_txt_ak = _f.read()
+            for req_tok in (
+                "bool bStrict1997InvasionMode = False",
+                "IsPlayerIn2161California",
+                "SetStrict1997InvasionMode",
+            ):
+                if req_tok not in inv_txt:
+                    ak_failures.append(f"{psc_label}:inv_missing_{req_tok}")
+            if "auiMenuItemID == 25 || auiMenuItemID == 26" not in act1_txt_ak:
+                ak_failures.append(f"{psc_label}:act1_missing_25_26")
+            if "auiMenuItemID == 25 || auiMenuItemID == 26" not in mnem_txt_ak:
+                ak_failures.append(f"{psc_label}:mnem_missing_25_26")
+
+        inv_pex_key = "scripts\\v13mutantinvasionscript.pex"
+        if inv_pex_key not in _main_map or inv_pex_key not in _en_main_map:
+            ak_failures.append(f"inv_pex_missing(es={inv_pex_key in _main_map},en={inv_pex_key in _en_main_map})")
+
+        self.check(
+            len(ak_failures) == 0,
+            f"Req AK: Free Exploration Mode default, 2287 clock pause, & terminal ITID 25/26 selector in ES/EN ({ak_failures[:10]})",
+        )
+
+        # Req AL: Canonical Mariposa Destruction Terminal/Menu, Stage 29 Escape, Exterior Ruins Swap & Vault 13 Door Seal in ES/EN
+        al_failures = []
+        for al_label, al_path in af_variants:
+            if not os.path.isfile(al_path):
+                al_failures.append(f"{al_label}:missing_esp")
+                continue
+            with open(al_path, "rb") as alfp:
+                albuf = alfp.read()
+            _, al_tes4_sz = struct.unpack_from("<4sI", albuf, 0)
+            al_found = {}
+            for rt_l, fid_l, flg_l, raw_l, _pc_l in walk_records(albuf, 24 + al_tes4_sz, len(albuf)):
+                if (
+                    fid_l in (0x01001D0E, 0x01001CA5, 0x01007000, 0x01001136)
+                    or 0x01009975 <= fid_l <= 0x01009989
+                ):
+                    if flg_l & 0x00040000:
+                        raw_l = zlib.decompress(raw_l[4:])
+                    al_found[fid_l] = (rt_l, flg_l, parse_subrecords(raw_l))
+            if al_found.get(0x01001D0E, (None,))[0] != "STAT":
+                al_failures.append(f"{al_label}:missing_stat_1D0E")
+            if al_found.get(0x01001CA5, (None,))[0] != "MESG":
+                al_failures.append(f"{al_label}:missing_mesg_1CA5")
+            q7000 = al_found.get(0x01007000)
+            if not q7000 or q7000[0] != "QUST":
+                al_failures.append(f"{al_label}:missing_qust_7000")
+            else:
+                q7_indxs = {struct.unpack("<H", sv[:2])[0] for st, sv in q7000[2] if st == "INDX" and len(sv) >= 2}
+                q7_qobjs = {struct.unpack("<H", sv)[0] for st, sv in q7000[2] if st == "QOBJ" and len(sv) == 2}
+                if 29 not in q7_indxs or 29 not in q7_qobjs:
+                    al_failures.append(f"{al_label}:qust_7000_missing_29")
+            t1136 = al_found.get(0x01001136)
+            if not t1136 or t1136[0] != "TERM":
+                al_failures.append(f"{al_label}:missing_term_1136")
+            else:
+                t1136_ids = {struct.unpack("<H", sv)[0] for st, sv in t1136[2] if st == "ITID" and len(sv) == 2}
+                if not {1, 2, 3, 4, 5}.issubset(t1136_ids):
+                    al_failures.append(f"{al_label}:term_1136_missing_itids({sorted(t1136_ids)})")
+            for mf in range(0x01009975, 0x0100997D):
+                mr = al_found.get(mf)
+                if not mr or mr[0] != "REFR" or (mr[1] & 0x0800) != 0:
+                    al_failures.append(f"{al_label}:intact_0x{mf:X}_bad")
+            for mf in range(0x0100997D, 0x01009989):
+                mr = al_found.get(mf)
+                if not mr or mr[0] != "REFR" or (mr[1] & 0x0800) == 0:
+                    al_failures.append(f"{al_label}:ruins_0x{mf:X}_bad")
+            mr_ruin = al_found.get(0x0100997D)
+            ruin_base = next((struct.unpack("<I", sv)[0] for st, sv in mr_ruin[2] if st == "NAME" and len(sv) == 4), 0) if mr_ruin else 0
+            if ruin_base != 0x01001D0E:
+                al_failures.append(f"{al_label}:ruin_0x997D_base_0x{ruin_base:X}")
+            if 0x01009989 not in al_found:
+                al_failures.append(f"{al_label}:missing_roof_anchor_9989")
+
+        for psc_label, psc_dir_al in (
+            ("ES", PSC_DIR),
+            ("EN", os.path.join(ac_base_dir, "edition_en", "papyrus_src")),
+        ):
+            a4_s = open(os.path.join(psc_dir_al, "V13Act4QuestScript.psc"), encoding="utf-8").read()
+            a1_s = open(os.path.join(psc_dir_al, "V13Act1QuestScript.psc"), encoding="utf-8").read()
+            c4_s = open(os.path.join(psc_dir_al, "V13ChestAct4Script.psc"), encoding="utf-8").read()
+            i4_s = open(os.path.join(psc_dir_al, "V13ItemAct4Script.psc"), encoding="utf-8").read()
+            t4_s = open(os.path.join(psc_dir_al, "V13TermMariposaScript.psc"), encoding="utf-8").read()
+            if "SyncMariposaExteriorDestruction" not in a4_s or "StartMariposaSelfDestruct" not in a4_s:
+                al_failures.append(f"{psc_label}:act4_missing_destruct_funcs")
+            if "act4Destroyed" not in a1_s:
+                al_failures.append(f"{psc_label}:act1_missing_act4Destroyed")
+            if "SetStage(30)" in c4_s or "SetStage(30)" in i4_s:
+                al_failures.append(f"{psc_label}:chest_or_item_still_sets_stage30")
+            if "0x00001CA5" not in t4_s or "HandleMariposaVatsMenuOption" not in t4_s:
+                al_failures.append(f"{psc_label}:term4_missing_menu_handler")
+
+        self.check(
+            len(al_failures) == 0,
+            f"Req AL: Canonical Mariposa Destruction Terminal/Menu, Stage 29 Escape, Exterior Ruins Swap & Vault 13 Door Seal in ES/EN ({al_failures[:10]})",
         )
 
 

@@ -791,6 +791,10 @@ def copy_shared_dds_textures() -> None:
         "CathedralStainedGlass_d.dds",
         "CathedralAltarRelief_d.dds",
         "MasterVaultPlaque_d.dds",
+        "ShadyGeckRelic_d.dds",
+        "Vault15Blueprint_d.dds",
+        "ShadyExodusMap_d.dds",
+        "ShadyFoundingStele_d.dds",
     ]:
         pairs.append(
             (

@@ -4,24 +4,17 @@ Event OnActivate(ObjectReference akActionRef)
     Actor player = Game.GetPlayer()
     if akActionRef == player
         Quest q = Game.GetFormFromFile(0x00007000, "Vault13Chronicles.esp") as Quest
-        Form mariposaCodes = Game.GetFormFromFile(0x00001114, "Vault13Chronicles.esp")
-        Form report4 = Game.GetFormFromFile(0x00001144, "Vault13Chronicles.esp")
-        if q != None && q.GetStage() >= 20 && q.GetStage() < 30
+        if q != None && q.GetStage() >= 15 && q.GetStage() < 29
             V13Act4QuestScript act4S = q as V13Act4QuestScript
             if act4S != None && !act4S.CanSabotageMariposaVats()
                 act4S.EnforceLieutenantBeforeSabotage()
                 return
             endif
-            if mariposaCodes != None && player.GetItemCount(mariposaCodes) == 0
-                player.AddItem(mariposaCodes, 1, false)
-            endif
-            if report4 != None && player.GetItemCount(report4) == 0
-                player.AddItem(report4, 1, false)
-            endif
-            q.SetStage(30)
             if act4S != None
-                act4S.ArmMariposaSelfDestructCountdown()
+                act4S.GrantMariposaSabotageItems(player)
+                act4S.ForceAllAct4Aliases()
             endif
+            Debug.Notification("[Lieutenant's Vault] Master Encryption Codes acquired. Use them at the Vats Control Console to destroy Mariposa.")
         endif
     endif
 EndEvent
