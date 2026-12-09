@@ -12,7 +12,7 @@
 
 > **🌍 Language Navigation & Direct Downloads / Navegación y Descarga Directa:**
 > - 🎬 **[Watch Showcase Trailer on YouTube / Ver Tráiler en YouTube (`youtu.be/f4HKP1jbSHs`)](https://youtu.be/f4HKP1jbSHs)** *(plus new 4K60 v2.0 bilingual masters in [`KIT_CAMTASIA_TRAILER_V2_EN/`](KIT_CAMTASIA_TRAILER_V2_EN/) & [`KIT_CAMTASIA_TRAILER_V2_ES/`](KIT_CAMTASIA_TRAILER_V2_ES/))*
-> - 🧡 **[Nexus Mods Unified Page (EN & ES Main Files + AR2 Patch — `#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** · 🌐 **[Portal — 0utkast.github.io](https://0utkast.github.io/)**
+> - 🧡 **[Nexus Mods Unified Page (EN & ES Main Files + AR2 Patch — `#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** · 🌐 **[Portal — videotutoriales.com](https://videotutoriales.com/)**
 > - 🇺🇸 **[English Documentation (Features, v2.0 Overhaul, Pip-Boy Worldspace, Status & Installation)](#english-documentation)**
 > - 🇪🇸 **[Documentación en Español (Novedades v2.0, Aportaciones Clave, Estado Actual e Instalación)](#documentación-en-español)**
 > - 📦 **[Download Complete Playable `.zip` Packages (EN & ES) — `v2.0.0 Overhaul`](https://github.com/0utKast/fallout4-vault13-chronicles/releases)**
