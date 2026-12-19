@@ -93,43 +93,54 @@ Function HealNecropolisStateFromCellAndInventory()
     if player == None
         return
     endif
+    Form waterChip = Game.GetFormFromFile(0x00001112, "Vault13Chronicles.esp")
+    Form pumpParts = Game.GetFormFromFile(0x0000111D, "Vault13Chronicles.esp")
+    bool hasChipInInv = (waterChip != None && player.GetItemCount(waterChip) > 0)
+    bool hasPartsInInv = (pumpParts != None && player.GetItemCount(pumpParts) > 0)
     Quest act1Quest = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as Quest
     if act1Quest != None && !act1Quest.IsCompleted() && !act1Quest.IsStageDone(40) && act1Quest.GetStage() > 0 && act1Quest.GetStage() < 40
-        introShown = false
-        v13CrisisResolved = false
-        v13CrisisRewardGiven = false
-        garretIntroDone = false
-        garretArmoryUnlockedNotified = false
-        sewerPasswordFound = false
-        bSewerChamberUnlocked = false
-        ezequielGreeted = false
-        pumpPartsRecovered = false
-        pumpPartsNotified = false
-        necroPumpRepaired = false
-        pumpStateInitialized = false
-        intercomResolved = false
-        harryEvacuated = false
-        harryEvacWalkStarted = false
-        harryEvacPending = false
-        harryCombatStarted = false
-        harryCombatPending = false
-        harrySceneOutcome = 0
-        waterChipExtracted = false
-        chipExtractedNotified = false
-        waterPlantWalkActive = false
-        waterChipInstalledInPlant = false
-        rewardsGiven = false
-        part1EndShown = false
-        lastAppliedAct2Stage = 0
+        if hasChipInInv && !waterChipInstalledInPlant
+            waterChipExtracted = true
+            intercomResolved = true
+        endif
+        if hasPartsInInv
+            pumpPartsRecovered = true
+        endif
+        if !hasChipInInv && !hasPartsInInv && !waterChipExtracted && !necroPumpRepaired
+            introShown = false
+            v13CrisisResolved = false
+            v13CrisisRewardGiven = false
+            garretIntroDone = false
+            garretArmoryUnlockedNotified = false
+            sewerPasswordFound = false
+            bSewerChamberUnlocked = false
+            ezequielGreeted = false
+            pumpPartsRecovered = false
+            pumpPartsNotified = false
+            necroPumpRepaired = false
+            pumpStateInitialized = false
+            intercomResolved = false
+            harryEvacuated = false
+            harryEvacWalkStarted = false
+            harryEvacPending = false
+            harryCombatStarted = false
+            harryCombatPending = false
+            harrySceneOutcome = 0
+            waterChipExtracted = false
+            chipExtractedNotified = false
+            waterPlantWalkActive = false
+            waterChipInstalledInPlant = false
+            rewardsGiven = false
+            part1EndShown = false
+            lastAppliedAct2Stage = 0
+        endif
         return
     endif
-    Form waterChip = Game.GetFormFromFile(0x00001112, "Vault13Chronicles.esp")
-    if waterChip != None && player.GetItemCount(waterChip) > 0 && !waterChipInstalledInPlant
+    if hasChipInInv && !waterChipInstalledInPlant
         waterChipExtracted = true
         intercomResolved = true
     endif
-    Form pumpParts = Game.GetFormFromFile(0x0000111D, "Vault13Chronicles.esp")
-    if pumpParts != None && player.GetItemCount(pumpParts) > 0
+    if hasPartsInInv
         pumpPartsRecovered = true
     endif
     Cell pCell = player.GetParentCell()

@@ -48,6 +48,134 @@ int iAct5CineReadyTicks = 0
 ObjectReference kActiveCreditCardRef = None
 bool bMasterLairExitMigratedV4 = false
 int iExileCineFixRev = 0
+Actor[] kCathedralEvacTeammates
+
+bool Function IsAct2WaterChipCompleted()
+    Quest act2Q = Game.GetFormFromFile(0x00005000, "Vault13Chronicles.esp") as Quest
+    return (act2Q != None && (act2Q.IsCompleted() || act2Q.GetStage() >= 40 || act2Q.IsStageDone(40)))
+EndFunction
+
+Function SnapshotCathedralTeammates()
+    Actor player = Game.GetPlayer()
+    if player == None || !IsPlayerInCathedral(player)
+        return
+    endif
+    Actor[] snap = new Actor[16]
+    int count = 0
+    Actor[] followers = Game.GetPlayerFollowers()
+    if followers != None
+        int fi = 0
+        while fi < followers.Length && count < 16
+            Actor fAct = followers[fi]
+            if fAct != None && fAct != player
+                bool dupF = false
+                int di = 0
+                while di < count
+                    if snap[di] == fAct
+                        dupF = true
+                    endif
+                    di += 1
+                endwhile
+                if !dupF
+                    snap[count] = fAct
+                    count += 1
+                endif
+            endif
+            fi += 1
+        endwhile
+    endif
+    int[] kwFids = new int[3]
+    kwFids[0] = 0x00013794 ; ActorTypeNPC
+    kwFids[1] = 0x00013795 ; ActorTypeCreature
+    kwFids[2] = 0x0002CB73 ; ActorTypeRobot
+    int ki = 0
+    while ki < 3 && count < 16
+        Keyword kw = Game.GetFormFromFile(kwFids[ki], "Fallout4.esm") as Keyword
+        if kw != None
+            ObjectReference[] found = player.FindAllReferencesWithKeyword(kw, 5000.0)
+            if found != None
+                int ri = 0
+                while ri < found.Length && count < 16
+                    Actor cand = found[ri] as Actor
+                    if cand != None && cand != player && cand.IsPlayerTeammate()
+                        bool dupC = false
+                        int dci = 0
+                        while dci < count
+                            if snap[dci] == cand
+                                dupC = true
+                            endif
+                            dci += 1
+                        endwhile
+                        if !dupC
+                            snap[count] = cand
+                            count += 1
+                        endif
+                    endif
+                    ri += 1
+                endwhile
+            endif
+        endif
+        ki += 1
+    endwhile
+    kCathedralEvacTeammates = snap
+EndFunction
+
+Function EvacuateCompanionsFromCathedral()
+    Actor player = Game.GetPlayer()
+    if player == None || IsPlayerInCathedral(player)
+        return
+    endif
+    Cell cathVaultCell = Game.GetFormFromFile(0x00002D00, "Vault13Chronicles.esp") as Cell
+    Cell cathSanctCell = Game.GetFormFromFile(0x00002D80, "Vault13Chronicles.esp") as Cell
+    if cathVaultCell == None && cathSanctCell == None
+        return
+    endif
+    ActorValue hpAV = Game.GetFormFromFile(0x000002D4, "Fallout4.esm") as ActorValue
+    int evacIdx = 0
+    Actor[] followers = Game.GetPlayerFollowers()
+    if followers != None
+        int fi = 0
+        while fi < followers.Length
+            Actor fAct = followers[fi]
+            if fAct != None && fAct != player && !fAct.IsDead()
+                Cell fCell = fAct.GetParentCell()
+                if (cathVaultCell != None && fCell == cathVaultCell) || (cathSanctCell != None && fCell == cathSanctCell)
+                    if hpAV != None && (fAct.IsBleedingOut() || fAct.GetValue(hpAV) < 10.0)
+                        fAct.RestoreValue(hpAV, 9999.0)
+                    endif
+                    fAct.StopCombat()
+                    fAct.MoveTo(player, 90.0 + (evacIdx * 35.0), -90.0, 16.0, true)
+                    fAct.EvaluatePackage()
+                    evacIdx += 1
+                endif
+            endif
+            fi += 1
+        endwhile
+    endif
+    if kCathedralEvacTeammates != None
+        int si = 0
+        while si < kCathedralEvacTeammates.Length
+            Actor sAct = kCathedralEvacTeammates[si]
+            if sAct != None && sAct != player && !sAct.IsDead()
+                Cell sCell = sAct.GetParentCell()
+                if (cathVaultCell != None && sCell == cathVaultCell) || (cathSanctCell != None && sCell == cathSanctCell)
+                    if hpAV != None && (sAct.IsBleedingOut() || sAct.GetValue(hpAV) < 10.0)
+                        sAct.RestoreValue(hpAV, 9999.0)
+                    endif
+                    sAct.StopCombat()
+                    sAct.MoveTo(player, 90.0 + (evacIdx * 35.0), -90.0, 16.0, true)
+                    sAct.EvaluatePackage()
+                    evacIdx += 1
+                endif
+            endif
+            si += 1
+        endwhile
+    endif
+    V13SideQuestJunktownScript junktownS = Game.GetFormFromFile(0x00010000, "Vault13Chronicles.esp") as V13SideQuestJunktownScript
+    if junktownS != None
+        junktownS.SyncDogmeatWithPlayer()
+    endif
+EndFunction
 
 bool Function IsNuclearCountdownActive()
     return bCountdownActive
@@ -1247,6 +1375,7 @@ Function StartCathedralNuclearCountdown(int aiReason)
     endif
     bCountdownActive = true
     iCountdownSecondsLeft = 240
+    SnapshotCathedralTeammates()
     BlowCathedralDisguise()
     StopCathedralScenes(0)
     if (aiReason == 1 || aiReason == 2) && Self.IsObjectiveDisplayed(23)
@@ -1372,6 +1501,9 @@ Function CleanupAct5CinematicSafety(bool abStopMusic)
     bExileEndingCinematicActive = false
     iExileCinePhase = 0
     iAct5CineReadyTicks = 0
+    if bCathedralDetonated
+        EvacuateCompanionsFromCathedral()
+    endif
 EndFunction
 
 Function StartExileEndingCinematic()
@@ -1428,6 +1560,7 @@ Function TriggerCathedralAtomicDetonation()
     endif
 
     SyncCathedralExteriorDestruction(true)
+    EvacuateCompanionsFromCathedral()
 
     if player != None
         Game.ShakeCamera(player, 1.0, 3.5)
@@ -1474,31 +1607,46 @@ Function SetupExileEpilogueActorsAndSeals()
     endif
     bool inExileZone = (pEx != None && ((v13CaveC != None && pCellEx == v13CaveC) || (v13IntC != None && pCellEx == v13IntC) || (caliExW != None && pEx.GetWorldSpace() == caliExW)))
 
+    bool bWaterChipDone = IsAct2WaterChipCompleted()
+    bool bCanSealVault13 = (Self.GetStage() >= 35 && bWaterChipDone)
+
     ObjectReference v13GearDoor = Game.GetFormFromFile(0x00002201, "Vault13Chronicles.esp") as ObjectReference
     if v13GearDoor != None
         if v13GearDoor.IsDisabled()
             v13GearDoor.EnableNoWait()
         endif
         if inExileZone || v13GearDoor.Is3DLoaded()
-            v13GearDoor.SetLockLevel(253)
-            v13GearDoor.Lock(true, false)
+            if bCanSealVault13
+                v13GearDoor.SetLockLevel(253)
+                v13GearDoor.Lock(true, false)
+            elseif v13GearDoor.IsLocked()
+                v13GearDoor.Lock(false, false)
+            endif
         endif
     endif
     ObjectReference v13InnerDoor = Game.GetFormFromFile(0x00002208, "Vault13Chronicles.esp") as ObjectReference
-    if v13InnerDoor != None && Self.GetStage() >= 35
+    if v13InnerDoor != None
         if v13InnerDoor.IsDisabled()
             v13InnerDoor.EnableNoWait()
         endif
         if inExileZone || v13InnerDoor.Is3DLoaded()
-            v13InnerDoor.SetLockLevel(253)
-            v13InnerDoor.Lock(true, false)
+            if bCanSealVault13
+                v13InnerDoor.SetLockLevel(253)
+                v13InnerDoor.Lock(true, false)
+            elseif v13InnerDoor.IsLocked()
+                v13InnerDoor.Lock(false, false)
+            endif
         endif
     endif
     ObjectReference surfDoorSeal = Game.GetFormFromFile(0x00003501, "Vault13Chronicles.esp") as ObjectReference
-    if surfDoorSeal != None && Self.GetStage() >= 38
+    if surfDoorSeal != None
         if inExileZone || surfDoorSeal.Is3DLoaded()
-            surfDoorSeal.SetLockLevel(253)
-            surfDoorSeal.Lock(true, false)
+            if Self.GetStage() >= 38 && bWaterChipDone
+                surfDoorSeal.SetLockLevel(253)
+                surfDoorSeal.Lock(true, false)
+            elseif surfDoorSeal.IsLocked()
+                surfDoorSeal.Lock(false, false)
+            endif
         endif
     endif
     ObjectReference caveDest = Game.GetFormFromFile(0x00002205, "Vault13Chronicles.esp") as ObjectReference
@@ -1659,6 +1807,10 @@ Function CheckTriggerExileEpilogue()
     if act4Done
         if act4Quest != None && act4Stg < 40
             act4Quest.SetStage(40)
+        endif
+        if !IsAct2WaterChipCompleted()
+            SetupExileEpilogueActorsAndSeals()
+            return
         endif
         if Self.GetStage() < 35
             Self.SetStage(35)
@@ -1924,7 +2076,7 @@ Function GrantAct5CompletionRewards()
 EndFunction
 
 Function InterceptVault13ForExileIfNeeded()
-    if Self.GetStage() < 35
+    if Self.GetStage() < 35 || !IsAct2WaterChipCompleted()
         return
     endif
     SetupExileEpilogueActorsAndSeals()
@@ -2633,13 +2785,14 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         endif
         return
     endif
-    if ((akSender == v13GearDoor || (v13InnerDoor != None && akSender == v13InnerDoor)) && Self.GetStage() >= 35) || (v13SurfDoor != None && akSender == v13SurfDoor && Self.GetStage() >= 38)
+    if IsAct2WaterChipCompleted() && (((akSender == v13GearDoor || (v13InnerDoor != None && akSender == v13InnerDoor)) && Self.GetStage() >= 35) || (v13SurfDoor != None && akSender == v13SurfDoor && Self.GetStage() >= 38))
         Debug.Notification("[Vault 13 - May 10, 2162] The toothed steel gear door has been sealed from within. Your legend now belongs to the Wasteland.")
         return
     endif
 
     ObjectReference d2D01 = Game.GetFormFromFile(0x00002D01, "Vault13Chronicles.esp") as ObjectReference
     if d2D01 != None && akSender == d2D01
+        SnapshotCathedralTeammates()
         d2D01.SetLockLevel(0)
         d2D01.Lock(false, false)
         StartTimer(0.35, 1)
@@ -2650,6 +2803,7 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     ObjectReference d2D03 = Game.GetFormFromFile(0x00002D03, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference d2D81 = Game.GetFormFromFile(0x00002D81, "Vault13Chronicles.esp") as ObjectReference
     if (d2D3F != None && akSender == d2D3F) || (d2D03 != None && akSender == d2D03) || (d2D81 != None && akSender == d2D81)
+        SnapshotCathedralTeammates()
         if !bCathedralDetonated
             ObjectReference cathDoor = Game.GetFormFromFile(0x00003509, "Vault13Chronicles.esp") as ObjectReference
             bool wasBlocked = akSender.IsLocked() || (cathDoor != None && (cathDoor.IsLocked() || cathDoor.IsDisabled()))
@@ -2783,6 +2937,8 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
         SyncCathedralExteriorDestruction(false)
         SyncMasterVaultExitAndGates()
         MigrateCathedralSanctuaryLiveSave()
+    elseif bCathedralDetonated
+        EvacuateCompanionsFromCathedral()
     endif
     V13Act1QuestScript act1Unstick5 = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
     if act1Unstick5 != None
@@ -2849,6 +3005,9 @@ Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLo
         if !bCathedralDetonated
             return
         endif
+    endif
+    if bCathedralDetonated
+        EvacuateCompanionsFromCathedral()
     endif
     if Self.GetStage() >= 35
         InterceptVault13ForExileIfNeeded()

@@ -1,0 +1,34 @@
+{
+  "mod_id": 111327,
+  "mod_uid": "4943507469023",
+  "game_domain": "fallout4",
+  "version": "2.0.1",
+  "summary": "Standalone Fallout 1 (1997) recreation in Fallout 4! v2.0.1 Hotfix (save-compatible with v2.0.0): 5-Act campaign, 598 cells, 3D Terrain LOD, 23 POIs, 4 companions, Hub Radio, 1,563+ voices & Lost Hills/explosion/Vault 13 fixes.",
+  "description_file": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\NEXUS_DESCRIPTION_BBCODE.txt",
+  "archive_existing_file": true,
+  "en_file": {
+    "file_id": "8367501",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\Vault13Chronicles_EN_v2.0.1.zip",
+    "name": "Vault 13 Chronicles - English Edition",
+    "description": "Standalone English v2.0.1 Hotfix (save-compatible with v2.0.0). Fixes Lost Hills T-51b rubble clipping, evacuates companions on Mariposa/Cathedral explosions, and safeguards Vault 13 & Water Chip. 1.10.163 + Next-Gen/AE.",
+    "primary": true
+  },
+  "es_file": {
+    "file_id": "8367504",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\CronicasDelRefugio13_ES_v2.0.1.zip",
+    "name": "Cronicas del Refugio 13 - Spanish Edition",
+    "description": "Edicion Espanol v2.0.1 Hotfix (compatible con v2.0.0). Arregla la T-51b de Lost Hills, evacua companeros en explosiones de Mariposa/La Catedral y blinda el sellado del Refugio 13 y el Chip de Agua. Nativa 1.10.163 + Next-Gen/AE.",
+    "primary": false
+  },
+  "optional_files": [],
+  "changelog_lines": [
+    "v2.0.1 Hotfix (100% Save-Compatible with v2.0.0 — EN + ES):",
+    "- [FIX / EN] Lost Hills Level 2 Power Armor Workshop: Neutralized leftover rubble/trash piles (0x01060472, 0x01060475) in-place without shifting FormIDs and centered the T-51b frame (0x01002B42) inside its Power Armor Station (0x01002B41) to eliminate clipping and trapped exits. Also migrates existing v2.0.0 saves automatically if the armor is still at its original spot.",
+    "- [FIX / EN] Companion Evacuation on Underground Explosions: Mariposa Military Base (V13Act4QuestScript) and The Cathedral (V13Act5QuestScript) now snapshot and evacuate all active companions (vanilla, external mod followers, and classic squad), clearing bleedout states upon detonation/collapse so nobody gets stranded inside sealed interiors. Also rescues already-trapped followers on load/location change.",
+    "- [FIX / EN] Vault 13 Seal & Free-Order Water Chip Safeguards: Prevented Vault 13 Exile doors from sealing while Act II (Water Chip) is incomplete (unlocking them if previously sealed before the finale), fixed premature gear-door lock before Mariposa/Cathedral completion, and preserved Water Chip / Pump Parts items and state obtained during free-order exploration prior to completing Act I.",
+    "- [ARREGLO / ES] Taller de Servoarmadura de Lost Hills (Nivel 2): Neutralizados in-place los escombros (0x01060472, 0x01060475) sin desplazar FormIDs y centrada la T-51b (0x01002B42) dentro de su estacion (0x01002B41) para evitar atascos al entrar/salir. Migracion automatica en partidas de v2.0.0 si la armadura sigue en su punto original.",
+    "- [ARREGLO / ES] Evacuacion de companeros en explosiones subterraneas: Mariposa (V13Act4QuestScript) y La Catedral (V13Act5QuestScript) ahora registran y evacuan a todos los companeros activos (vanilla, mods externos y escuadron clasico), curando abatimientos tras la detonacion/derrumbe y rescatando companeros atrapados al cargar o cambiar de zona.",
+    "- [ARREGLO / ES] Proteccion del sellado del Refugio 13 y progreso del Chip de Agua: Evitado el sellado prematuro del Exilio mientras el Acto II (Chip de Agua) siga pendiente, desbloqueando las puertas si estaban cerradas antes del final, y conservado el progreso/objetos del Chip de Agua recogidos en exploracion libre antes de completar el Acto I.",
+    "- [COMPATIBILITY] 100% safe to update over existing v2.0.0 saves. Clean save still required if updating from v0.9.x or v1.0.x (v1.0.6 and v0.9.3 remain available in Old Files)."
+  ]
+}

@@ -21,12 +21,27 @@ MOD_FILES = (
 )
 
 README_EN = """===============================================================================
-VAULT 13 CHRONICLES (2161) - v2.0.0 Complete Campaign & World Overhaul (EN)
+VAULT 13 CHRONICLES (2161) - v2.0.1 Hotfix & Complete World Overhaul (EN)
 15-25+ Hour Recreation of Classic Fallout 1 (1997) Inside Fallout 4
 ===============================================================================
 
-1. WHAT'S NEW IN VERSION 2.0.0 & FULL CAMPAIGN SCOPE
-----------------------------------------------------
+1. WHAT'S NEW IN VERSION 2.0.1 HOTFIX & FULL CAMPAIGN SCOPE
+-----------------------------------------------------------
+v2.0.1 HOTFIX (100% SAVE-COMPATIBLE WITH v2.0.0 SAVES):
+- Lost Hills Level 2 Power Armor Workshop: Removed leftover rubble piles
+  overlapping the T-51b frame and centered the T-51b inside its Power Armor
+  Station so entering/exiting never clips or traps the player (applies live to
+  existing v2.0.0 saves when the armor is still at its original spot).
+- Mariposa & Cathedral Companion Evacuation: Automatically evacuates ALL active
+  companions (vanilla, external mod companions, and the 4 classic companions)
+  out of Mariposa Military Base and The Cathedral upon detonation/collapse,
+  healing bleedout states so nobody is left trapped in sealed interiors. Also
+  retroactively rescues stranded followers on load/location change in v2.0.0.
+- Free-Order Vault 13 Seal & Water Chip Safeguards: Prevents Vault 13's Exile
+  door seal from triggering prematurely while Act II (Water Chip) is still
+  incomplete (and ensures Act II Water Chip progress/items obtained during
+  free-order exploration are preserved instead of reset before Act I finishes).
+
 Vault 13 Chronicles is a 100% standalone, dependency-free recreation of the
 classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4, offering
 15-25+ hours of multi-path RPG gameplay, quests, companions, and exploration:
@@ -76,13 +91,14 @@ classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4, offering
 - Native compatibility with BOTH Fallout 4 1.10.163 (Pre-Next-Gen / GOG) AND
   1.10.980+ (Next-Gen / Anniversary Edition): HEDR v1.00 header & BTDX v1 BA2
   archives (GNRL v1 & DX10 v1).
-- IMPORTANT — CLEAN SAVE REQUIRED: Because v2.0.0 expands the exterior grid to
-  576 cells (24x24) with 22 interiors, rebuilds Junktown into 5 spacious
-  districts, and adjusts terrain plateaus (which Fallout 4 bakes into .fos
-  savegames), v2.0.0 CANNOT continue mid-playthrough from v0.9.x or v1.0.x
-  saves. Start v2.0.0 on a clean Fallout 4 save (without prior Vault 13
-  Chronicles history). Both v1.0.6 and v0.9.3 (EN & ES) remain downloadable in
-  Nexus Mods "Old Files" so ongoing runs can finish safely.
+- IMPORTANT — SAVE COMPATIBILITY: v2.0.1 is 100% safe to update over existing
+  v2.0.0 saves. Because the v2.0.x branch expands the exterior grid to 576
+  cells (24x24) with 22 interiors, rebuilds Junktown into 5 spacious districts,
+  and adjusts terrain plateaus (which Fallout 4 bakes into .fos savegames),
+  v2.0.x CANNOT continue mid-playthrough from v0.9.x or v1.0.x saves. Start
+  v2.0.1 on a clean Fallout 4 save (without prior v0.9.x/v1.0.x history). Both
+  v1.0.6 and v0.9.3 (EN & ES) remain downloadable in Nexus Mods "Old Files" so
+  ongoing runs can finish safely.
 
 3. INSTALLATION (VORTEX / MOD ORGANIZER 2 OR MANUAL)
 -----------------------------------------------------
@@ -98,6 +114,7 @@ northwest of Vault 111 / Sanctuary Hills.
 4. OPEN PERMISSIONS & CREDITS (MIT LICENSE)
 --------------------------------------------
 Author: 0utKast (https://github.com/0utKast/fallout4-vault13-chronicles)
+Portal: https://videotutoriales.com/
 Base Engine & Assets: Bethesda Game Studios (Fallout4.esm)
 1997 Lore Inspiration: Interplay Productions (Tim Cain, Leonard Boyarsky,
 Jason Anderson, Chris Taylor, Mark O'Green, Scott Campbell & original team).
@@ -106,12 +123,28 @@ No original 1997 Fallout files are included. 100% Free & Open Permissions.
 """
 
 README_ES = """===============================================================================
-CRÓNICAS DEL REFUGIO 13 (2161) - v2.0.0 Campaña Completa y Gran Reforma (ES)
+CRÓNICAS DEL REFUGIO 13 (2161) - v2.0.1 Hotfix y Gran Reforma (ES)
 Recreación Autónoma de 15-25+ Horas de Fallout 1 (1997) en Fallout 4
 ===============================================================================
 
-1. NOVEDADES DE LA VERSIÓN 2.0.0 Y ALCANCE COMPLETO
---------------------------------------------------
+1. NOVEDADES DE LA VERSIÓN 2.0.1 HOTFIX Y ALCANCE COMPLETO
+----------------------------------------------------------
+HOTFIX v2.0.1 (100% COMPATIBLE CON PARTIDAS GUARDADAS DE v2.0.0):
+- Taller de Servoarmadura de Lost Hills (Nivel 2): Retirados los escombros
+  heredados que atravesaban la T-51b y centrada la armadura dentro de su
+  estación para evitar atascos al entrar o salir (se aplica en vivo a partidas
+  de v2.0.0 si la armadura sigue en su ubicación original).
+- Evacuación de compañeros en Mariposa y La Catedral: Evacúa automáticamente a
+  TODOS los compañeros activos (vanilla, mods externos y los 4 clásicos) fuera
+  de Mariposa y La Catedral al detonar o derrumbarse la instalación, curando
+  estados de abatimiento para evitar que queden atrapados en interiores
+  sellados. También rescata compañeros ya atrapados al cargar o cambiar de
+  zona en partidas v2.0.0.
+- Protección del sellado del Refugio 13 y progreso del Chip de Agua: Evita que
+  el sellado de la compuerta del Exilio se active de forma prematura si el Acto
+  II (Chip de Agua) sigue pendiente, y conserva el progreso/objetos del Chip de
+  Agua obtenidos explorando por libre antes de cerrar el Acto I.
+
 Crónicas del Refugio 13 es una recreación 100% autónoma y sin dependencias de
 Fallout 1 (1997) en Fallout 4 (Actos I-V y Exilio del 10 de mayo de 2162), con
 entre 15 y más de 25 horas de campaña RPG multi-vía y exploración libre:
@@ -158,12 +191,13 @@ entre 15 y más de 25 horas de campaña RPG multi-vía y exploración libre:
   CERO DLCs, CERO F4SE y CERO dependencias externas.
 - Nativa en AMBAS generaciones: Fallout 4 1.10.163 (GOG / Pre-Next-Gen) y
   1.10.980+ (Next-Gen / AE) — cabecera HEDR v1.00 y BA2 BTDX v1 (GNRL/DX10 v1).
-- IMPORTANTE — REQUIERE PARTIDA LIMPIA: Al ampliar el mundo exterior a 576
+- IMPORTANTE — COMPATIBILIDAD DE PARTIDAS: v2.0.1 es 100% compatible para
+  actualizar partidas guardadas de v2.0.0. Al ampliar el mundo exterior a 576
   celdas (24x24) con 22 interiores, reconstruir Junktown en 5 distritos y
   reajustar mesetas topográficas (coordenadas que Fallout 4 hornea en .fos),
-  v2.0.0 NO es compatible para continuar guardados previos de v0.9.x ni v1.0.x.
-  Inicia v2.0.0 desde una partida limpia sin historial previo del mod. Las
-  versiones v1.0.6 y v0.9.3 (ES y EN) siguen disponibles en «Old Files» de
+  la rama v2.0.x NO es compatible para continuar guardados previos de v0.9.x ni
+  v1.0.x. Inicia v2.0.1 desde una partida limpia sin historial de v0.9.x/v1.0.x.
+  Las versiones v1.0.6 y v0.9.3 (ES y EN) siguen disponibles en «Old Files» de
   Nexus Mods para que puedas finalizar campañas en curso sin perder progreso.
 
 3. INSTALACIÓN (VORTEX / MOD ORGANIZER 2 O MANUAL)
@@ -180,6 +214,7 @@ Vault-Tec, al noroeste del Refugio 111 / Sanctuary Hills.
 4. PERMISOS 100% ABIERTOS Y CRÉDITOS (LICENCIA MIT)
 ---------------------------------------------------
 Autor: 0utKast (https://github.com/0utKast/fallout4-vault13-chronicles)
+Portal: https://videotutoriales.com/
 Motor y Activos Base: Bethesda Game Studios (Fallout4.esm)
 Inspiración y Lore 1997: Interplay Productions (Tim Cain, Leonard Boyarsky,
 Jason Anderson, Chris Taylor, Mark O'Green, Scott Campbell y equipo original).
@@ -214,8 +249,8 @@ def build_zip(src_dir: str, zip_path: str, readme_name: str, readme_body: str) -
 
 
 def main() -> None:
-    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.0.zip")
-    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.0.zip")
+    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.1.zip")
+    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.1.zip")
     build_zip(EN_BUILD_DIR, en_zip, "README_EN.txt", README_EN)
     build_zip(ES_BUILD_DIR, es_zip, "LEEME_ES.txt", README_ES)
 

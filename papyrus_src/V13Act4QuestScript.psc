@@ -22,6 +22,122 @@ int iMariposaCinePhase = 0
 InputEnableLayer kMariposaCineLayer
 int iMariposaSirenInstance = -1
 int iMariposaReadyTicks = 0
+Actor[] kMariposaEvacTeammates
+
+Function SnapshotMariposaTeammates()
+    Actor player = Game.GetPlayer()
+    if player == None || !IsPlayerInMariposa(player)
+        return
+    endif
+    Actor[] snap = new Actor[16]
+    int count = 0
+    Actor[] followers = Game.GetPlayerFollowers()
+    if followers != None
+        int fi = 0
+        while fi < followers.Length && count < 16
+            Actor fAct = followers[fi]
+            if fAct != None && fAct != player
+                bool dupF = false
+                int di = 0
+                while di < count
+                    if snap[di] == fAct
+                        dupF = true
+                    endif
+                    di += 1
+                endwhile
+                if !dupF
+                    snap[count] = fAct
+                    count += 1
+                endif
+            endif
+            fi += 1
+        endwhile
+    endif
+    int[] kwFids = new int[3]
+    kwFids[0] = 0x00013794 ; ActorTypeNPC
+    kwFids[1] = 0x00013795 ; ActorTypeCreature
+    kwFids[2] = 0x0002CB73 ; ActorTypeRobot
+    int ki = 0
+    while ki < 3 && count < 16
+        Keyword kw = Game.GetFormFromFile(kwFids[ki], "Fallout4.esm") as Keyword
+        if kw != None
+            ObjectReference[] found = player.FindAllReferencesWithKeyword(kw, 5000.0)
+            if found != None
+                int ri = 0
+                while ri < found.Length && count < 16
+                    Actor cand = found[ri] as Actor
+                    if cand != None && cand != player && cand.IsPlayerTeammate()
+                        bool dupC = false
+                        int dci = 0
+                        while dci < count
+                            if snap[dci] == cand
+                                dupC = true
+                            endif
+                            dci += 1
+                        endwhile
+                        if !dupC
+                            snap[count] = cand
+                            count += 1
+                        endif
+                    endif
+                    ri += 1
+                endwhile
+            endif
+        endif
+        ki += 1
+    endwhile
+    kMariposaEvacTeammates = snap
+EndFunction
+
+Function EvacuateCompanionsFromMariposa()
+    Actor player = Game.GetPlayer()
+    if player == None || IsPlayerInMariposa(player)
+        return
+    endif
+    Cell mariposaCell = Game.GetFormFromFile(0x00002C00, "Vault13Chronicles.esp") as Cell
+    if mariposaCell == None
+        return
+    endif
+    ActorValue hpAV = Game.GetFormFromFile(0x000002D4, "Fallout4.esm") as ActorValue
+    int evacIdx = 0
+    Actor[] followers = Game.GetPlayerFollowers()
+    if followers != None
+        int fi = 0
+        while fi < followers.Length
+            Actor fAct = followers[fi]
+            if fAct != None && fAct != player && !fAct.IsDead() && fAct.GetParentCell() == mariposaCell
+                if hpAV != None && (fAct.IsBleedingOut() || fAct.GetValue(hpAV) < 10.0)
+                    fAct.RestoreValue(hpAV, 9999.0)
+                endif
+                fAct.StopCombat()
+                fAct.MoveTo(player, 90.0 + (evacIdx * 35.0), -90.0, 16.0, true)
+                fAct.EvaluatePackage()
+                evacIdx += 1
+            endif
+            fi += 1
+        endwhile
+    endif
+    if kMariposaEvacTeammates != None
+        int si = 0
+        while si < kMariposaEvacTeammates.Length
+            Actor sAct = kMariposaEvacTeammates[si]
+            if sAct != None && sAct != player && !sAct.IsDead() && sAct.GetParentCell() == mariposaCell
+                if hpAV != None && (sAct.IsBleedingOut() || sAct.GetValue(hpAV) < 10.0)
+                    sAct.RestoreValue(hpAV, 9999.0)
+                endif
+                sAct.StopCombat()
+                sAct.MoveTo(player, 90.0 + (evacIdx * 35.0), -90.0, 16.0, true)
+                sAct.EvaluatePackage()
+                evacIdx += 1
+            endif
+            si += 1
+        endwhile
+    endif
+    V13SideQuestJunktownScript junktownS = Game.GetFormFromFile(0x00010000, "Vault13Chronicles.esp") as V13SideQuestJunktownScript
+    if junktownS != None
+        junktownS.SyncDogmeatWithPlayer()
+    endif
+EndFunction
 
 Function ForceQuestAlias(int aiAliasID, int aiFormID)
     ObjectReference targetRef = Game.GetFormFromFile(aiFormID, "Vault13Chronicles.esp") as ObjectReference
@@ -506,6 +622,7 @@ Function StartMariposaSelfDestruct(int aiSeconds, bool abSilent)
     Actor player = Game.GetPlayer()
     bCountdownActive = true
     iCountdownSecondsLeft = aiSeconds
+    SnapshotMariposaTeammates()
     if !Self.IsRunning()
         Self.Start()
     endif
@@ -602,6 +719,7 @@ Function CleanupMariposaCinematicSafety()
     bMariposaCinematicActive = false
     iMariposaCinePhase = 0
     iMariposaReadyTicks = 0
+    EvacuateCompanionsFromMariposa()
 EndFunction
 
 Function TriggerMariposaDestructionFinale()
@@ -633,6 +751,7 @@ Function TriggerMariposaDestructionFinale()
         return
     endif
     SyncMariposaExteriorDestruction(true)
+    EvacuateCompanionsFromMariposa()
     V13Act1QuestScript act1Fin = Game.GetFormFromFile(0x00004000, "Vault13Chronicles.esp") as V13Act1QuestScript
     if act1Fin != None
         act1Fin.SyncVault13ExpeditionDoors()
@@ -716,6 +835,14 @@ Function RegisterPlayerEvents()
     if vatsTerm != None
         RegisterForRemoteEvent(vatsTerm, "OnMenuItemRun")
     endif
+    ObjectReference d2C01Reg = Game.GetFormFromFile(0x00002C01, "Vault13Chronicles.esp") as ObjectReference
+    if d2C01Reg != None
+        RegisterForRemoteEvent(d2C01Reg, "OnActivate")
+    endif
+    ObjectReference d2C03Reg = Game.GetFormFromFile(0x00002C03, "Vault13Chronicles.esp") as ObjectReference
+    if d2C03Reg != None
+        RegisterForRemoteEvent(d2C03Reg, "OnActivate")
+    endif
 EndFunction
 
 Event Terminal.OnMenuItemRun(Terminal akSender, int auiMenuItemID, ObjectReference akTerminalRef)
@@ -757,6 +884,12 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
     ObjectReference louRef = Game.GetFormFromFile(0x00002C11, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference pal1Ref = Game.GetFormFromFile(0x00002C36, "Vault13Chronicles.esp") as ObjectReference
     ObjectReference pal2Ref = Game.GetFormFromFile(0x00002C37, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference d2C01 = Game.GetFormFromFile(0x00002C01, "Vault13Chronicles.esp") as ObjectReference
+    ObjectReference d2C03 = Game.GetFormFromFile(0x00002C03, "Vault13Chronicles.esp") as ObjectReference
+    if (d2C01 != None && akSender == d2C01) || (d2C03 != None && akSender == d2C03)
+        SnapshotMariposaTeammates()
+        return
+    endif
     if akSender == captiveRef
         Actor capAct = captiveRef as Actor
         if capAct != None && !capAct.IsDead()
@@ -1353,6 +1486,7 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
     if !bCountdownActive && !IsPlayerInMariposa(pLoad) && (bMariposaCollapsed || Self.IsCompleted() || Self.GetStage() >= 30 || Self.IsStageDone(40))
         bMariposaCollapsed = true
         SyncMariposaExteriorDestruction(true)
+        EvacuateCompanionsFromMariposa()
     elseif !bMariposaCollapsed
         SyncMariposaExteriorDestruction(false)
     endif
@@ -1384,6 +1518,7 @@ Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLo
         if bMariposaCollapsed || (!bCountdownActive && (Self.IsCompleted() || Self.GetStage() >= 30 || Self.IsStageDone(40)))
             bMariposaCollapsed = true
             SyncMariposaExteriorDestruction(true)
+            EvacuateCompanionsFromMariposa()
         else
             SyncMariposaExteriorDestruction(false)
         endif
@@ -1462,6 +1597,7 @@ Event OnTimer(int aiTimerID)
                 endif
                 ObjectReference extExit = Game.GetFormFromFile(0x00009940, "Vault13Chronicles.esp") as ObjectReference
                 if extExit != None
+                    SnapshotMariposaTeammates()
                     player.MoveTo(extExit, 0.0, 0.0, 8.0, true)
                 endif
             endif

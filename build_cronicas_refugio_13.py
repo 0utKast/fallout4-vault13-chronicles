@@ -27639,6 +27639,7 @@ def build_esp_file(
             is_scripted_trigger = (
                 base_fid_c in scripted_trigger_bases
                 or (cell_fid == 0x01002D80 and rfid_c in (0x0017FC7C, 0x001A5964))  # RRSecretDoorBrick01 Havok CollisionMarkers blocking crypt tunnels
+                or (cell_fid == 0x01002B00 and rfid_c in (0x001BE5FE, 0x001BE601))  # SteamTBrickpileLarge03 & TrashClump03_nochunks overlapping Lost Hills L2 Power Armor workshop
                 or (cell_fid == 0x01002800 and rfid_c in (0x00098364, 0x001F04C3, 0x001F04C2, 0x001766FA))  # Vanilla Vault HitDoorSm01 & leftover door CollisionMarkers neutralized in-place as disabled XMarkers
                 or (
                     cell_fid != 0x01002000
@@ -30380,7 +30381,7 @@ def build_esp_file(
     for o_fid, o_base, o_pos in [
         (0x01002B40, 0x01001542, (-685.0, 155.0, 7.4, 0.0, 0.0, 0.0)),        # Nivel 1: Arcón de Suministros
         (0x01002B41, 0x00157FEB, (1205.6, -468.5, -208.8, 0.0, 0.0, 4.7124)),  # Nivel 2: Estación de Servoarmaduras
-        (0x01002B42, 0x00108EA0, (1199.8, -284.5, -217.6, 0.0, 0.0, 4.7124)),  # Nivel 2: Servoarmadura T-51b Completa
+        (0x01002B42, 0x00108EA0, (1214.5, -468.5, -207.5, 0.0, 0.0, 4.7124)),  # Nivel 2: Servoarmadura T-51b Completa (centrada en estación)
         (0x01002B49, 0x0001BA47, (-776.0, 2610.0, -249.6836, 0.0, 0.0, 4.462459)),
     ]:
         pers_2b00.extend(

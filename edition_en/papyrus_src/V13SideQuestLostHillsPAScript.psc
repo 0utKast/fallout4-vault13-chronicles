@@ -137,6 +137,14 @@ Function ActivateBrotherhoodStage20()
 EndFunction
 
 Function SyncPowerArmorFrameLock()
+    ObjectReference rubbleRef1 = Game.GetFormFromFile(0x00060472, "Vault13Chronicles.esp") as ObjectReference
+    if rubbleRef1 != None && !rubbleRef1.IsDisabled()
+        rubbleRef1.DisableNoWait()
+    endif
+    ObjectReference rubbleRef2 = Game.GetFormFromFile(0x00060475, "Vault13Chronicles.esp") as ObjectReference
+    if rubbleRef2 != None && !rubbleRef2.IsDisabled()
+        rubbleRef2.DisableNoWait()
+    endif
     ObjectReference paRef = Game.GetFormFromFile(0x00002B42, "Vault13Chronicles.esp") as ObjectReference
     Actor player = Game.GetPlayer()
     if paRef == None
@@ -144,6 +152,13 @@ Function SyncPowerArmorFrameLock()
     endif
     if paRef.IsDisabled()
         paRef.EnableNoWait()
+    endif
+    Cell lhCellPa = Game.GetFormFromFile(0x00002B00, "Vault13Chronicles.esp") as Cell
+    if lhCellPa != None && paRef.GetParentCell() == lhCellPa && paRef.Is3DLoaded()
+        if Math.Abs(paRef.GetPositionX() - 1199.8) < 85.0 && Math.Abs(paRef.GetPositionY() - (-284.5)) < 85.0
+            paRef.SetPosition(1214.5, -468.5, -207.5)
+            paRef.SetAngle(0.0, 0.0, 270.0)
+        endif
     endif
     if Self.IsCompleted() || Self.GetStage() >= 40 || Self.IsStageDone(40) || bRewardGranted
         paRef.BlockActivation(False, False)
