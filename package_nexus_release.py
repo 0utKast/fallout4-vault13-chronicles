@@ -21,13 +21,27 @@ MOD_FILES = (
 )
 
 README_EN = """===============================================================================
-VAULT 13 CHRONICLES (2161) - v2.0.1 Hotfix & Complete World Overhaul (EN)
+VAULT 13 CHRONICLES (2161) - v2.0.2 Structural Cleanup & Complete Overhaul (EN)
 15-25+ Hour Recreation of Classic Fallout 1 (1997) Inside Fallout 4
 ===============================================================================
 
-1. WHAT'S NEW IN VERSION 2.0.1 HOTFIX & FULL CAMPAIGN SCOPE
------------------------------------------------------------
-v2.0.1 HOTFIX (100% SAVE-COMPATIBLE WITH v2.0.0 SAVES):
+1. WHAT'S NEW IN VERSION 2.0.2 & FULL CAMPAIGN SCOPE
+----------------------------------------------------
+v2.0.2 STRUCTURAL CLEANUP (100% SAVE-COMPATIBLE WITH v2.0.0 & v2.0.1 SAVES):
+- Full Creation Kit & xEdit Structural Cleanup (ZERO FormID shifts!):
+  Reordered subrecords to canonical Fallout4.esm layout across QUST, TERM,
+  INFO, WEAP, ACTI, and WRLD; stripped raw 4-byte localized string residues
+  (STAT/ACTI/LIGH/MGEF/ARMO) and unresolved DLC06 Door Links/MNAM entries from
+  cloned Vault 12 NAVM (0x01002AFF); added missing TES4 INCC, STAT DNAM, and
+  FACT VENV; restored PACK PKDT Type (0x12) & PSDT Month (0x00); symmetrized
+  V13TugPacifistFaction reactions; added missing NAVM 0x01002740 to NAVI and
+  fixed NAVI (cx, cy) coordinate order; made all exterior/skirt CELL EDIDs
+  CK-unique; promoted XMarker refs (0x0000003B) to Persistent GRUP 8; populated
+  California LCTN LCEC cell lists; and clamped light XRDS deltas so effective
+  radii stay >= 20.0. Cleared 6,088 xDump findings down to 0 errors, 0 warnings,
+  and 0 hints (only vanilla-parity xEdit 4.1.5s NPC_ NAM7 notices remain).
+
+v2.0.1 HOTFIX (INCLUDED):
 - Lost Hills Level 2 Power Armor Workshop: Removed leftover rubble piles
   overlapping the T-51b frame and centered the T-51b inside its Power Armor
   Station so entering/exiting never clips or traps the player (applies live to
@@ -91,14 +105,14 @@ classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4, offering
 - Native compatibility with BOTH Fallout 4 1.10.163 (Pre-Next-Gen / GOG) AND
   1.10.980+ (Next-Gen / Anniversary Edition): HEDR v1.00 header & BTDX v1 BA2
   archives (GNRL v1 & DX10 v1).
-- IMPORTANT — SAVE COMPATIBILITY: v2.0.1 is 100% safe to update over existing
-  v2.0.0 saves. Because the v2.0.x branch expands the exterior grid to 576
-  cells (24x24) with 22 interiors, rebuilds Junktown into 5 spacious districts,
-  and adjusts terrain plateaus (which Fallout 4 bakes into .fos savegames),
-  v2.0.x CANNOT continue mid-playthrough from v0.9.x or v1.0.x saves. Start
-  v2.0.1 on a clean Fallout 4 save (without prior v0.9.x/v1.0.x history). Both
-  v1.0.6 and v0.9.3 (EN & ES) remain downloadable in Nexus Mods "Old Files" so
-  ongoing runs can finish safely.
+- IMPORTANT — SAVE COMPATIBILITY: v2.0.2 is 100% safe to update over existing
+  v2.0.0 and v2.0.1 saves (zero FormID shifts). Because the v2.0.x branch
+  expands the exterior grid to 576 cells (24x24) with 22 interiors, rebuilds
+  Junktown into 5 spacious districts, and adjusts terrain plateaus (which
+  Fallout 4 bakes into .fos savegames), v2.0.x CANNOT continue mid-playthrough
+  from v0.9.x or v1.0.x saves. Start v2.0.2 on a clean Fallout 4 save (without
+  prior v0.9.x/v1.0.x history). Both v1.0.6 and v0.9.3 (EN & ES) remain
+  downloadable in Nexus Mods "Old Files" so ongoing runs can finish safely.
 
 3. INSTALLATION (VORTEX / MOD ORGANIZER 2 OR MANUAL)
 -----------------------------------------------------
@@ -123,13 +137,28 @@ No original 1997 Fallout files are included. 100% Free & Open Permissions.
 """
 
 README_ES = """===============================================================================
-CRÓNICAS DEL REFUGIO 13 (2161) - v2.0.1 Hotfix y Gran Reforma (ES)
+CRÓNICAS DEL REFUGIO 13 (2161) - v2.0.2 Limpieza Estructural y Gran Reforma (ES)
 Recreación Autónoma de 15-25+ Horas de Fallout 1 (1997) en Fallout 4
 ===============================================================================
 
-1. NOVEDADES DE LA VERSIÓN 2.0.1 HOTFIX Y ALCANCE COMPLETO
-----------------------------------------------------------
-HOTFIX v2.0.1 (100% COMPATIBLE CON PARTIDAS GUARDADAS DE v2.0.0):
+1. NOVEDADES DE LA VERSIÓN 2.0.2 Y ALCANCE COMPLETO
+----------------------------------------------------
+LIMPIEZA ESTRUCTURAL v2.0.2 (100% COMPATIBLE CON PARTIDAS DE v2.0.0 Y v2.0.1):
+- Limpieza estructural completa para Creation Kit y xEdit (CERO cambios de FormID):
+  Reordenados subregistros al esquema canónico de Fallout4.esm en QUST, TERM,
+  INFO, WEAP, ACTI y WRLD; eliminados restos lstring de 4 bytes sin usar
+  (STAT/ACTI/LIGH/MGEF/ARMO) y enlaces/MNAM DLC06 sin resolver en NAVM
+  0x01002AFF; añadidos TES4 INCC, STAT DNAM y FACT VENV; restaurados PACK PKDT
+  Type (0x12) y PSDT Month (0x00); simetrizadas las relaciones de facción de
+  V13TugPacifistFaction; registrado NAVM 0x01002740 en NAVI y corregido el
+  orden (cx, cy); EDIDs únicos para Creation Kit en todas las celdas exteriores
+  y de faldón; XMarkers (0x0000003B) promovidos a GRUP 8 persistente; listas
+  LCEC pobladas en las ubicaciones LCTN de California; y ajustados deltas XRDS
+  de luces para radio efectivo >= 20.0. De 6.088 hallazgos en xDump a 0 errores,
+  0 advertencias y 0 avisos de luz (solo avisos NAM7 de esquema xEdit 4.1.5s
+  iguales que en Fallout4.esm).
+
+HOTFIX v2.0.1 (INCLUIDO):
 - Taller de Servoarmadura de Lost Hills (Nivel 2): Retirados los escombros
   heredados que atravesaban la T-51b y centrada la armadura dentro de su
   estación para evitar atascos al entrar o salir (se aplica en vivo a partidas
@@ -191,14 +220,15 @@ entre 15 y más de 25 horas de campaña RPG multi-vía y exploración libre:
   CERO DLCs, CERO F4SE y CERO dependencias externas.
 - Nativa en AMBAS generaciones: Fallout 4 1.10.163 (GOG / Pre-Next-Gen) y
   1.10.980+ (Next-Gen / AE) — cabecera HEDR v1.00 y BA2 BTDX v1 (GNRL/DX10 v1).
-- IMPORTANTE — COMPATIBILIDAD DE PARTIDAS: v2.0.1 es 100% compatible para
-  actualizar partidas guardadas de v2.0.0. Al ampliar el mundo exterior a 576
-  celdas (24x24) con 22 interiores, reconstruir Junktown en 5 distritos y
-  reajustar mesetas topográficas (coordenadas que Fallout 4 hornea en .fos),
-  la rama v2.0.x NO es compatible para continuar guardados previos de v0.9.x ni
-  v1.0.x. Inicia v2.0.1 desde una partida limpia sin historial de v0.9.x/v1.0.x.
-  Las versiones v1.0.6 y v0.9.3 (ES y EN) siguen disponibles en «Old Files» de
-  Nexus Mods para que puedas finalizar campañas en curso sin perder progreso.
+- IMPORTANTE — COMPATIBILIDAD DE PARTIDAS: v2.0.2 es 100% compatible para
+  actualizar partidas guardadas de v2.0.0 y v2.0.1 (cero cambios de FormID).
+  Al ampliar el mundo exterior a 576 celdas (24x24) con 22 interiores,
+  reconstruir Junktown en 5 distritos y reajustar mesetas topográficas
+  (coordenadas que Fallout 4 hornea en .fos), la rama v2.0.x NO es compatible
+  para continuar guardados previos de v0.9.x ni v1.0.x. Inicia v2.0.2 desde una
+  partida limpia sin historial de v0.9.x/v1.0.x. Las versiones v1.0.6 y v0.9.3
+  (ES y EN) siguen disponibles en «Old Files» de Nexus Mods para que puedas
+  finalizar campañas en curso sin perder progreso.
 
 3. INSTALACIÓN (VORTEX / MOD ORGANIZER 2 O MANUAL)
 ---------------------------------------------------
@@ -249,8 +279,8 @@ def build_zip(src_dir: str, zip_path: str, readme_name: str, readme_body: str) -
 
 
 def main() -> None:
-    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.1.zip")
-    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.1.zip")
+    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.2.zip")
+    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.2.zip")
     build_zip(EN_BUILD_DIR, en_zip, "README_EN.txt", README_EN)
     build_zip(ES_BUILD_DIR, es_zip, "LEEME_ES.txt", README_ES)
 

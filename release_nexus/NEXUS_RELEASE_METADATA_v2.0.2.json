@@ -1,0 +1,36 @@
+{
+  "mod_id": 111327,
+  "mod_uid": "4943507469023",
+  "game_domain": "fallout4",
+  "version": "2.0.2",
+  "summary": "Standalone Fallout 1 (1997) recreation in Fallout 4! v2.0.2 Structural Cleanup (save-compatible with v2.0.0/v2.0.1): 5-Act campaign, 598 cells, 3D Terrain LOD, 23 POIs, 4 companions, Hub Radio, 1,563+ voices.",
+  "description_file": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\NEXUS_DESCRIPTION_BBCODE.txt",
+  "archive_existing_file": true,
+  "en_file": {
+    "file_id": "8367501",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\Vault13Chronicles_EN_v2.0.2.zip",
+    "name": "Vault 13 Chronicles - English Edition",
+    "description": "Standalone English v2.0.2 (save-compatible with v2.0.0/v2.0.1). Full CK/xEdit structural cleanup: 0 subrecord-order/unresolved/unused/NAVM/FACT/PACK errors. Native 1.10.163 + Next-Gen/AE.",
+    "primary": true
+  },
+  "es_file": {
+    "file_id": "8367504",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\CronicasDelRefugio13_ES_v2.0.2.zip",
+    "name": "Cronicas del Refugio 13 - Spanish Edition",
+    "description": "Edicion Espanol v2.0.2 (compatible con v2.0.0/v2.0.1). Limpieza estructural CK/xEdit completa: 0 errores de orden/NAVM/FACT/PACK/datos sin usar. Nativa 1.10.163 + Next-Gen/AE.",
+    "primary": false
+  },
+  "optional_files": [],
+  "changelog_lines": [
+    "v2.0.2 Structural Cleanup (100% Save-Compatible with v2.0.0 & v2.0.1 — Zero FormID Shifts — EN + ES):",
+    "- [FIX / EN] Canonical Subrecord Ordering (QUST/TERM/INFO/WEAP/ACTI/WRLD): Moved QUST 0x01008510 NEXT before INDX (fixing 223 QUST errors and 221 SCEN alias warnings), TERM FULL after WNAM, INFO RNAM before TIQS, WEAP EITM after MODT, ACTI ATTX before FNAM, and WRLD XLCN/ICON to canonical Fallout4.esm positions.",
+    "- [FIX / EN] Removed Unused Raw lstrings & Unresolved Cloned Refs: Stripped 4-byte raw localized string residues from cloned DLC06 STAT/ACTI/LIGH, MGEF 0x01001100..0x0100110C DNAM, and ARMO 0x01001319 DESC; removed unresolved DLC06 Door Links (0x01003CBE/0x01003CBF) and MNAM pre-cut entries from Vault 12 NAVM 0x01002AFF.",
+    "- [FIX / EN] Missing Members, PACK & Factions: Added TES4 INCC (dynamic interior cell count), STAT 0x01001111 DNAM, and FACT VENV (12 zero bytes) on all non-vendor factions; restored PACK 0x01001050 PKDT Type=0x12 and PACK 0x01001051/0x01001053 PSDT Month=0x00; symmetrized V13TugPacifistFaction (0x01001C5B) reactions across all custom factions.",
+    "- [FIX / EN] Creation Kit Hygiene (CELL/NAVI/LCTN/XMarker/LIGH): Assigned CK-unique alphanumeric EDIDs to all exterior/skirt cells (0 collisions); added missing interior NAVM 0x01002740 to NAVI (426/426) and fixed NAVI (cx, cy) order; promoted all XMarker refs (0x0000003B) to Persistent GRUP 8 without changing FormIDs; populated LCEC cell lists on California LCTN records (0x01003300..0x0100330B); clamped light XRDS deltas so effective radii stay >= 20.0 (cleared all 10 Light Radius hints).",
+    "- [ARREGLO / ES] Orden canonico de subregistros (QUST/TERM/INFO/WEAP/ACTI/WRLD): Reordenados al esquema exacto de Fallout4.esm, eliminando los 223 errores de QUST y 221 avisos de alias SCEN, ademas de todos los errores de orden en TERM, INFO, WEAP, ACTI y WRLD.",
+    "- [ARREGLO / ES] Eliminacion de datos sin usar y referencias huerfanas: Retirados lstrings crudos de 4 bytes en clones DLC06/MGEF/ARMO y enlaces Door Links/MNAM sin resolver en NAVM 0x01002AFF.",
+    "- [ARREGLO / ES] Miembros obligatorios, PACK y facciones: Anadidos TES4 INCC, STAT 0x01001111 DNAM y FACT VENV; restaurados PACK PKDT Type=0x12 y PSDT Month=0x00; simetrizadas las relaciones de V13TugPacifistFaction (0x01001C5B).",
+    "- [ARREGLO / ES] Higiene para Creation Kit (CELL/NAVI/LCTN/XMarker/LIGH): EDIDs unicos en celdas exteriores/faldon (0 colisiones), NAVM 0x01002740 registrado en NAVI (426/426) con orden (cx, cy) corregido, XMarkers promovidos a GRUP 8 persistente sin mover FormIDs, listas LCEC pobladas en LCTN de California y deltas XRDS de luces ajustados a radio efectivo >= 20.0.",
+    "- [AUDIT / NOTE] xDump -fo4 -q -check dropped from 6,088 findings to 0 errors, 0 warnings, and 0 hints (only 137 vanilla-parity xEdit 4.1.5s NPC_ NAM7 schema notices remain — Fallout4.esm itself omits NAM7 on 2,701/2,701 NPCs). 100% save-compatible with v2.0.0 and v2.0.1."
+  ]
+}

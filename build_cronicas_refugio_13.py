@@ -15356,6 +15356,8 @@ def extract_esm_templates() -> dict:
             sv_b = bbody[sp_b + 6 : sp_b + 6 + ss_b]
             if st_b in strip_dlc_subs:
                 pass
+            elif st_b == "FULL" and ss_b == 4:
+                pass
             elif st_b == "MODS" and ss_b == 4:
                 old_m = struct.unpack("<I", sv_b)[0]
                 new_m = dlc06_mswp_map.get(old_m, old_m)
@@ -15427,6 +15429,8 @@ def build_esp_file(
             ss_m = struct.unpack_from("<H", mgef_raw, sp_m + 4)[0]
             sv_m = bytearray(mgef_raw[sp_m + 6 : sp_m + 6 + ss_m])
             if st_m in ("EDID", "FULL", "VMAD"):
+                pass
+            elif st_m == "DNAM" and ss_m == 4 and bytes(sv_m) == b"\x00\x00\x00\x00":
                 pass
             elif st_m == "DATA" and ss_m == 152:
                 struct.pack_into("<II", sv_m, 64, 1, 0)
@@ -15738,6 +15742,7 @@ def build_esp_file(
         if st in ("OBND", "PTRN", "MODL", "MODT"):
             stat_subs.extend(misc_raw[sp : sp + 6 + ss])
         sp += 6 + ss
+    stat_subs.extend(pack_sub("DNAM", struct.pack("<fIff", 90.0, 0, 1.0, 1.0)))
 
     _, _, _, lounger_raw = tpl["stat_memorylounger"]
     lounger_subs = bytearray()
@@ -16245,10 +16250,10 @@ def build_esp_file(
             elif st_a == "FULL":
                 a_subs.extend(pack_zstr("FULL", full_name))
             elif st_a == "FNAM":
-                a_subs.extend(src_raw[sp_a : sp_a + 6 + ss_a])
                 if attx_txt and not wrote_attx:
                     a_subs.extend(pack_zstr("ATTX", attx_txt))
                     wrote_attx = True
+                a_subs.extend(src_raw[sp_a : sp_a + 6 + ss_a])
             else:
                 a_subs.extend(src_raw[sp_a : sp_a + 6 + ss_a])
             sp_a += 6 + ss_a
@@ -16287,10 +16292,10 @@ def build_esp_file(
                 if mods_fid != 0:
                     a_subs.extend(pack_sub("MODS", struct.pack("<I", mods_fid)))
             elif st_a == "FNAM":
-                a_subs.extend(src_raw[sp_a : sp_a + 6 + ss_a])
                 if attx_txt and not wrote_attx:
                     a_subs.extend(pack_zstr("ATTX", attx_txt))
                     wrote_attx = True
+                a_subs.extend(src_raw[sp_a : sp_a + 6 + ss_a])
             else:
                 a_subs.extend(src_raw[sp_a : sp_a + 6 + ss_a])
             sp_a += 6 + ss_a
@@ -17777,6 +17782,7 @@ def build_esp_file(
                     t_subs.extend(base_t[sp_t : sp_t + 6 + ss_t])
                 t_subs.extend(pack_zstr("NAM0", "SISTEMA CENTRAL VAULT-TEC — CALIFORNIA (2161)"))
                 t_subs.extend(pack_zstr("WNAM", header_txt))
+                t_subs.extend(pack_zstr("FULL", full_name))
             elif st_t == "MODL" and is_wall:
                 t_subs.extend(pack_zstr("MODL", "Furniture\\Terminals\\TerminalWall01.nif"))
             elif st_t == "KWDA" and is_wall:
@@ -17791,7 +17797,6 @@ def build_esp_file(
                     )
                 )
             elif st_t == "BSIZ":
-                t_subs.extend(pack_zstr("FULL", full_name))
                 t_subs.extend(pack_sub("BSIZ", struct.pack("<I", 0)))
                 t_subs.extend(pack_sub("ISIZ", struct.pack("<I", len(entries))))
                 for idx_e, entry_item in enumerate(entries, 1):
@@ -19807,6 +19812,7 @@ def build_esp_file(
             w_subs.extend(pack_sub("VMAD", build_simple_vmad("V13ItemRadscorpionGlandScript")))
         sp_w = 0
         skip_ob = False
+        wrote_eitm = False
         while sp_w + 6 <= len(src_raw):
             st_w = src_raw[sp_w : sp_w + 4].decode("ascii", "ignore")
             ss_w = struct.unpack_from("<H", src_raw, sp_w + 4)[0]
@@ -19815,7 +19821,15 @@ def build_esp_file(
                 pass
             elif st_w == "FULL" and not skip_ob:
                 w_subs.extend(pack_zstr("FULL", full_name))
+            elif st_w == "MODT" and not skip_ob:
+                w_subs.extend(src_raw[sp_w : sp_w + 6 + ss_w])
+                if not wrote_eitm:
+                    w_subs.extend(pack_sub("EITM", struct.pack("<I", ench_fid)))
+                    wrote_eitm = True
+            elif st_w == "ETYP" and not skip_ob and not wrote_eitm:
                 w_subs.extend(pack_sub("EITM", struct.pack("<I", ench_fid)))
+                wrote_eitm = True
+                w_subs.extend(src_raw[sp_w : sp_w + 6 + ss_w])
             elif st_w == "DESC":
                 w_subs.extend(pack_zstr("DESC", desc_txt))
             elif st_w == "OBTE":
@@ -19836,6 +19850,8 @@ def build_esp_file(
             else:
                 w_subs.extend(src_raw[sp_w : sp_w + 6 + ss_w])
             sp_w += 6 + ss_w
+        if not wrote_eitm:
+            w_subs.extend(pack_sub("EITM", struct.pack("<I", ench_fid)))
         return pack_record("WEAP", new_fid, bytes(w_subs))
 
     grup_weap = pack_grup_top(
@@ -20138,6 +20154,8 @@ def build_esp_file(
             st_m = src_armo_raw[sp_m : sp_m + 4].decode("ascii", "ignore")
             ss_m = struct.unpack_from("<H", src_armo_raw, sp_m + 4)[0]
             if st_m == "EDID":
+                pass
+            elif st_m == "DESC" and ss_m == 4 and src_armo_raw[sp_m + 6 : sp_m + 6 + ss_m] == b"\x00\x00\x00\x00":
                 pass
             elif st_m == "MODL":
                 subs.extend(pack_sub("MODL", struct.pack("<I", arma_fid)))
@@ -22504,6 +22522,7 @@ def build_esp_file(
     def make_vendor_fact(fact_fid: int, edid: str, chest_refr_fid: int) -> bytes:
         f_subs = (
             pack_zstr("EDID", edid)
+            + pack_sub("XNAM", struct.pack("<IiI", 0x01001C5B, 0, 2))
             + pack_sub("DATA", struct.pack("<I", 0x00004000))
             + pack_sub("CRVA", bytes.fromhex("0101000000000000000000000000000000000000"))
             + pack_sub("VEND", struct.pack("<I", 0x00022CE5))
@@ -22521,6 +22540,7 @@ def build_esp_file(
             f_subs.extend(pack_sub("XNAM", struct.pack("<IiI", target_fid, 0, combat_rel)))
         f_subs.extend(pack_sub("DATA", struct.pack("<I", 0)))
         f_subs.extend(pack_sub("CRVA", bytes.fromhex("0101000000000000000000000000000000000000")))
+        f_subs.extend(pack_sub("VENV", bytes(12)))
         return pack_record("FACT", fact_fid, bytes(f_subs))
 
     grup_fact = pack_grup_top(
@@ -22542,6 +22562,7 @@ def build_esp_file(
                 (0x00058304, 2),
                 (0x0011EA70, 2),
                 (0x01001C58, 2),
+                (0x01001C5B, 2),
             ],
         )
         + make_rel_fact(
@@ -22554,6 +22575,7 @@ def build_esp_file(
                 (0x0001CBED, 2),
                 (0x00058304, 2),
                 (0x0011EA70, 2),
+                (0x01001C5B, 2),
             ],
         )
         + make_rel_fact(
@@ -22563,6 +22585,7 @@ def build_esp_file(
                 (0x00058305, 2),  # Ally to SuperMutantFaction so Nightkin/Mutants/Turrets never retaliate against acolytes or infiltrators
                 (0x01001C5A, 2),  # Ally to Followers Strike Squad
                 (0x0001C21C, 0),  # Neutral to Player
+                (0x01001C5B, 2),
             ],
         )
         + make_rel_fact(
@@ -22572,6 +22595,7 @@ def build_esp_file(
                 (0x0001C21C, 2),  # Ally to Player during cathedral assault
                 (0x01001C59, 2),  # Ally to Cathedral Worshipers / Laura / Gideon
                 (0x00058305, 1),  # Enemy to Unity Super Mutants / Nightkin
+                (0x01001C5B, 2),
             ],
         )
         + make_rel_fact(
@@ -23310,7 +23334,7 @@ def build_esp_file(
         if st_pk == "EDID":
             pass
         elif st_pk == "PKDT" and ss_pk == 12:
-            sv_pk[4] = 0x00  # Clear MustComplete (0x02) so package holds indefinitely without falling through
+            sv_pk[4] = 0x12  # Package Type = 0x12 (Procedure tree package; byte 4 is Type, not flags)
             sv_pk[6] |= 0x02 # Maintain current position flag (matching DN136_StayAtCurrentPosition 0x0023EC8E)
             pack_subs.extend(pack_sub("PKDT", bytes(sv_pk)))
         elif st_pk == "PLDT":
@@ -23342,7 +23366,7 @@ def build_esp_file(
     pack_wounded_sit_subs = (
         pack_zstr("EDID", "V13EzequielWoundedSitPack")
         + pack_sub("PKDT", bytes.fromhex("000000001200026901000000"))
-        + pack_sub("PSDT", bytes.fromhex("ffff00ffff00000000000000"))
+        + pack_sub("PSDT", bytes.fromhex("00ff00ffff00000000000000"))
         + pack_sub("PKCU", struct.pack("<3I", 6, 0x00003896, 3))
         + pack_zstr("ANAM", "SingleRef")
         + pack_sub("PTDA", struct.pack("<3I", 0, 0x01002F19, 0))
@@ -23377,7 +23401,7 @@ def build_esp_file(
     pack_harry_evacuate_subs = (
         pack_zstr("EDID", "V13HarryEvacuateTravelPack")
         + pack_sub("PKDT", bytes.fromhex("0000800012000200ffff0000"))
-        + pack_sub("PSDT", bytes.fromhex("ffff00ffff00000000000000"))
+        + pack_sub("PSDT", bytes.fromhex("00ff00ffff00000000000000"))
         + pack_sub("CTDA", make_ctda_subject_getvalue(0x00, 0x000002BD, 1.0))
         + pack_sub("PKCU", struct.pack("<3I", 4, 0x00002CB0, 1))
         + pack_zstr("ANAM", "Location")
@@ -24738,8 +24762,8 @@ def build_esp_file(
                             + pack_sub("PNAM", struct.pack("<I", 0))
                             + make_trda_block(1, opt["p_sub"])
                             + pack_sub("CTDA", make_ctda_player_sex(0))
-                            + p_tiqs_bytes
                             + pack_zstr("RNAM", opt["rnam"])
+                            + p_tiqs_bytes
                             + pack_sub("NAM0", b"\x00")
                             + pack_sub("INAM", struct.pack("<I", 1))
                         )
@@ -24748,8 +24772,8 @@ def build_esp_file(
                             + pack_sub("PNAM", struct.pack("<I", opt["p_info"]))
                             + make_trda_block(1, opt["p_sub_f"])
                             + pack_sub("CTDA", make_ctda_player_sex(1))
-                            + p_tiqs_bytes
                             + pack_zstr("RNAM", opt["rnam_f"])
+                            + p_tiqs_bytes
                             + pack_sub("NAM0", b"\x00")
                             + pack_sub("INAM", struct.pack("<I", 1))
                         )
@@ -24773,8 +24797,8 @@ def build_esp_file(
                                 p_isubs.extend(
                                     pack_sub("CTDA", make_ctda_getstage(ct_op, float(ct_val), ct_form))
                                 )
-                        p_isubs.extend(p_tiqs_bytes)
                         p_isubs.extend(pack_zstr("RNAM", opt["rnam"]))
+                        p_isubs.extend(p_tiqs_bytes)
                         p_isubs.extend(pack_sub("NAM0", b"\x00"))
                         p_isubs.extend(pack_sub("INAM", struct.pack("<I", 1)))
                         p_info_rec = pack_record("INFO", opt["p_info"], bytes(p_isubs))
@@ -24785,8 +24809,8 @@ def build_esp_file(
                                 pack_sub("ENAM", struct.pack("<I", 0))
                                 + pack_sub("PNAM", struct.pack("<I", opt["p_info"]))
                                 + make_trda_block(1, opt["p_fail_sub"])
-                                + pf_tiqs_bytes
                                 + pack_zstr("RNAM", opt["p_fail_rnam"])
+                                + pf_tiqs_bytes
                                 + pack_sub("NAM0", b"\x00")
                                 + pack_sub("INAM", struct.pack("<I", 1))
                             )
@@ -25552,9 +25576,9 @@ def build_esp_file(
         rq_subs.extend(pack_zstr("FULL", "Radio El Eje — Nueva California (2161)"))
         # DNAM: 0x0011 (Start Game Enabled + Allow Repeated Stages, NO Run Once), Priority 30
         rq_subs.extend(pack_sub("DNAM", bytes.fromhex("11001e000000000000000000")))
+        rq_subs.extend(pack_sub("NEXT", b""))  # Required header/stage separator before INDX
         rq_subs.extend(pack_sub("INDX", struct.pack("<HBB", 10, 2, 0)))
         rq_subs.extend(pack_sub("QSDT", b"\x00"))
-        rq_subs.extend(pack_sub("NEXT", b""))  # Required stage/alias separator before ANAM
         rq_subs.extend(pack_sub("ANAM", struct.pack("<I", 1)))
         rq_subs.extend(pack_sub("ALST", struct.pack("<I", 0)))
         rq_subs.extend(pack_zstr("ALID", "TransmitterRef"))
@@ -27473,8 +27497,14 @@ def build_esp_file(
                             sv_b = sv_b.replace(struct.pack("<I", old_n), struct.pack("<I", mapped_n))
                         for old_d, new_d in door_nav_replacements:
                             sv_b = sv_b.replace(struct.pack("<I", old_d), struct.pack("<I", new_d))
+                        # Strip unresolved DLC06 door links (0x01003CBE / 0x01003CBF) cloned with Vault 12 NAVM 0x01002AFF
+                        _bad_dlc06_dlinks = bytes.fromhex(
+                            "02000000e401f3738be4be3c00011d0af3738be4bf3c0001"
+                        )
+                        if _bad_dlc06_dlinks in sv_b:
+                            sv_b = sv_b.replace(_bad_dlc06_dlinks, b"\x00\x00\x00\x00", 1)
                         nav_s.extend(pack_sub("NVNM", sv_b))
-                    elif st_n in ("ONAM", "PNAM", "NNAM"):
+                    elif st_n in ("ONAM", "PNAM", "NNAM", "MNAM"):
                         pass
                     else:
                         nav_s.extend(pack_sub(st_n, bytes(sv_n)))
@@ -31870,9 +31900,37 @@ def build_esp_file(
     #      ensures GetPlayerWorldMapPosition (0xA47A20) displays "You Are Here" at MNAM!
     # ==============================================================================
     lctn_records = bytearray()
+
+    def _ext_cell_lctn_fid(cx_l: int, cy_l: int, is_pl: bool) -> int:
+        if not is_pl:
+            return 0x01003300
+        if cx_l in (-2, -1) and cy_l == 8:
+            return 0x01003302  # Cueva/Cañón del Refugio 13
+        if cx_l in (1, 2) and cy_l in (5, 6):
+            return 0x01003304  # Paso de Shady Sands
+        if cx_l in (7, 8) and cy_l in (3, 4):
+            return 0x01003303  # Cañón del Refugio 15
+        if 5 <= cx_l <= 8 and -4 <= cy_l <= 0:
+            return 0x01003305  # Ruinas de Necrópolis
+        if cx_l in (-7, -6) and cy_l in (-3, -2):
+            return 0x01003309  # Valle de Lost Hills
+        if cx_l == -8 and cy_l in (7, 8):
+            return 0x0100330A  # Sector Mariposa
+        if -6 <= cx_l <= 3 and -9 <= cy_l <= -6:
+            return 0x0100330B  # El Boneyard / La Catedral
+        return 0x01003300  # Sur de California (2161)
+
+    lctn_ext_cells: dict[int, list[tuple[int, int]]] = {}
+    for _lcy in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1):
+        for _lcx in range(SKIRT_CELL_MIN, SKIRT_CELL_MAX + 1):
+            _lfid = _ext_cell_lctn_fid(_lcx, _lcy, is_playable_ext_cell(_lcx, _lcy))
+            lctn_ext_cells.setdefault(_lfid, []).append((_lcy, _lcx))
+
     # Parent Worldspace Location: 0x01003300 (Sur de California 2161)
+    _lcec_3300 = b"".join(struct.pack("<Ihh", 0x01003400, _ly, _lx) for _ly, _lx in lctn_ext_cells.get(0x01003300, []))
     lctn_3300_subs = (
         pack_zstr("EDID", "V13SouthernCaliforniaWorldLocation")
+        + (pack_sub("LCEC", _lcec_3300) if _lcec_3300 else b"")
         + pack_zstr("FULL", "Sur de California (2161)")
         + pack_sub("KSIZ", struct.pack("<I", 1))
         + pack_sub("KWDA", struct.pack("<I", 0x00249F16))  # LocTypeWorld
@@ -31901,8 +31959,14 @@ def build_esp_file(
         (_p4_tgt.lctn_fid, _p4_tgt.lctn_edid, _p4_tgt.full_es, 0x01003300, _p4_tgt.map_marker_fid)
         for _p4_tgt in _p4_interiors
     ]:
+        _lcec_child = (
+            b"".join(struct.pack("<Ihh", 0x01003400, _ly, _lx) for _ly, _lx in lctn_ext_cells.get(lctn_fid, []))
+            if lctn_pnam == 0x01003300
+            else b""
+        )
         l_subs = (
             pack_zstr("EDID", lctn_edid)
+            + (pack_sub("LCEC", _lcec_child) if _lcec_child else b"")
             + pack_zstr("FULL", lctn_full)
             + pack_sub("KSIZ", struct.pack("<I", 1))
             + pack_sub("KWDA", struct.pack("<I", 0x00231DDD))  # LocTypeClearable / Dungeon
@@ -32201,14 +32265,14 @@ def build_esp_file(
         pack_zstr("EDID", "V13SouthernCaliforniaWorld")
         + pack_zstr("FULL", "Sur de California (2161)")
         + pack_sub("WCTR", struct.pack("<hh", 0, 0))
+        + pack_sub("XLCN", struct.pack("<I", 0x01003300))
         + pack_sub("CNAM", struct.pack("<I", 0x010033FF))
         + pack_sub("NAM2", struct.pack("<I", 0x00000018))
         + pack_sub("NAM3", struct.pack("<I", 0x00000018))
         + pack_sub("NAM4", struct.pack("<f", -20.0))
         + pack_sub("DNAM", struct.pack("<ff", 0.0, -20.0))
-        + pack_sub("XLCN", struct.pack("<I", 0x01003300))
-        + pack_sub("MNAM", struct.pack("<ii4h", 0, 0, CELL_MIN, CELL_MAX + 1, CELL_MAX + 1, CELL_MIN))
         + pack_zstr("ICON", "Interface\\Pip-Boy\\V13CaliforniaWorldMap_d.dds")
+        + pack_sub("MNAM", struct.pack("<ii4h", 0, 0, CELL_MIN, CELL_MAX + 1, CELL_MAX + 1, CELL_MIN))
         + pack_sub("ONAM", struct.pack("<4f", 1.0, 0.0, 0.0, 0.0))
         + pack_sub("NAMA", struct.pack("<f", 1.0))
         + pack_sub("DATA", b"\x00")
@@ -35213,29 +35277,13 @@ def build_esp_file(
             cell_xclw = struct.pack("<f", -20.0) if has_ocean_water else struct.pack("<f", -10000.0)
 
             # Assign specific LCTN FormID to cells containing major locations in the playable 20x20 grid
-            if not is_playable:
-                ext_loc_fid = 0x01003300
-            elif cx in (-2, -1) and cy == 8:
-                ext_loc_fid = 0x01003302  # Cueva/Cañón del Refugio 13
-            elif cx in (1, 2) and cy in (5, 6):
-                ext_loc_fid = 0x01003304  # Paso de Shady Sands
-            elif cx in (7, 8) and cy in (3, 4):
-                ext_loc_fid = 0x01003303  # Cañón del Refugio 15
-            elif 5 <= cx <= 8 and -4 <= cy <= 0:
-                ext_loc_fid = 0x01003305  # Ruinas de Necrópolis
-            elif cx in (-7, -6) and cy in (-3, -2):
-                ext_loc_fid = 0x01003309  # Valle de Lost Hills
-            elif cx == -8 and cy in (7, 8):
-                ext_loc_fid = 0x0100330A  # Sector Mariposa
-            elif -6 <= cx <= 3 and -9 <= cy <= -6:
-                ext_loc_fid = 0x0100330B  # El Boneyard / La Catedral
-            else:
-                ext_loc_fid = 0x01003300  # Sur de California (2161)
+            ext_loc_fid = _ext_cell_lctn_fid(cx, cy, is_playable)
 
+            _tag_xy = f"{'E' if cx >= 0 else 'W'}{abs(cx):02d}{'N' if cy >= 0 else 'S'}{abs(cy):02d}"
             c_edid = (
                 "V13SouthernCaliforniaSyncCell"
                 if (cx == 0 and cy == 0)
-                else (f"V13SoCalExtCell_{cx}_{cy}" if is_playable else f"V13SoCalSkirtCell_{cx}_{cy}")
+                else (f"V13SoCalExt{_tag_xy}" if is_playable else f"V13SoCalSkirt{_tag_xy}")
             )
             c_subs = (
                 pack_zstr("EDID", c_edid)
@@ -35291,7 +35339,7 @@ def build_esp_file(
                 + b"".join(struct.pack("<I", afid) for afid in adj_navms)
                 + struct.pack("<IIB", 0, 0, 0)
                 + bytes.fromhex("3ca0e9a5")
-                + struct.pack("<Ihh", 0x01003400, cy, cx)
+                + struct.pack("<Ihh", 0x01003400, cx, cy)
             )
             navi_subs.extend(pack_sub("NVMI", nvmi_pay))
     for _int_navm_fid, _int_cell_fid in (
@@ -35299,6 +35347,7 @@ def build_esp_file(
         (0x010021FF, 0x01002100),
         (0x010022FF, 0x01002200),
         (0x010025FF, 0x01002500),
+        (0x01002740, 0x01002700),
         (0x01002840, 0x01002800),
         (0x01002841, 0x01002800),
         (0x01002842, 0x01002800),
@@ -35360,6 +35409,333 @@ def build_esp_file(
         + grup_navi
     )
 
+    def _collect_esm_ligh_radii() -> dict[int, float]:
+        ligh_radii: dict[int, float] = {0x000560DC: 256.0}
+        try:
+            with open(FO4_ESM_PATH, "rb") as _ef:
+                _ef.seek(0, 2)
+                _ef_sz = _ef.tell()
+                _ef.seek(0)
+                _hdr0 = _ef.read(24)
+                if len(_hdr0) == 24 and _hdr0[:4] == b"TES4":
+                    _pos = 24 + struct.unpack_from("<I", _hdr0, 4)[0]
+                    while _pos + 24 <= _ef_sz:
+                        _ef.seek(_pos)
+                        _gh = _ef.read(24)
+                        if len(_gh) < 24 or _gh[:4] != b"GRUP":
+                            break
+                        _gsz = struct.unpack_from("<I", _gh, 4)[0]
+                        if _gh[8:12] == b"LIGH":
+                            _gbody = _ef.read(_gsz - 24)
+                            _rp = 0
+                            while _rp + 24 <= len(_gbody):
+                                _rsz, _rfl, _rfid = struct.unpack_from("<III", _gbody, _rp + 4)
+                                if _gbody[_rp : _rp + 4] == b"LIGH":
+                                    _pay = _gbody[_rp + 24 : _rp + 24 + _rsz]
+                                    _raw = zlib.decompress(_pay[4:]) if (_rfl & 0x00040000) else _pay
+                                    _rad = 256.0
+                                    _sp = 0
+                                    while _sp + 6 <= len(_raw):
+                                        _st = _raw[_sp : _sp + 4]
+                                        _ss = struct.unpack_from("<H", _raw, _sp + 4)[0]
+                                        if _st == b"DATA" and _ss >= 8:
+                                            _rad = float(struct.unpack_from("<I", _raw, _sp + 6 + 4)[0])
+                                            break
+                                        _sp += 6 + _ss
+                                    ligh_radii[_rfid] = _rad
+                                _rp += 24 + _rsz
+                            break
+                        _pos += _gsz
+        except OSError:
+            pass
+        return ligh_radii
+
+    def _sanitize_refr_xrds(rec_bytes: bytes, ligh_radii: dict[int, float]) -> tuple[bytes, bool]:
+        """Clamp light REFR XRDS deltas so (base_radius + XRDS) >= 20.0; return (rec_bytes, is_xmarker)."""
+        sig = rec_bytes[:4]
+        if sig != b"REFR":
+            return rec_bytes, False
+        dsz, flg, fid = struct.unpack_from("<III", rec_bytes, 4)
+        pay = rec_bytes[24 : 24 + dsz]
+        is_comp = bool(flg & 0x00040000)
+        raw = zlib.decompress(pay[4:]) if is_comp else pay
+        name_fid = 0
+        xrds_val: float | None = None
+        sp = 0
+        while sp + 6 <= len(raw):
+            st = raw[sp : sp + 4]
+            ss = struct.unpack_from("<H", raw, sp + 4)[0]
+            if st == b"NAME" and ss == 4:
+                name_fid = struct.unpack_from("<I", raw, sp + 6)[0]
+            elif st == b"XRDS" and ss == 4:
+                xrds_val = struct.unpack_from("<f", raw, sp + 6)[0]
+            sp += 6 + ss
+        is_xmrk = (name_fid == 0x0000003B) and not (flg & 0x00000400)
+        need_xrds_fix = False
+        new_xrds_val = 0.0
+        if xrds_val is not None and name_fid in ligh_radii:
+            base_r = ligh_radii[name_fid]
+            if base_r + xrds_val < 20.0:
+                need_xrds_fix = True
+                new_xrds_val = 20.0 - base_r
+        if not is_xmrk and not need_xrds_fix:
+            return rec_bytes, False
+        new_raw = bytearray(raw)
+        if need_xrds_fix:
+            sp = 0
+            while sp + 6 <= len(new_raw):
+                st = bytes(new_raw[sp : sp + 4])
+                ss = struct.unpack_from("<H", new_raw, sp + 4)[0]
+                if st == b"XRDS" and ss == 4:
+                    struct.pack_into("<f", new_raw, sp + 6, new_xrds_val)
+                sp += 6 + ss
+        new_flg = flg | 0x00000400 if is_xmrk else flg
+        hdr = bytearray(rec_bytes[:24])
+        struct.pack_into("<I", hdr, 8, new_flg)
+        if need_xrds_fix:
+            if is_comp:
+                comp = struct.pack("<I", len(new_raw)) + zlib.compress(bytes(new_raw))
+                struct.pack_into("<I", hdr, 4, len(comp))
+                return bytes(hdr) + comp, is_xmrk
+            struct.pack_into("<I", hdr, 4, len(new_raw))
+            return bytes(hdr) + bytes(new_raw), is_xmrk
+        return bytes(hdr) + pay, is_xmrk
+
+    def _sanitize_cell_tree(buf: bytes, ligh_radii: dict[int, float]) -> tuple[bytes, int, int]:
+        """Sanitize CELL & WRLD trees: clamp LIGH XRDS>=20, promote XMarkers to Persistent GRUP 8, count interiors."""
+        _ligh_clamped = 0
+        _xmrk_promoted = 0
+        _int_cells = 0
+
+        def _process_cell_children(c_fid: int, g6_buf: bytes, ext_pers_bucket: list[bytes] | None) -> bytes:
+            nonlocal _xmrk_promoted
+            g6_hdr = bytearray(g6_buf[:24])
+            p = 24
+            g8_items: list[bytes] = []
+            g9_items: list[bytes] = []
+            other_chunks: list[bytes] = []
+            g8_hdr: bytearray | None = None
+            g9_hdr: bytearray | None = None
+            while p < len(g6_buf):
+                sg = g6_buf[p : p + 4]
+                sz = struct.unpack_from("<I", g6_buf, p + 4)[0]
+                if sg == b"GRUP":
+                    gt = struct.unpack_from("<I", g6_buf, p + 12)[0]
+                    if gt == 8:
+                        g8_hdr = bytearray(g6_buf[p : p + 24])
+                        q = p + 24
+                        while q < p + sz:
+                            rsz = struct.unpack_from("<I", g6_buf, q + 4)[0]
+                            rec_b, _ = _sanitize_refr_xrds(g6_buf[q : q + 24 + rsz], ligh_radii)
+                            g8_items.append(rec_b)
+                            q += 24 + rsz
+                    elif gt == 9:
+                        g9_hdr = bytearray(g6_buf[p : p + 24])
+                        q = p + 24
+                        while q < p + sz:
+                            rsz = struct.unpack_from("<I", g6_buf, q + 4)[0]
+                            rec_b, is_xm = _sanitize_refr_xrds(g6_buf[q : q + 24 + rsz], ligh_radii)
+                            if is_xm:
+                                _xmrk_promoted += 1
+                                if ext_pers_bucket is not None:
+                                    ext_pers_bucket.append(rec_b)
+                                else:
+                                    g8_items.append(rec_b)
+                            else:
+                                g9_items.append(rec_b)
+                            q += 24 + rsz
+                    else:
+                        other_chunks.append(g6_buf[p : p + sz])
+                else:
+                    other_chunks.append(g6_buf[p : p + 24 + sz])
+                    p += 24 + sz
+                    continue
+                p += sz
+            body = bytearray()
+            if g8_items:
+                h8 = g8_hdr if g8_hdr is not None else bytearray(b"GRUP" + struct.pack("<IIIII", 0, c_fid, 8, 0, 0))
+                b8 = b"".join(g8_items)
+                struct.pack_into("<I", h8, 4, 24 + len(b8))
+                body.extend(h8)
+                body.extend(b8)
+            if g9_items:
+                h9 = g9_hdr if g9_hdr is not None else bytearray(b"GRUP" + struct.pack("<IIIII", 0, c_fid, 9, 0, 0))
+                b9 = b"".join(g9_items)
+                struct.pack_into("<I", h9, 4, 24 + len(b9))
+                body.extend(h9)
+                body.extend(b9)
+            for oc in other_chunks:
+                body.extend(oc)
+            struct.pack_into("<I", g6_hdr, 4, 24 + len(body))
+            return bytes(g6_hdr) + bytes(body)
+
+        def _walk_top_cell(chunk: bytes) -> bytes:
+            nonlocal _int_cells
+            out = bytearray()
+            p = 0
+            while p < len(chunk):
+                sg = chunk[p : p + 4]
+                sz = struct.unpack_from("<I", chunk, p + 4)[0]
+                if sg == b"GRUP":
+                    gh = bytearray(chunk[p : p + 24])
+                    gt = struct.unpack_from("<I", gh, 12)[0]
+                    if gt == 6:
+                        cfid = struct.unpack_from("<I", gh, 8)[0]
+                        out.extend(_process_cell_children(cfid, chunk[p : p + sz], None))
+                    else:
+                        gb = _walk_top_cell(chunk[p + 24 : p + sz])
+                        struct.pack_into("<I", gh, 4, 24 + len(gb))
+                        out.extend(gh)
+                        out.extend(gb)
+                    p += sz
+                else:
+                    if sg == b"CELL":
+                        _int_cells += 1
+                    out.extend(chunk[p : p + 24 + sz])
+                    p += 24 + sz
+            return bytes(out)
+
+        def _inject_ext_pers(g6_buf: bytes, extra_pers: list[bytes]) -> bytes:
+            if not extra_pers:
+                return g6_buf
+            g6_hdr = bytearray(g6_buf[:24])
+            p = 24
+            out_body = bytearray()
+            injected = False
+            while p < len(g6_buf):
+                sg = g6_buf[p : p + 4]
+                sz = struct.unpack_from("<I", g6_buf, p + 4)[0]
+                if sg == b"GRUP" and struct.unpack_from("<I", g6_buf, p + 12)[0] == 8 and not injected:
+                    h8 = bytearray(g6_buf[p : p + 24])
+                    add = b"".join(extra_pers)
+                    old_b = g6_buf[p + 24 : p + sz]
+                    struct.pack_into("<I", h8, 4, 24 + len(old_b) + len(add))
+                    out_body.extend(h8)
+                    out_body.extend(old_b)
+                    out_body.extend(add)
+                    injected = True
+                else:
+                    out_body.extend(g6_buf[p : p + sz])
+                p += sz
+            struct.pack_into("<I", g6_hdr, 4, 24 + len(out_body))
+            return bytes(g6_hdr) + bytes(out_body)
+
+        def _walk_wrld_g1(g1_buf: bytes) -> bytes:
+            g1_hdr = bytearray(g1_buf[:24])
+            p = 24
+            items: list[tuple[str, bytes]] = []
+            extra_pers: list[bytes] = []
+            pers_cell_fid = 0
+            while p < len(g1_buf):
+                sg = g1_buf[p : p + 4]
+                sz = struct.unpack_from("<I", g1_buf, p + 4)[0]
+                if sg == b"CELL" and pers_cell_fid == 0:
+                    pers_cell_fid = struct.unpack_from("<I", g1_buf, p + 12)[0]
+                    items.append(("RAW", g1_buf[p : p + 24 + sz]))
+                    p += 24 + sz
+                elif sg == b"GRUP":
+                    gt = struct.unpack_from("<I", g1_buf, p + 12)[0]
+                    if gt == 6:
+                        cfid = struct.unpack_from("<I", g1_buf, p + 8)[0]
+                        if cfid == pers_cell_fid:
+                            items.append(("PERS_G6", _process_cell_children(cfid, g1_buf[p : p + sz], None)))
+                        else:
+                            items.append(("RAW", _process_cell_children(cfid, g1_buf[p : p + sz], extra_pers)))
+                    elif gt == 4:
+                        items.append(("RAW", _walk_wrld_g4(g1_buf[p : p + sz], extra_pers)))
+                    else:
+                        items.append(("RAW", g1_buf[p : p + sz]))
+                    p += sz
+                else:
+                    items.append(("RAW", g1_buf[p : p + 24 + sz]))
+                    p += 24 + sz
+            out_body = bytearray()
+            for kind, payload in items:
+                if kind == "PERS_G6":
+                    out_body.extend(_inject_ext_pers(payload, extra_pers))
+                else:
+                    out_body.extend(payload)
+            struct.pack_into("<I", g1_hdr, 4, 24 + len(out_body))
+            return bytes(g1_hdr) + bytes(out_body)
+
+        def _walk_wrld_g4(chunk: bytes, extra_pers: list[bytes]) -> bytes:
+            gh = bytearray(chunk[:24])
+            p = 24
+            body = bytearray()
+            while p < len(chunk):
+                sg = chunk[p : p + 4]
+                sz = struct.unpack_from("<I", chunk, p + 4)[0]
+                if sg == b"GRUP":
+                    gt = struct.unpack_from("<I", chunk, p + 12)[0]
+                    if gt == 6:
+                        cfid = struct.unpack_from("<I", chunk, p + 8)[0]
+                        body.extend(_process_cell_children(cfid, chunk[p : p + sz], extra_pers))
+                    else:
+                        body.extend(_walk_wrld_g4(chunk[p : p + sz], extra_pers))
+                    p += sz
+                else:
+                    body.extend(chunk[p : p + 24 + sz])
+                    p += 24 + sz
+            struct.pack_into("<I", gh, 4, 24 + len(body))
+            return bytes(gh) + bytes(body)
+
+        out = bytearray()
+        p = 0
+        while p < len(buf):
+            sg = buf[p : p + 4]
+            sz = struct.unpack_from("<I", buf, p + 4)[0]
+            if sg == b"GRUP":
+                lbl = buf[p + 8 : p + 12]
+                if lbl == b"CELL":
+                    out.extend(_walk_top_cell(buf[p : p + sz]))
+                elif lbl == b"WRLD":
+                    wgh = bytearray(buf[p : p + 24])
+                    wb = bytearray()
+                    wp = p + 24
+                    while wp < p + sz:
+                        wsg = buf[wp : wp + 4]
+                        wsz = struct.unpack_from("<I", buf, wp + 4)[0]
+                        if wsg == b"GRUP" and struct.unpack_from("<I", buf, wp + 12)[0] == 1:
+                            wb.extend(_walk_wrld_g1(buf[wp : wp + wsz]))
+                            wp += wsz
+                        elif wsg == b"GRUP":
+                            wb.extend(buf[wp : wp + wsz])
+                            wp += wsz
+                        else:
+                            wb.extend(buf[wp : wp + 24 + wsz])
+                            wp += 24 + wsz
+                    struct.pack_into("<I", wgh, 4, 24 + len(wb))
+                    out.extend(wgh)
+                    out.extend(wb)
+                else:
+                    out.extend(buf[p : p + sz])
+                p += sz
+            else:
+                out.extend(buf[p : p + 24 + sz])
+                p += 24 + sz
+        return bytes(out), _int_cells, _xmrk_promoted
+
+    _esm_ligh_radii = _collect_esm_ligh_radii()
+    # Also include custom LIGH records defined inside this ESP
+    _lp = 24
+    while _lp + 24 <= len(grup_ligh):
+        _lsz, _lfl, _lfid = struct.unpack_from("<III", grup_ligh, _lp + 4)
+        if grup_ligh[_lp : _lp + 4] == b"LIGH":
+            _lpay = grup_ligh[_lp + 24 : _lp + 24 + _lsz]
+            _lraw = zlib.decompress(_lpay[4:]) if (_lfl & 0x00040000) else _lpay
+            _lrad = 256.0
+            _lsp = 0
+            while _lsp + 6 <= len(_lraw):
+                _lst = _lraw[_lsp : _lsp + 4]
+                _lss = struct.unpack_from("<H", _lraw, _lsp + 4)[0]
+                if _lst == b"DATA" and _lss >= 8:
+                    _lrad = float(struct.unpack_from("<I", _lraw, _lsp + 6 + 4)[0])
+                    break
+                _lsp += 6 + _lss
+            _esm_ligh_radii[_lfid] = _lrad
+        _lp += 24 + _lsz
+    all_grups, _int_cell_count, _xmrk_promoted_cnt = _sanitize_cell_tree(all_grups, _esm_ligh_radii)
+
     def count_esp_items(buf: bytes, s: int, e: int) -> int:
         cnt = 0
         q = s
@@ -35384,6 +35760,7 @@ def build_esp_file(
         )
         + pack_zstr("MAST", "Fallout4.esm")
         + pack_sub("DATA", struct.pack("<Q", 0))
+        + pack_sub("INCC", struct.pack("<I", _int_cell_count))
     )
     tes4_rec = pack_record("TES4", 0, tes4_subs)
 

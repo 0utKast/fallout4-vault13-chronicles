@@ -2017,6 +2017,7 @@ def build_phase4_security_faction(
         + pack_sub("XNAM", struct.pack("<IiI", 0x0001CBED, 0, 1))  # Enemy to RaiderFaction
         + pack_sub("DATA", struct.pack("<I", 0x00000004))           # Track Crime/Hidden
         + pack_sub("CRVA", bytes(20))
+        + pack_sub("VENV", bytes(12))
     )
     return pack_record("FACT", PHASE4_FACT_SECURITY, subs)
 
