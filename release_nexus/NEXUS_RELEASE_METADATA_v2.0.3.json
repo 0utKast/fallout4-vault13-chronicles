@@ -1,0 +1,36 @@
+{
+  "mod_id": 111327,
+  "mod_uid": "4943507469023",
+  "game_domain": "fallout4",
+  "version": "2.0.3",
+  "summary": "Standalone Fallout 1 (1997) recreation in Fallout 4! v2.0.3 CK/xEdit Cleanup (save-compatible with v2.0.0-v2.0.2): 5-Act campaign, 598 cells, 3D Terrain LOD, 23 POIs, 4 companions, Hub Radio, 1,563+ voices.",
+  "description_file": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\NEXUS_DESCRIPTION_BBCODE.txt",
+  "archive_existing_file": true,
+  "en_file": {
+    "file_id": "8367501",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\Vault13Chronicles_EN_v2.0.3.zip",
+    "name": "Vault 13 Chronicles - English Edition",
+    "description": "Standalone English v2.0.3 (save-compatible with v2.0.0-v2.0.2). Full CKPE & xEdit structural pass: NAVM/NAVI (cy,cx), GRUP order, LCSR, persistence, PACK, NPC flags. 1.10.163 + Next-Gen/AE.",
+    "primary": true
+  },
+  "es_file": {
+    "file_id": "8367504",
+    "zip_path": "c:\\proyectos_python\\Mods_Fallout\\cronicas_refugio_13\\release_nexus\\CronicasDelRefugio13_ES_v2.0.3.zip",
+    "name": "Cronicas del Refugio 13 - Spanish Edition",
+    "description": "Edicion Espanol v2.0.3 (compatible con v2.0.0-v2.0.2). Pase completo CKPE y xEdit: NAVM/NAVI (cy,cx), orden GRUP, LCSR, persistencia, PACK y flags NPC. Nativa 1.10.163 + Next-Gen/AE.",
+    "primary": false
+  },
+  "optional_files": [],
+  "changelog_lines": [
+    "v2.0.3 Creation Kit (CKPE) & xEdit Structural Cleanup (100% Save-Compatible with v2.0.0-v2.0.2 — Zero FormID Shifts — EN + ES):",
+    "- [FIX / EN] NAVM NVNM & NAVI NVMI (cy, cx) Order: Aligned both exterior navmesh grids and NAVI map entries to Fallout4.esm byte order (cy, cx), eliminating 1,570 CK pathfinding/assertion lines.",
+    "- [FIX / EN] Canonical Top-Level GRUP Order: Reordered tail groups to CLMT -> REGN -> NAVI -> CELL -> WRLD -> QUST -> LCTN, clearing 317 forced-ref, 76 exterior-cell-data, and 8 worldspace-for-Location CK load warnings.",
+    "- [FIX / EN] Persistence & LCTN LCSR: Promoted all 54 CK-required persistent base types (XMarkerHeading, interior decals, puddles, pond water) + XMarker to Persistent GRUP 8 with unchanged FormIDs (532 warnings); populated LCSR Special Ref entries for all 38 California MapMarkers without overriding vanilla CommonwealthLocation.",
+    "- [FIX / EN] Quests, Packages, NPCs & Placement: Converted Act I/II bark topics (0x01004003, 0x01005040-0x0100504F) to Misc/Idle and added always-true CTDA on INFO 0x0100407F; fixed PACK 0x01001054 CTDA Reference (0x01FFFFFF -> 0); cleared combat Interrupt Override on PACK 0x01001058; added SpeedMult=100 on Ian, Tycho & Katja; cleared Unique flag on 9 multi-instance NPC templates; re-bucketed boundary REFR 0x010B0399 into cell (-1, 0).",
+    "- [ARREGLO / ES] Orden (cy, cx) en NAVM NVNM y NAVI NVMI: Alineado al formato exacto de Fallout4.esm, eliminando 1.570 lineas de pathfinding/aserciones en Creation Kit.",
+    "- [ARREGLO / ES] Orden canonico de GRUPs de nivel superior: Reordenado a CLMT -> REGN -> NAVI -> CELL -> WRLD -> QUST -> LCTN (401 avisos menos de forced ref/celdas/worldspace).",
+    "- [ARREGLO / ES] Persistencia y LCTN LCSR: Promovidos los 54 tipos base exigidos por CK (XMarkerHeading, decals, charcos, agua interior) + XMarker a GRUP 8 persistente sin mover FormIDs (532 avisos); poblados LCSR para los 38 MapMarkers de California sin tocar CommonwealthLocation.",
+    "- [ARREGLO / ES] Misiones, paquetes, NPCs y colocacion: Convertidos topicos bark de Actos I/II a Misc/Idle y condicionado INFO 0x0100407F; corregido CTDA ref de PACK 0x01001054 (0x01FFFFFF -> 0); desactivado Interrupt Override en PACK 0x01001058; anadido SpeedMult=100 en Ian, Tycho y Katja; retirado Unique en 9 NPCs multi-instancia; reubicada REFR 0x010B0399 en (-1, 0).",
+    "- [AUDIT] 54,438 / 54,438 custom FormID parity vs v2.0.2; 0 errors, 0 warnings, 0 unused data, and 0 light hints in FO4Dump 4.1.5s -check; QA ES 29/29, EN 30/30."
+  ]
+}

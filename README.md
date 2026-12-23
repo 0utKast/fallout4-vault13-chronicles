@@ -6,7 +6,7 @@
 [![Official Trailer](https://img.shields.io/badge/YouTube-Official%20Trailer-ff0000.svg)](https://youtu.be/f4HKP1jbSHs)
 [![Fallout 4 Compatibility](https://img.shields.io/badge/Fallout%204-1.10.163%20%2B%20Next--Gen%2FAE%20%28HEDR%201.0%20%2F%20BA2%20v1%29-blue.svg)](#universal-compatibility)
 [![Zero Dependencies](https://img.shields.io/badge/Requirements-Base%20Fallout4.esm%20Only%20%280%20CC%20%2F%200%20DLC%20%2F%200%20F4SE%29-orange.svg)](#universal-compatibility)
-[![Release Status](https://img.shields.io/badge/v2.0.2-World%2C%20LOD%20%26%20CK%2FxEdit%20Clean%20%2830%2F30%20QA%20Passed%29-success.svg)](ROADMAP.md)
+[![Release Status](https://img.shields.io/badge/v2.0.3-World%2C%20LOD%20%26%20CK%2FxEdit%20Clean%20%2830%2F30%20QA%20Passed%29-success.svg)](ROADMAP.md)
 
 ![Vault 13 Chronicles v2.0 Header Banner](NEXUS_MEDIA_PACK/01_CABECERAS_MOD_NEXUS/00_HEADER_NEXUS_1920x1080_EN_v2.jpg)
 
@@ -15,9 +15,9 @@
 > - 🧡 **[Nexus Mods Unified Page (EN & ES Main Files + AR2 Patch — `#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** · 🌐 **[Portal — videotutoriales.com](https://videotutoriales.com/)**
 > - 🇺🇸 **[English Documentation (Features, v2.0 Overhaul, Pip-Boy Worldspace, Status & Installation)](#english-documentation)**
 > - 🇪🇸 **[Documentación en Español (Novedades v2.0, Aportaciones Clave, Estado Actual e Instalación)](#documentación-en-español)**
-> - 📦 **[Download Complete Playable `.zip` Packages (EN & ES) — `v2.0.2`](https://github.com/0utKast/fallout4-vault13-chronicles/releases)**
->   - 🇺🇸 `Vault13Chronicles_EN_v2.0.2.zip` *(100% Pure English Edition — Save-compatible with `v2.0.0` / `v2.0.1`)*
->   - 🇪🇸 `CronicasDelRefugio13_ES_v2.0.2.zip` *(Edición 100% en Español — Compatible con partidas `v2.0.0` / `v2.0.1`)*
+> - 📦 **[Download Complete Playable `.zip` Packages (EN & ES) — `v2.0.3`](https://github.com/0utKast/fallout4-vault13-chronicles/releases)**
+>   - 🇺🇸 `Vault13Chronicles_EN_v2.0.3.zip` *(100% Pure English Edition — Save-compatible with `v2.0.0`–`v2.0.2`)*
+>   - 🇪🇸 `CronicasDelRefugio13_ES_v2.0.3.zip` *(Edición 100% en Español — Compatible con partidas `v2.0.0`–`v2.0.2`)*
 >   - 🧩 `Vault13Chronicles_AR2_EntrancePatch_v2.0.0.zip` *(Optional zero-slot ESPFE patch for America Rising 2)*
 > - 🗺️ **[Detailed Engineering Roadmap (`ROADMAP.md`)](ROADMAP.md)** · 📜 **[1997 Lore Bible (`CANON_FALLOUT_1_1997.md`)](CANON_FALLOUT_1_1997.md)** · ⚖️ **[Credits & Open Permissions (`CREDITS.md`)](CREDITS.md)**
 
@@ -108,11 +108,11 @@ We believe in **100% engineering transparency** for players and fellow modders. 
 ## 6. Installation & How to Start In-Game
 
 > [!IMPORTANT]
-> **Save Compatibility Notice (`v0.9.x` / `v1.0.x` → `v2.0.2`; `v2.0.0` / `v2.0.1` → `v2.0.2` Safe):** `v2.0.2` is a **100% save-compatible structural cleanup update for `v2.0.0` and `v2.0.1` saves** (zero FormID shifts — `54,438 / 54,438` parity; full CK/xEdit cleanup reducing `FO4Dump -check` from `6,088` findings to `0` errors, `0` warnings, `0` unused data, and `0` light hints; plus all `v2.0.1` fixes). The `v2.0.x` branch expands the exterior worldspace to `576` cells (`24×24`) + `22` interiors, rebuilds Junktown into 5 spacious districts, adjusts terrain plateaus, and adds extensive civil infrastructure & 23 POIs whose persistent transforms Fallout 4 bakes into `.fos` savegames, so it is **NOT compatible with existing `v0.9.x` or `v1.0.x` savegames**. Players finishing an ongoing earlier campaign can keep using **`v1.0.6` or `v0.9.3` in Nexus Mods "Old Files" (`#111327`)**.
+> **Save Compatibility Notice (`v0.9.x` / `v1.0.x` → `v2.0.3`; `v2.0.0`–`v2.0.2` → `v2.0.3` Safe):** `v2.0.3` is a **100% save-compatible Creation Kit (CKPE) & xEdit structural cleanup for `v2.0.0`, `v2.0.1`, and `v2.0.2` saves** (zero FormID shifts — `54,438 / 54,438` parity; canonical `NAVM`/`NAVI (cy, cx)`, `NAVI -> CELL -> WRLD -> QUST -> LCTN` `GRUP` order, `LCTN LCSR` for all 38 California `MapMarkers`, all 54 CK-required persistent base types, `PACK`/`NPC_`/`DIAL` fixes; `0` errors/warnings/unused/light hints in `FO4Dump -check`; plus all `v2.0.1` & `v2.0.2` fixes). The `v2.0.x` branch expands the exterior worldspace to `576` cells (`24×24`) + `22` interiors, rebuilds Junktown into 5 spacious districts, adjusts terrain plateaus, and adds extensive civil infrastructure & 23 POIs whose persistent transforms Fallout 4 bakes into `.fos` savegames, so it is **NOT compatible with existing `v0.9.x` or `v1.0.x` savegames**. Players finishing an ongoing earlier campaign can keep using **`v1.0.6` or `v0.9.3` in Nexus Mods "Old Files" (`#111327`)**.
 
 1. **Download Your Preferred Standalone Edition** from **[Nexus Mods (`#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** or **[GitHub Releases](https://github.com/0utKast/fallout4-vault13-chronicles/releases)**:
-   - **English Edition:** `Vault13Chronicles_EN_v2.0.2.zip`
-   - **Spanish Edition:** `CronicasDelRefugio13_ES_v2.0.2.zip`
+   - **English Edition:** `Vault13Chronicles_EN_v2.0.3.zip`
+   - **Spanish Edition:** `CronicasDelRefugio13_ES_v2.0.3.zip`
    - **Optional America Rising 2 Compatibility Patch:** `Vault13Chronicles_AR2_EntrancePatch_v2.0.0.zip`
 2. **Install via Mod Manager or Manually:**
    - **Vortex / Mod Organizer 2 (Recommended):** Install the `.zip` archive directly and enable `Vault13Chronicles.esp`.
@@ -229,12 +229,12 @@ Todo el arco histórico de *Fallout 1 (1997)* y la expansión de mundo abierto v
 ## 4. Compatibilidad Universal (`1.10.163` + Next-Gen/AE) e Instalación
 
 > [!IMPORTANT]
-> **Aviso sobre partidas guardadas (`v0.9.x` / `v1.0.x` → `v2.0.2`; actualización desde `v2.0.0` / `v2.0.1` segura):** `v2.0.2` es una **limpieza estructural 100% compatible con partidas de `v2.0.0` y `v2.0.1`** (cero cambios de FormID — paridad `54.438 / 54.438`; `FO4Dump -check` pasa de `6.088` hallazgos a `0` errores, `0` advertencias, `0` datos sin usar y `0` avisos de luz; incluye todas las correcciones de `v2.0.1`). La rama `v2.0.x` amplía el mundo exterior a `576` celdas (`24×24`) + `22` interiores, reconstruye Junktown en 5 distritos, reajusta mesetas topográficas e incorpora extensas infraestructuras y 23 POIs cuyas coordenadas quedan grabadas en los archivos `.fos`, por lo que **NO es compatible para continuar partidas ya empezadas de `v0.9.x` ni de `v1.0.x`**. Si estás acabando una campaña anterior, **tanto `v1.0.6` como `v0.9.3` siguen disponibles en «Old Files» de Nexus Mods (`#111327`)**.
+> **Aviso sobre partidas guardadas (`v0.9.x` / `v1.0.x` → `v2.0.3`; actualización desde `v2.0.0`–`v2.0.2` segura):** `v2.0.3` es una **limpieza estructural para Creation Kit (CKPE) y xEdit 100% compatible con partidas de `v2.0.0`, `v2.0.1` y `v2.0.2`** (cero cambios de FormID — paridad `54.438 / 54.438`; orden `(cy, cx)` en `NAVM`/`NAVI`, orden `NAVI -> CELL -> WRLD -> QUST -> LCTN`, `LCTN LCSR` en los 38 `MapMarkers` de California, 54 bases persistentes exigidas por CK, arreglos en `PACK`/`NPC_`/`DIAL`; `0` errores/advertencias/avisos de luz en `FO4Dump -check`; incluye `v2.0.1` y `v2.0.2`). La rama `v2.0.x` amplía el mundo exterior a `576` celdas (`24×24`) + `22` interiores, reconstruye Junktown en 5 distritos, reajusta mesetas topográficas e incorpora extensas infraestructuras y 23 POIs cuyas coordenadas quedan grabadas en los archivos `.fos`, por lo que **NO es compatible para continuar partidas ya empezadas de `v0.9.x` ni de `v1.0.x`**. Si estás acabando una campaña anterior, **tanto `v1.0.6` como `v0.9.3` siguen disponibles en «Old Files» de Nexus Mods (`#111327`)**.
 
 - **Compatibilidad Nativa Universal:** Funciona directamente y sin parches tanto en **Fallout 4 `1.10.163` (Pre-Next-Gen / GOG / Downgraded)** como en **`1.10.980+` (Next-Gen / Anniversary Edition)** gracias a su cabecera **`HEDR v1.00`** (`FormIDs >= 0x800`) y archivos **`.ba2` Versión 1** (`GNRL v1` y `DX10 v1`).
 - **Cero Dependencias y Política Abierta:** Solo requiere `Fallout4.esm` (**0** Creation Club, **0** DLCs, **0** F4SE y **0** mods externos). Incluye parche opcional ligero (ESPFE) para **America Rising 2**. Publicado bajo **Permisos 100% Abiertos (Licencia MIT)**, rechazando cualquier sistema de bloqueo o privatización del *modding*.
 - **Instalación Rápida:**
-  1. Descarga la edición que prefieras desde **[Nexus Mods (`#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** o **[GitHub Releases](https://github.com/0utKast/fallout4-vault13-chronicles/releases)** (`CronicasDelRefugio13_ES_v2.0.2.zip` en español o `Vault13Chronicles_EN_v2.0.2.zip` en inglés) — y mira el **[Tráiler en YouTube](https://youtu.be/f4HKP1jbSHs)**.
+  1. Descarga la edición que prefieras desde **[Nexus Mods (`#111327`)](https://www.nexusmods.com/fallout4/mods/111327)** o **[GitHub Releases](https://github.com/0utKast/fallout4-vault13-chronicles/releases)** (`CronicasDelRefugio13_ES_v2.0.3.zip` en español o `Vault13Chronicles_EN_v2.0.3.zip` en inglés) — y mira el **[Tráiler en YouTube](https://youtu.be/f4HKP1jbSHs)**.
   2. Instálalo con **Vortex / Mod Organizer 2** o extrae `Vault13Chronicles.esp`, `Vault13Chronicles - Main.ba2` y `Vault13Chronicles - Textures.ba2` en `Fallout 4\Data` y activa `Vault13Chronicles.esp`.
   3. Carga una partida limpia tras salir del Refugio 111 y dirígete al marcador del **Archivo Histórico Mnemosyne de Vault-Tec** (al noroeste del Refugio 111) para viajar al **Refugio 13 (5 de diciembre de 2161)**.
 

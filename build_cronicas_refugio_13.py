@@ -20902,6 +20902,7 @@ def build_esp_file(
             (0x000002C8, 7.0),    # Luck
             (0x000002D4, 340.0),  # Health (base 340 HP + 1.0x PC Level Mult scaling)
             (0x000002D5, 110.0),  # ActionPoints
+            (0x000002DA, 100.0),  # SpeedMult (prevents CK 'bad Speed Mult' warning)
             (0x000002DC, 200.0),  # CarryWeight
             (0x000002E3, 95.0),   # DamageResist (survives Very Hard / Survival firefights)
             (0x000002EB, 85.0),   # EnergyResist
@@ -23443,17 +23444,17 @@ def build_esp_file(
                 pack_sub(
                     "CTDA",
                     struct.pack(
-                        "<B3sfHHIIiiI",
+                        "<B3sfH2sIIIIi",
                         0x00,
                         b"\x00\x00\x00",
                         0.0,
                         0x0121,
+                        b"\x00\x00",
                         0,
                         0,
                         0,
                         0,
                         -1,
-                        0,
                     ),
                 )
             )
@@ -23586,7 +23587,7 @@ def build_esp_file(
             0x01001058,
             (
                 pack_zstr("EDID", "V13CathedralWorshiperCowerPack")
-                + pack_sub("PKDT", bytes.fromhex("003002081204020081040000"))
+                + pack_sub("PKDT", bytes.fromhex("003002081200020081040000"))
                 + pack_sub("PSDT", bytes.fromhex("00ff00ffff00000000000000"))
                 + pack_sub("CTDA", make_ctda_subject_getvalue(0x80, 0x000002BD, 0.5))
                 + pack_sub("PKCU", struct.pack("<3I", 1, 0x00004DF6, 0))
@@ -24650,8 +24651,8 @@ def build_esp_file(
                 pack_zstr("EDID", "V13Act1ResidentStopTopic")
                 + pack_sub("PNAM", struct.pack("<f", 100.0))
                 + pack_sub("QNAM", struct.pack("<I", qust_fid))
-                + pack_sub("DATA", bytes.fromhex("00000000"))
-                + pack_sub("SNAM", b"CUST")
+                + pack_sub("DATA", bytes.fromhex("00075800"))
+                + pack_sub("SNAM", b"IDLE")
                 + pack_sub("TIFC", struct.pack("<I", 1))
             )
             stop_dial_rec = pack_record("DIAL", stop_dial_fid, stop_dial_subs)
@@ -24659,6 +24660,7 @@ def build_esp_file(
                 pack_sub("ENAM", struct.pack("<I", 0x00000004))
                 + pack_sub("PNAM", struct.pack("<I", 0))
                 + make_trda_block(1, "")
+                + pack_sub("CTDA", make_ctda_getstage(0x60, 0.0, qust_fid))
                 + pack_zstr("NAM0", "")
                 + pack_sub("INAM", struct.pack("<I", 1))
             )
@@ -24962,8 +24964,8 @@ def build_esp_file(
                     pack_zstr("EDID", cdef["edid"])
                     + pack_sub("PNAM", struct.pack("<f", 95.0))
                     + pack_sub("QNAM", struct.pack("<I", qust_fid))
-                    + pack_sub("DATA", bytes.fromhex("00000000"))
-                    + pack_sub("SNAM", b"CUST")
+                    + pack_sub("DATA", bytes.fromhex("00075800"))
+                    + pack_sub("SNAM", b"IDLE")
                     + pack_sub("TIFC", struct.pack("<I", 1))
                 )
                 c_dial_rec = pack_record("DIAL", c_dial_fid, c_dial_subs)
@@ -35234,7 +35236,7 @@ def build_esp_file(
 
         _ext_navm_adj_map[(cx, cy)] = adj_set
         nvnm = bytearray()
-        nvnm.extend(struct.pack("<IIIhh", 15, 0xA5E9A03C, 0x01003400, cx, cy))
+        nvnm.extend(struct.pack("<IIIhh", 15, 0xA5E9A03C, 0x01003400, cy, cx))
         nvnm.extend(struct.pack("<I", len(verts)))
         for vx, vy, vz in verts:
             nvnm.extend(struct.pack("<3f", vx, vy, vz))
@@ -35262,6 +35264,41 @@ def build_esp_file(
         navm_subs = pack_sub("NVNM", bytes(nvnm)) + pack_sub("MNAM", b"")
         comp_navm = struct.pack("<I", len(navm_subs)) + zlib.compress(navm_subs)
         return pack_record("NAVM", navm_fid, comp_navm, flags=0x00040000, fver=131, v2=15)
+
+    # Re-bucket any exterior temporary REFR whose DATA (wx, wy) belongs to a different cell (e.g. boundary -4096.0)
+    _re_bucketed: list[tuple[tuple[int, int], bytes]] = []
+    for (_rcx, _rcy), _rbuf in list(ext_cell_temp_refs.items()):
+        _new_buf = bytearray()
+        _rp = 0
+        while _rp + 24 <= len(_rbuf):
+            _rsig = _rbuf[_rp : _rp + 4]
+            _rsz, _rfl, _rfid = struct.unpack_from("<III", _rbuf, _rp + 4)
+            _rfull = bytes(_rbuf[_rp : _rp + 24 + _rsz])
+            _rp += 24 + _rsz
+            if _rsig == b"REFR":
+                _rpay = _rfull[24:]
+                _rraw = zlib.decompress(_rpay[4:]) if (_rfl & 0x00040000) else _rpay
+                _rsp = 0
+                _moved = False
+                while _rsp + 6 <= len(_rraw):
+                    _rst = _rraw[_rsp : _rsp + 4]
+                    _rss = struct.unpack_from("<H", _rraw, _rsp + 4)[0]
+                    if _rst == b"DATA" and _rss == 24:
+                        _rwx, _rwy = struct.unpack_from("<2f", _rraw, _rsp + 6)
+                        _tcx = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_rwx / 4096.0))))
+                        _tcy = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_rwy / 4096.0))))
+                        if (_tcx, _tcy) != (_rcx, _rcy):
+                            _re_bucketed.append(((_tcx, _tcy), _rfull))
+                            _moved = True
+                        break
+                    _rsp += 6 + _rss
+                if not _moved:
+                    _new_buf.extend(_rfull)
+            else:
+                _new_buf.extend(_rfull)
+        ext_cell_temp_refs[(_rcx, _rcy)] = _new_buf
+    for _tkey, _rfull in _re_bucketed:
+        ext_cell_temp_refs[_tkey].extend(_rfull)
 
     # Group all 576 exterior cells (cx, cy in -12..+11: 400 playable + 176 visual skirt) into GRUP Type 4 & Type 5
     wrld_blocks: dict[tuple[int, int], dict[tuple[int, int], bytearray]] = {}
@@ -35339,7 +35376,7 @@ def build_esp_file(
                 + b"".join(struct.pack("<I", afid) for afid in adj_navms)
                 + struct.pack("<IIB", 0, 0, 0)
                 + bytes.fromhex("3ca0e9a5")
-                + struct.pack("<Ihh", 0x01003400, cx, cy)
+                + struct.pack("<Ihh", 0x01003400, cy, cx)
             )
             navi_subs.extend(pack_sub("NVMI", nvmi_pay))
     for _int_navm_fid, _int_cell_fid in (
@@ -35376,6 +35413,117 @@ def build_esp_file(
         navi_subs.extend(pack_sub("NVMI", _int_nvmi_pay))
     grup_navi = pack_grup_top(b"NAVI", pack_record("NAVI", 0x00000FF1, bytes(navi_subs)))
 
+    # Clear ACBS Unique flag (0x20) on the 9 multi-instance NPC templates flagged by Creation Kit
+    _MULTI_REF_NON_UNIQUE_NPCS = {
+        0x0100121B,
+        0x01001235,
+        0x01001256,
+        0x01001260,
+        0x01001261,
+        0x01001568,
+        0x010015AE,
+        0x010015B0,
+        0x010015B4,
+    }
+    _npc_g_hdr = bytearray(grup_npc[:24])
+    _npc_g_body = bytearray()
+    _np = 24
+    while _np < len(grup_npc):
+        _nsz, _nfl, _nfid = struct.unpack_from("<III", grup_npc, _np + 4)
+        _nrec = grup_npc[_np : _np + 24 + _nsz]
+        if grup_npc[_np : _np + 4] == b"NPC_" and _nfid in _MULTI_REF_NON_UNIQUE_NPCS:
+            _npay = _nrec[24:]
+            _ncomp = bool(_nfl & 0x00040000)
+            _nraw = bytearray(zlib.decompress(_npay[4:]) if _ncomp else _npay)
+            _nsp = 0
+            while _nsp + 6 <= len(_nraw):
+                _nst = bytes(_nraw[_nsp : _nsp + 4])
+                _nss = struct.unpack_from("<H", _nraw, _nsp + 4)[0]
+                if _nst == b"ACBS" and _nss >= 4:
+                    _afl = struct.unpack_from("<I", _nraw, _nsp + 6)[0] & ~0x00000020
+                    struct.pack_into("<I", _nraw, _nsp + 6, _afl)
+                    break
+                _nsp += 6 + _nss
+            _nhdr = bytearray(_nrec[:24])
+            if _ncomp:
+                _nc = struct.pack("<I", len(_nraw)) + zlib.compress(bytes(_nraw))
+                struct.pack_into("<I", _nhdr, 4, len(_nc))
+                _nrec = bytes(_nhdr) + _nc
+            else:
+                _nrec = bytes(_nhdr) + bytes(_nraw)
+        _npc_g_body.extend(_nrec)
+        _np += 24 + _nsz
+    struct.pack_into("<I", _npc_g_hdr, 4, 24 + len(_npc_g_body))
+    grup_npc = bytes(_npc_g_hdr) + bytes(_npc_g_body)
+
+    # Populate LCSR Special Ref entries for all 38 California MapMarkers in WRLD 0x01003400 (do NOT touch CommonwealthLocation)
+    _lcsr_by_lctn: dict[int, list[tuple[int, int, int]]] = {}
+    _mp = 0
+    while _mp + 24 <= len(v13_wrld_pers_refs):
+        _msig = v13_wrld_pers_refs[_mp : _mp + 4]
+        _msz, _mfl, _mfid = struct.unpack_from("<III", v13_wrld_pers_refs, _mp + 4)
+        _mpay = v13_wrld_pers_refs[_mp + 24 : _mp + 24 + _msz]
+        _mp += 24 + _msz
+        if _msig != b"REFR":
+            continue
+        _mraw = zlib.decompress(_mpay[4:]) if (_mfl & 0x00040000) else _mpay
+        _mname = 0
+        _mxy = None
+        _msp = 0
+        while _msp + 6 <= len(_mraw):
+            _mst = _mraw[_msp : _msp + 4]
+            _mss = struct.unpack_from("<H", _mraw, _msp + 4)[0]
+            if _mst == b"NAME" and _mss == 4:
+                _mname = struct.unpack_from("<I", _mraw, _msp + 6)[0]
+            elif _mst == b"DATA" and _mss == 24:
+                _mxy = struct.unpack_from("<2f", _mraw, _msp + 6)
+            _msp += 6 + _mss
+        if _mname == 0x00000010 and _mxy is not None:
+            _mcx = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_mxy[0] / 4096.0))))
+            _mcy = max(SKIRT_CELL_MIN, min(SKIRT_CELL_MAX, int(math.floor(_mxy[1] / 4096.0))))
+            _mloc = _ext_cell_lctn_fid(_mcx, _mcy, is_playable_ext_cell(_mcx, _mcy))
+            _lcsr_by_lctn.setdefault(_mloc, []).append((_mfid, _mcy, _mcx))
+
+    if _lcsr_by_lctn:
+        _l_hdr = bytearray(grup_lctn[:24])
+        _l_body = bytearray()
+        _lp_c = 24
+        while _lp_c < len(grup_lctn):
+            _lsz_c, _lfl_c, _lfid_c = struct.unpack_from("<III", grup_lctn, _lp_c + 4)
+            _lrec_c = grup_lctn[_lp_c : _lp_c + 24 + _lsz_c]
+            _lp_c += 24 + _lsz_c
+            if _lrec_c[:4] == b"LCTN" and _lfid_c in _lcsr_by_lctn:
+                _lpay_c = _lrec_c[24:]
+                _lcomp_c = bool(_lfl_c & 0x00040000)
+                _lraw_c = zlib.decompress(_lpay_c[4:]) if _lcomp_c else _lpay_c
+                _lcsr_b = b"".join(
+                    struct.pack("<IIIhh", 0x0002271F, _mm_f, 0x01003400, _mm_y, _mm_x)
+                    for _mm_f, _mm_y, _mm_x in _lcsr_by_lctn[_lfid_c]
+                )
+                _out_l = bytearray()
+                _lsp_c = 0
+                _ins_l = False
+                while _lsp_c + 6 <= len(_lraw_c):
+                    _lst_c = _lraw_c[_lsp_c : _lsp_c + 4]
+                    _lss_c = struct.unpack_from("<H", _lraw_c, _lsp_c + 4)[0]
+                    _out_l.extend(_lraw_c[_lsp_c : _lsp_c + 6 + _lss_c])
+                    if _lst_c == b"EDID" and not _ins_l:
+                        _out_l.extend(pack_sub("LCSR", _lcsr_b))
+                        _ins_l = True
+                    _lsp_c += 6 + _lss_c
+                _lh_c = bytearray(_lrec_c[:24])
+                if _lcomp_c:
+                    _lc_c = struct.pack("<I", len(_out_l)) + zlib.compress(bytes(_out_l))
+                    struct.pack_into("<I", _lh_c, 4, len(_lc_c))
+                    _lrec_c = bytes(_lh_c) + _lc_c
+                else:
+                    struct.pack_into("<I", _lh_c, 4, len(_out_l))
+                    _lrec_c = bytes(_lh_c) + bytes(_out_l)
+            _l_body.extend(_lrec_c)
+        struct.pack_into("<I", _l_hdr, 4, 24 + len(_l_body))
+        grup_lctn = bytes(_l_hdr) + bytes(_l_body)
+
+    # Canonical Fallout4.esm tail order: CLMT -> REGN -> NAVI -> CELL -> WRLD -> QUST -> LCTN
     all_grups = (
         grup_vtyp
         + grup_fact
@@ -35400,13 +35548,13 @@ def build_esp_file(
         + grup_otft
         + grup_pack
         + grup_mesg
-        + grup_qust
         + grup_clmt
         + grup_regn
-        + grup_lctn
+        + grup_navi
         + grup_cell
         + grup_wrld
-        + grup_navi
+        + grup_qust
+        + grup_lctn
     )
 
     def _collect_esm_ligh_radii() -> dict[int, float]:
@@ -35450,8 +35598,21 @@ def build_esp_file(
             pass
         return ligh_radii
 
+    _CK_PERSISTENT_BASES: set[int] = {
+        0x0000003B, 0x00000034, 0x00000FF3, 0x0001AD65, 0x00028A36, 0x00028A4A,
+        0x00028A4B, 0x0002B95A, 0x0003059C, 0x0003F049, 0x0003F04A, 0x0003F07C,
+        0x00061855, 0x0006187E, 0x00061887, 0x0006188C, 0x00061894, 0x00061897,
+        0x000618CB, 0x000618CE, 0x000618DD, 0x000618F3, 0x00061903, 0x00061946,
+        0x0006194B, 0x0006A502, 0x0006A518, 0x00078966, 0x0007D6B1, 0x000873C1,
+        0x000BA4B7, 0x000BA4B8, 0x000BA4B9, 0x000BB041, 0x000D83BC, 0x0014E503,
+        0x00198A44, 0x0019D234, 0x001A0298, 0x001BDDB2, 0x001C4BEB, 0x001C65F5,
+        0x001E2114, 0x0021317D, 0x00214279, 0x00214284, 0x0021CA99, 0x0021CA9F,
+        0x0021CAA7, 0x0021D0EB, 0x0021D10A, 0x00230337, 0x00232A67, 0x00232A69,
+        0x00247ABE,
+    }
+
     def _sanitize_refr_xrds(rec_bytes: bytes, ligh_radii: dict[int, float]) -> tuple[bytes, bool]:
-        """Clamp light REFR XRDS deltas so (base_radius + XRDS) >= 20.0; return (rec_bytes, is_xmarker)."""
+        """Clamp light REFR XRDS deltas so (base_radius + XRDS) >= 20.0; flag CK-required persistent bases."""
         sig = rec_bytes[:4]
         if sig != b"REFR":
             return rec_bytes, False
@@ -35470,7 +35631,7 @@ def build_esp_file(
             elif st == b"XRDS" and ss == 4:
                 xrds_val = struct.unpack_from("<f", raw, sp + 6)[0]
             sp += 6 + ss
-        is_xmrk = (name_fid == 0x0000003B) and not (flg & 0x00000400)
+        is_xmrk = (name_fid in _CK_PERSISTENT_BASES) and not (flg & 0x00000400)
         need_xrds_fix = False
         new_xrds_val = 0.0
         if xrds_val is not None and name_fid in ligh_radii:

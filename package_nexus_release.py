@@ -21,13 +21,26 @@ MOD_FILES = (
 )
 
 README_EN = """===============================================================================
-VAULT 13 CHRONICLES (2161) - v2.0.2 Structural Cleanup & Complete Overhaul (EN)
+VAULT 13 CHRONICLES (2161) - v2.0.3 CK/xEdit Structural Cleanup (EN)
 15-25+ Hour Recreation of Classic Fallout 1 (1997) Inside Fallout 4
 ===============================================================================
 
-1. WHAT'S NEW IN VERSION 2.0.2 & FULL CAMPAIGN SCOPE
+1. WHAT'S NEW IN VERSION 2.0.3 & FULL CAMPAIGN SCOPE
 ----------------------------------------------------
-v2.0.2 STRUCTURAL CLEANUP (100% SAVE-COMPATIBLE WITH v2.0.0 & v2.0.1 SAVES):
+v2.0.3 CK/xEdit CLEANUP (100% SAVE-COMPATIBLE WITH v2.0.0 - v2.0.2 SAVES):
+- Full Creation Kit (CKPE) Structural Pass (ZERO FormID shifts!):
+  Matched Fallout4.esm NAVM NVNM & NAVI NVMI (cy, cx) order (eliminating 1,570
+  pathfinding/assertion lines); reordered top-level GRUPs to canonical
+  NAVI -> CELL -> WRLD -> QUST -> LCTN (clearing 401 forced-ref / worldspace
+  errors); promoted all 54 CK-required persistent base types (XMarkerHeading,
+  interior decals, puddles & pond water) to GRUP 8 (clearing 532 warnings);
+  populated LCTN LCSR for all 38 California MapMarkers; converted Act I/II
+  bark topics to Misc/Idle and conditioned INFO 0x0100407F; added SpeedMult=100
+  on Ian, Tycho & Katja; fixed PACK 0x01001054 CTDA ref (0x01FFFFFF -> 0) and
+  PACK 0x01001058 combat override flag; cleared Unique on 9 multi-instance
+  NPC templates; and re-bucketed boundary REFR 0x010B0399 into cell (-1, 0).
+
+v2.0.2 STRUCTURAL CLEANUP (INCLUDED):
 - Full Creation Kit & xEdit Structural Cleanup (ZERO FormID shifts!):
   Reordered subrecords to canonical Fallout4.esm layout across QUST, TERM,
   INFO, WEAP, ACTI, and WRLD; stripped raw 4-byte localized string residues
@@ -105,14 +118,15 @@ classic 1997 Fallout (Acts I-V & May 10, 2162 Exile) inside Fallout 4, offering
 - Native compatibility with BOTH Fallout 4 1.10.163 (Pre-Next-Gen / GOG) AND
   1.10.980+ (Next-Gen / Anniversary Edition): HEDR v1.00 header & BTDX v1 BA2
   archives (GNRL v1 & DX10 v1).
-- IMPORTANT — SAVE COMPATIBILITY: v2.0.2 is 100% safe to update over existing
-  v2.0.0 and v2.0.1 saves (zero FormID shifts). Because the v2.0.x branch
-  expands the exterior grid to 576 cells (24x24) with 22 interiors, rebuilds
-  Junktown into 5 spacious districts, and adjusts terrain plateaus (which
-  Fallout 4 bakes into .fos savegames), v2.0.x CANNOT continue mid-playthrough
-  from v0.9.x or v1.0.x saves. Start v2.0.2 on a clean Fallout 4 save (without
-  prior v0.9.x/v1.0.x history). Both v1.0.6 and v0.9.3 (EN & ES) remain
-  downloadable in Nexus Mods "Old Files" so ongoing runs can finish safely.
+- IMPORTANT — SAVE COMPATIBILITY: v2.0.3 is 100% safe to update over existing
+  v2.0.0, v2.0.1, and v2.0.2 saves (zero FormID shifts). Because the v2.0.x
+  branch expands the exterior grid to 576 cells (24x24) with 22 interiors,
+  rebuilds Junktown into 5 spacious districts, and adjusts terrain plateaus
+  (which Fallout 4 bakes into .fos savegames), v2.0.x CANNOT continue
+  mid-playthrough from v0.9.x or v1.0.x saves. Start v2.0.3 on a clean
+  Fallout 4 save (without prior v0.9.x/v1.0.x history). Both v1.0.6 and v0.9.3
+  (EN & ES) remain downloadable in Nexus Mods "Old Files" so ongoing runs can
+  finish safely.
 
 3. INSTALLATION (VORTEX / MOD ORGANIZER 2 OR MANUAL)
 -----------------------------------------------------
@@ -137,13 +151,26 @@ No original 1997 Fallout files are included. 100% Free & Open Permissions.
 """
 
 README_ES = """===============================================================================
-CRÓNICAS DEL REFUGIO 13 (2161) - v2.0.2 Limpieza Estructural y Gran Reforma (ES)
+CRÓNICAS DEL REFUGIO 13 (2161) - v2.0.3 Limpieza Estructural CK/xEdit (ES)
 Recreación Autónoma de 15-25+ Horas de Fallout 1 (1997) en Fallout 4
 ===============================================================================
 
-1. NOVEDADES DE LA VERSIÓN 2.0.2 Y ALCANCE COMPLETO
+1. NOVEDADES DE LA VERSIÓN 2.0.3 Y ALCANCE COMPLETO
 ----------------------------------------------------
-LIMPIEZA ESTRUCTURAL v2.0.2 (100% COMPATIBLE CON PARTIDAS DE v2.0.0 Y v2.0.1):
+LIMPIEZA CK/xEdit v2.0.3 (100% COMPATIBLE CON PARTIDAS v2.0.0 - v2.0.2):
+- Pase estructural completo para Creation Kit (CKPE) (CERO cambios de FormID):
+  Alineado el orden (cy, cx) en NAVM NVNM y NAVI NVMI idéntico a Fallout4.esm
+  (elimina 1.570 líneas de pathfinding/aserciones); reordenados los GRUPs de
+  nivel superior a NAVI -> CELL -> WRLD -> QUST -> LCTN (corrige 401 errores de
+  forced ref/worldspace); promovidos los 54 tipos base persistentes exigidos
+  por CK (XMarkerHeading, decals/charcos/agua interior) a GRUP 8 (532 avisos);
+  poblados LCTN LCSR para los 38 MapMarkers de California; tópicos bark de los
+  Actos I/II convertidos a Misc/Idle e INFO 0x0100407F condicionado; añadido
+  SpeedMult=100 en Ian, Tycho y Katja; corregidos CTDA ref de PACK 0x01001054
+  (0x01FFFFFF -> 0) e Interrupt Override de PACK 0x01001058; retirado Unique
+  de 9 NPCs multi-instancia; y reubicada REFR 0x010B0399 en la celda (-1, 0).
+
+LIMPIEZA ESTRUCTURAL v2.0.2 (INCLUIDA):
 - Limpieza estructural completa para Creation Kit y xEdit (CERO cambios de FormID):
   Reordenados subregistros al esquema canónico de Fallout4.esm en QUST, TERM,
   INFO, WEAP, ACTI y WRLD; eliminados restos lstring de 4 bytes sin usar
@@ -220,15 +247,15 @@ entre 15 y más de 25 horas de campaña RPG multi-vía y exploración libre:
   CERO DLCs, CERO F4SE y CERO dependencias externas.
 - Nativa en AMBAS generaciones: Fallout 4 1.10.163 (GOG / Pre-Next-Gen) y
   1.10.980+ (Next-Gen / AE) — cabecera HEDR v1.00 y BA2 BTDX v1 (GNRL/DX10 v1).
-- IMPORTANTE — COMPATIBILIDAD DE PARTIDAS: v2.0.2 es 100% compatible para
-  actualizar partidas guardadas de v2.0.0 y v2.0.1 (cero cambios de FormID).
-  Al ampliar el mundo exterior a 576 celdas (24x24) con 22 interiores,
-  reconstruir Junktown en 5 distritos y reajustar mesetas topográficas
-  (coordenadas que Fallout 4 hornea en .fos), la rama v2.0.x NO es compatible
-  para continuar guardados previos de v0.9.x ni v1.0.x. Inicia v2.0.2 desde una
-  partida limpia sin historial de v0.9.x/v1.0.x. Las versiones v1.0.6 y v0.9.3
-  (ES y EN) siguen disponibles en «Old Files» de Nexus Mods para que puedas
-  finalizar campañas en curso sin perder progreso.
+- IMPORTANTE — COMPATIBILIDAD DE PARTIDAS: v2.0.3 es 100% compatible para
+  actualizar partidas guardadas de v2.0.0, v2.0.1 y v2.0.2 (cero cambios de
+  FormID). Al ampliar el mundo exterior a 576 celdas (24x24) con 22
+  interiores, reconstruir Junktown en 5 distritos y reajustar mesetas
+  topográficas (coordenadas que Fallout 4 hornea en .fos), la rama v2.0.x NO
+  es compatible para continuar guardados previos de v0.9.x ni v1.0.x. Inicia
+  v2.0.3 desde una partida limpia sin historial de v0.9.x/v1.0.x. Las versiones
+  v1.0.6 y v0.9.3 (ES y EN) siguen disponibles en «Old Files» de Nexus Mods
+  para que puedas finalizar campañas en curso sin perder progreso.
 
 3. INSTALACIÓN (VORTEX / MOD ORGANIZER 2 O MANUAL)
 ---------------------------------------------------
@@ -279,8 +306,8 @@ def build_zip(src_dir: str, zip_path: str, readme_name: str, readme_body: str) -
 
 
 def main() -> None:
-    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.2.zip")
-    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.2.zip")
+    en_zip = os.path.join(RELEASE_DIR, "Vault13Chronicles_EN_v2.0.3.zip")
+    es_zip = os.path.join(RELEASE_DIR, "CronicasDelRefugio13_ES_v2.0.3.zip")
     build_zip(EN_BUILD_DIR, en_zip, "README_EN.txt", README_EN)
     build_zip(ES_BUILD_DIR, es_zip, "LEEME_ES.txt", README_ES)
 
